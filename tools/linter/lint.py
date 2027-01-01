@@ -1733,9 +1733,10 @@ def term_entry_tables(spec_format_text: str) -> tuple[dict[str, dict], set[str]]
 def check_term_kind(root: Path, patterns: dict[Path, Pattern]) -> list[Finding]:
     """O-term-kind (advisory): a term entry that breaks the two tables of the section
     titled *The term entry* in spec-format.md: no `Kind` line, a kind outside the
-    five, a field its kind neither requires nor lists, a Role outside its closed value set, or a field its kind requires
+    five, a field its kind neither requires nor lists, a Role outside its closed value set, a field its kind requires
     and the entry lacks (unit `spec-format.md: the term entry, and the
-    leftovers`). Advisory because a done pattern is not edited for it; the
+    leftovers`), or a `Field of:` line that names no Type entry of its page, each name of it by the heading (GRACE lang, Standard
+    sentence 6; unit `spec-first: a field's entry names its record, ...`, step 6). Advisory because a done pattern is not edited for it; the
     entries it finds are the council's v3 batch (entry 15)."""
     try:
         tables = term_entry_tables((root / "how" / "spec-format.md").read_text(encoding="utf-8"))
@@ -1765,6 +1766,8 @@ def check_term_kind(root: Path, patterns: dict[Path, Pattern]) -> list[Finding]:
                 text = p.text[m.end(): heads[k + 1].start() if k + 1 < len(heads) else len(p.text)].split("```")[0]
                 if re.search(r"^Kind:", text, re.M):
                     found.append((m.group(1), line_of(p.text, m.start()), text))
+        types = {name for name, _, text in found
+                 if {m.group(1): m.group(2) for m in field_re.finditer(text)}.get("Kind") == "Type"}
         for name, at, text in found:
             have = {m.group(1): m.group(2) for m in field_re.finditer(text)}
             kind = have.get("Kind")
@@ -1789,6 +1792,11 @@ def check_term_kind(root: Path, patterns: dict[Path, Pattern]) -> list[Finding]:
                 if (kind in rule["required"] or "*" in rule["required"]) and f not in have:
                     out.append(Finding(p.path, at, "O-term-kind",
                         f"the term entry `{name}` has no `{f}`, which Kind `{kind}` requires"))
+            if kind == "Field" and "Field of" in have:
+                for part in re.split(r"\s+and\s+", have["Field of"]):
+                    if part.strip() and part.strip() not in types:
+                        out.append(Finding(p.path, at, "O-term-kind",
+                            f"the term entry `{name}` has `Field of` `{part.strip()}`, which is no Type entry of the page"))
     return out
 
 

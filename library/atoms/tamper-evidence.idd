@@ -118,6 +118,7 @@ The atom's single stable state: an [Evidence] that has been recorded. There are 
 
 Kind:      Member
 Member of: the evidence state
+Projection: settled
 
 Term evidence id: the opaque value naming one evidence — an [Evidence Id].
 

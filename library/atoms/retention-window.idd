@@ -177,6 +177,7 @@ The state of a retention under active retention obligation — placed but not ye
 Kind:      Member
 Member of: the retention state
 Role:      Outcome
+Projection: retained
 
 #### Purged
 
@@ -185,6 +186,7 @@ The terminal state of a retention whose underlying record has been removed from 
 Kind:      Member
 Member of: the retention state
 Role:      Outcome
+Projection: purged
 
 Term retention id: the opaque value naming one retention — a [Retention Id].
 

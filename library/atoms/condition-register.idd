@@ -95,12 +95,14 @@ Projection: seen_at
 Kind:      Member
 Member of: the standing record status
 Role:      Outcome
+Projection: open
 
 #### Closed
 
 Kind:      Member
 Member of: the standing record status
 Role:      Outcome
+Projection: closed
 
 Term seen instant: the instant a sighting was recorded — a [Seen Instant].
 

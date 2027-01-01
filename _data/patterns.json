@@ -347,7 +347,7 @@
  "event-log": {
   "audience": "common",
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 7,
   "kind": "atom",
   "models": {
@@ -356,7 +356,7 @@
    "twins": 14
   },
   "recordless": false,
-  "status": "doing",
+  "status": "done \u2014 2027-01-01",
   "title": "Event Log"
  },
  "event-type": {

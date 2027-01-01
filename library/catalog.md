@@ -14,7 +14,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 ## Atoms
 
-**[Actor Identity](./atoms/actor-identity.idd)** *(also known as a signed attestation, a non-repudiation record, an authorization proof, an audit attribution)* (858 lines). Actor Identity answers one question: "who authorized this action, and can you prove it?"
+**[Actor Identity](./atoms/actor-identity.idd)** *(also known as a signed attestation, a non-repudiation record, an authorization proof, an audit attribution)* (859 lines). Actor Identity answers one question: "who authorized this action, and can you prove it?"
 
 - Mints actor id, attestation id. Offers key actor id; key attestation id.
 
@@ -22,7 +22,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints step id. Needs key actor id. Offers key step id.
 
-**[Assignment](./atoms/assignment.idd)** *(also known as a work assignment, a responsibility binding, a task owner, an owner of record)* (768 lines). Assignment records who is responsible for a piece of work, and keeps the history of everyone who has held that responsibility.
+**[Assignment](./atoms/assignment.idd)** *(also known as a work assignment, a responsibility binding, a task owner, an owner of record)* (771 lines). Assignment records who is responsible for a piece of work, and keeps the history of everyone who has held that responsibility.
 
 - Mints assignment id. Needs key item; key actor id; journal assignment events. Offers key assignment id.
 
@@ -30,7 +30,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints place id. Offers key place id.
 
-**[Capability](./atoms/capability.idd)** *(also known as a one-use link, a magic link, a bearer token, an authorization code)* (1119 lines). Capability is bearer-token authorization: holding a capability's token grants a right, no matter who holds it, and nothing else is asked for to use it.
+**[Capability](./atoms/capability.idd)** *(also known as a one-use link, a magic link, a bearer token, an authorization code)* (1123 lines). Capability is bearer-token authorization: holding a capability's token grants a right, no matter who holds it, and nothing else is asked for to use it.
 
 - Mints capability id. Needs key actor id. Offers key capability id.
 
@@ -58,11 +58,11 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints saga id. Offers key saga id.
 
-**[Condition Register](./atoms/condition-register.idd)** (768 lines). Condition Register keeps the permanent record of what a background run observed.
+**[Condition Register](./atoms/condition-register.idd)** (770 lines). Condition Register keeps the permanent record of what a background run observed.
 
 - Mints standing id. Offers key standing id.
 
-**[Consent](./atoms/consent.idd)** (937 lines). Consent records a person's agreement to have their personal data used for one named purpose, such as "marketing emails" or "behavioural analytics": when the agreement was given, who collected it, what it covers, and how it ends — the person withdraws it, or it runs out because a time limit was set at grant.
+**[Consent](./atoms/consent.idd)** (946 lines). Consent records a person's agreement to have their personal data used for one named purpose, such as "marketing emails" or "behavioural analytics": when the agreement was given, who collected it, what it covers, and how it ends — the person withdraws it, or it runs out because a time limit was set at grant.
 
 - Mints consent id. Needs key actor id. Offers key consent id.
 
@@ -106,7 +106,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs lock lock key; key invocation id; journal closing record.
 
-**[Event Log](./atoms/event-log.idd)** *(also known as an audit log, an activity log, an event stream, an append-only journal)* (583 lines). Event Log is an append-only record: what is written to it stays in the order it arrived, and by design the log itself never changes or removes it.
+**[Event Log](./atoms/event-log.idd)** *(also known as an audit log, an activity log, an event stream, an append-only journal)* (582 lines). Event Log is an append-only record: what is written to it stays in the order it arrived, and by design the log itself never changes or removes it.
 
 - Mints event id. Offers journal; key event id; follow-up Append.
 
@@ -142,7 +142,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints list id. Needs key actor id. Offers key list id.
 
-**[Medication Order](./atoms/medication-order.idd)** (1489 lines). Medication Order records the whole life of a prescription, from the moment a prescriber places it to its end.
+**[Medication Order](./atoms/medication-order.idd)** (1505 lines). Medication Order records the whole life of a prescription, from the moment a prescriber places it to its end.
 
 - Mints order id. Needs key actor id; journal order events. Offers key order id.
 
@@ -158,15 +158,15 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Notification Preference](./atoms/notification-preference.idd)** (968 lines). Notification Preference is an atom — a small, self-contained building block of a larger system — that records how each principal (the person or account the notifications are for) wants delivery shaped: which channels, how often at most, what quiet hours, what format.
+**[Notification Preference](./atoms/notification-preference.idd)** (977 lines). Notification Preference is an atom — a small, self-contained building block of a larger system — that records how each principal (the person or account the notifications are for) wants delivery shaped: which channels, how often at most, what quiet hours, what format.
 
 - Mints preference id. Needs key actor id. Offers key preference id.
 
-**[Notification](./atoms/notification.idd)** *(also known as an alert, a mailed-link record, a sent-message record, a notice)* (778 lines). Notification records what became of one message sent to one recipient, as the part of the system that sends it reports back.
+**[Notification](./atoms/notification.idd)** *(also known as an alert, a mailed-link record, a sent-message record, a notice)* (782 lines). Notification records what became of one message sent to one recipient, as the part of the system that sends it reports back.
 
 - Mints notification id. Needs key party. Offers key notification id.
 
-**[Observation](./atoms/observation.idd)** *(also known as a reading, a charted measurement, a result record)* (910 lines). Observation records a single measurement about a subject — a vital sign, a lab value, a sensor reading, a financial mark — in a permanent, attributed form that cannot be silently edited.
+**[Observation](./atoms/observation.idd)** *(also known as a reading, a charted measurement, a result record)* (913 lines). Observation records a single measurement about a subject — a vital sign, a lab value, a sensor reading, a financial mark — in a permanent, attributed form that cannot be silently edited.
 
 - Mints observation id. Needs key actor id. Offers key observation id.
 
@@ -178,7 +178,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs key item; key opaque.
 
-**[Owed Record](./atoms/owed-record.idd)** (692 lines). Owed Record keeps the durable record that something is owed: a write still to be made, such as an audit record to land, an approval to close or a final entry to replace a provisional one.
+**[Owed Record](./atoms/owed-record.idd)** (695 lines). Owed Record keeps the durable record that something is owed: a write still to be made, such as an audit record to land, an approval to close or a final entry to replace a provisional one.
 
 - Mints owed id. Offers key owed id.
 
@@ -186,7 +186,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs key item.
 
-**[Party Identity](./atoms/party-identity.idd)** (1034 lines). Party Identity is a lasting, verifiable identity record for an external party — a customer, a patient, a counterparty or a beneficial owner (the person who ultimately owns or controls a company).
+**[Party Identity](./atoms/party-identity.idd)** (1038 lines). Party Identity is a lasting, verifiable identity record for an external party — a customer, a patient, a counterparty or a beneficial owner (the person who ultimately owns or controls a company).
 
 - Mints party id. Needs key actor id; journal party events. Offers key party id.
 
@@ -206,11 +206,11 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs key actor id.
 
-**[Provenance](./atoms/provenance.idd)** (1035 lines). Provenance answers one question: who has held this artifact, in what order, from intake to disposition.
+**[Provenance](./atoms/provenance.idd)** (1036 lines). Provenance answers one question: who has held this artifact, in what order, from intake to disposition.
 
 - Mints chain id. Needs key actor id. Offers key chain id.
 
-**[Provisional Commitment](./atoms/provisional-commitment.idd)** *(also known as a hold, a reservation, a tentative reservation, a two-phase reservation)* (806 lines). Provisional Commitment is the business act of holding something for someone while they decide — a card authorization, a hospital bed, an item in a cart, a hotel room, an airline seat.
+**[Provisional Commitment](./atoms/provisional-commitment.idd)** *(also known as a hold, a reservation, a tentative reservation, a two-phase reservation)* (813 lines). Provisional Commitment is the business act of holding something for someone while they decide — a card authorization, a hospital bed, an item in a cart, a hotel room, an airline seat.
 
 - Mints commitment id. Needs key actor id; journal commitment events. Offers key commitment id.
 
@@ -242,7 +242,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Retention Window](./atoms/retention-window.idd)** (922 lines). Retention Window records each obligation to keep a record for a minimum period, under the retention policy that sets it, and refuses to end that obligation before the period is up.
+**[Retention Window](./atoms/retention-window.idd)** (924 lines). Retention Window records each obligation to keep a record for a minimum period, under the retention policy that sets it, and refuses to end that obligation before the period is up.
 
 - Mints retention id. Needs follow-up Place Under Retention. Offers key retention id.
 
@@ -254,11 +254,11 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs lock opaque; journal log record; seal.
 
-**[Selective Disclosure](./atoms/selective-disclosure.idd)** *(also known as a disclosure log, an accounting of disclosures, a data-sharing register)* (675 lines). Selective Disclosure keeps a permanent, add-only record of every time someone's data was shared with anyone other than that person — answering the question regulators and individuals routinely ask: what was shared about this person, with whom, under what authority, and when?
+**[Selective Disclosure](./atoms/selective-disclosure.idd)** *(also known as a disclosure log, an accounting of disclosures, a data-sharing register)* (681 lines). Selective Disclosure keeps a permanent, add-only record of every time someone's data was shared with anyone other than that person — answering the question regulators and individuals routinely ask: what was shared about this person, with whom, under what authority, and when?
 
 - Mints disclosure id. Offers key disclosure id.
 
-**[Session](./atoms/session.idd)** *(also known as a login session, an authenticated session, an access token, a session ticket)* (971 lines). Session answers "is this login still good, and for whom?" without re-checking the password on every request.
+**[Session](./atoms/session.idd)** *(also known as a login session, an authenticated session, an access token, a session ticket)* (972 lines). Session answers "is this login still good, and for whom?" without re-checking the password on every request.
 
 - Mints session id. Needs key actor id; key credential id; follow-up Issue. Offers key session id.
 
@@ -274,11 +274,11 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[State Machine](./atoms/state-machine.idd)** *(also known as a workflow instance, a process instance, a declared finite state machine)* (1017 lines). State Machine records a single named workflow — think of it as a token moving through a flowchart — where the flowchart (the set of valid states and the transitions between them) is declared by the system deploying it rather than fixed by the pattern itself.
+**[State Machine](./atoms/state-machine.idd)** *(also known as a workflow instance, a process instance, a declared finite state machine)* (1026 lines). State Machine records a single named workflow — think of it as a token moving through a flowchart — where the flowchart (the set of valid states and the transitions between them) is declared by the system deploying it rather than fixed by the pattern itself.
 
 - Mints workflow id. Needs key actor id; journal workflow events. Offers key workflow id.
 
-**[Subscription](./atoms/subscription.idd)** (630 lines). Subscription records who wants to be told about what.
+**[Subscription](./atoms/subscription.idd)** (632 lines). Subscription records who wants to be told about what.
 
 - Mints subscription id. Offers key subscription id.
 
@@ -294,7 +294,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints tag id. Needs key item. Offers key tag id.
 
-**[Tamper Evidence](./atoms/tamper-evidence.idd)** (820 lines). Tamper Evidence answers one question: has this set of records changed since it was sealed?
+**[Tamper Evidence](./atoms/tamper-evidence.idd)** (821 lines). Tamper Evidence answers one question: has this set of records changed since it was sealed?
 
 - Mints evidence id. Offers key evidence id; seal.
 

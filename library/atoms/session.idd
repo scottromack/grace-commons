@@ -131,6 +131,7 @@ Projection: status
 Kind:      Member
 Member of: the stored status
 Role:      Outcome
+Projection: active
 
 #### Revoked
 
