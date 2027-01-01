@@ -463,7 +463,7 @@ Kind: Operation
 
 ```
 read(filter)
-  answers the matching capabilities
+  answers every capability
 ```
 
 ```

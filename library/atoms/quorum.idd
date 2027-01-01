@@ -270,7 +270,7 @@ NOTE: Operation 15 and Operation 16 never both hold: the agree count never excee
 | [Read Quorum] | the agree count at or over the threshold | [Met] | none (Operation 15, Operation 18) |
 | [Read Quorum] | the reachable count under the threshold | [Lost] | none (Operation 16, Operation 18) |
 | [Read Quorum] | neither | [Open] | none (Operation 17, Operation 18) |
-| [Read Quorum] | no quorum exists for the quorum id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included | [None] | none (Operation 14, Operation 18) |
+| [Read Quorum] | no quorum exists for the quorum id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included | none | none (Operation 14, Operation 18) |
 
 On `q1`, two of a1, a2 and a3:
 
@@ -298,13 +298,6 @@ Kind:       Member
 Member of:  the Read Quorum answer
 Role:       Outcome
 Projection: open
-
-#### None
-
-Kind:       Member
-Member of:  the Read Quorum answer
-Role:       Outcome
-Projection: none
 
 ## What is and what should never be (Invariants)
 
@@ -476,7 +469,6 @@ Term cited: quorum id, actor id: Shared vocabulary.
 [Met]: #met
 [Lost]: #lost
 [Open]: #open
-[None]: #none
 
 ## Status
 

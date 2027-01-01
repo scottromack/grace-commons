@@ -376,7 +376,7 @@ Kind: Operation
 
 ```
 look_up(item_reference)
-  answers categories(category_id)
+  answers every category_id
 ```
 
 ```
@@ -396,7 +396,7 @@ Kind: Operation
 
 ```
 list_items(category_id)
-  answers items(item_reference)
+  answers every item_reference
 ```
 
 ```
@@ -416,7 +416,7 @@ Kind: Operation
 
 ```
 tree()
-  answers categories(category_id, parent_category_id, category_name, position, status)
+  answers every category(category_id, parent_category_id, category_name, position, status)
 ```
 
 ```

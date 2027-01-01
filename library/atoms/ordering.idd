@@ -274,7 +274,7 @@ Kind: Operation
 
 ```
 read_order(sequence_key)
-  answers items(item_id)
+  answers every item_id
 ```
 
 Term items: the item ids of one sequence, one for each entry, in place order from the first place to the last — [Items].

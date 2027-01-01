@@ -371,7 +371,7 @@ Term unlisted: said of the destination regions when they are carried as anything
 
 ```
 options_for(destination_regions)
-  answers options(shipping_option_id, option_name)
+  answers every shipping_option(shipping_option_id, option_name)
   refuses invalid-region
 ```
 
@@ -406,11 +406,9 @@ Operation 25: IF the shipping option id EQUALS blank OR no shipping option EXIST
 | Call | Case | Answer | Effect on the zones and options |
 |---|---|---|---|
 | [Read Option] | the shipping option exists | [Found], its option name and served zone | none (Operation 24) |
-| [Read Option] | no shipping option carries the shipping option id, a blank one included | [None] | none (Operation 25) |
+| [Read Option] | no shipping option carries the shipping option id, a blank one included | none | none (Operation 25) |
 
 Term found: the name, and for an option its served zone, of one record.
-
-Term none: the answer of a read that carries nothing.
 
 #### Found
 
@@ -418,13 +416,6 @@ Kind:       Member
 Member of:  the read answer
 Role:       Outcome
 Projection: found
-
-#### None
-
-Kind:       Member
-Member of:  the read answer
-Role:       Outcome
-Projection: none
 
 ### Read Zone
 
@@ -443,7 +434,7 @@ Operation 27: IF the shipping zone id EQUALS blank OR no shipping zone EXISTS fo
 | Call | Case | Answer | Effect on the zones and options |
 |---|---|---|---|
 | [Read Zone] | the shipping zone exists | [Found], its zone name | none (Operation 26) |
-| [Read Zone] | no shipping zone carries the shipping zone id, a blank one included | [None] | none (Operation 27) |
+| [Read Zone] | no shipping zone carries the shipping zone id, a blank one included | none | none (Operation 27) |
 
 ### Regions In
 
@@ -451,7 +442,7 @@ Kind: Operation
 
 ```
 regions_in(shipping_zone_id)
-  answers regions(shipping_region)
+  answers every shipping_region
 ```
 
 ```
@@ -587,7 +578,7 @@ Term cadences: empty.
 
 Term qualifiers: new — drafted 2026-12-26 by the second lane, predesign first.
 
-Term terms: shipping zone, zone name, zone region, shipping region, shipping option, option name, served zone, naming action, region action, zone action, destination regions, region count, unlisted, removed options, found, none, string cap.
+Term terms: shipping zone, zone name, zone region, shipping region, shipping option, option name, served zone, naming action, region action, zone action, destination regions, region count, unlisted, removed options, found, string cap.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above. -->
@@ -621,7 +612,6 @@ Term terms: shipping zone, zone name, zone region, shipping region, shipping opt
 [Storage Failure]: #storage-failure
 [Removed Options]: #removed-options
 [Found]: #found
-[None]: #none
 
 ## Status
 

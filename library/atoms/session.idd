@@ -452,7 +452,7 @@ Kind: Operation
 
 ```
 read(filter)
-  answers the matching sessions
+  answers every session
 ```
 
 ```

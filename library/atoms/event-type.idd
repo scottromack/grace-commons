@@ -382,8 +382,6 @@ read_event_type(event_type_id)
 
 Term found: the terms of one event type.
 
-Term none: the answer of [Read Event Type] that carries nothing.
-
 ```
 Operation 12: IF an event type carries the event type id THEN [Read Event Type] MUST answer found, carrying the event type's terms, a days ahead blank where the event type carries none.
 Operation 13: IF no event type EXISTS for the event type id, including an event type id that is not a string, OR the event type id EQUALS blank OR the event type id EXCEEDS the string cap THEN [Read Event Type] MUST answer none.
@@ -393,7 +391,7 @@ Operation 14: [Read Event Type] MUST NOT write.
 | Call | Case | Answer | Effect on the event types |
 |---|---|---|---|
 | [Read Event Type] | the event type exists, open or retired | [Found], its terms | none (Operation 12, Operation 14) |
-| [Read Event Type] | no event type exists for the event type id, a blank, over-cap or non-string one included | [None] | none (Operation 13, Operation 14) |
+| [Read Event Type] | no event type exists for the event type id, a blank, over-cap or non-string one included | none | none (Operation 13, Operation 14) |
 
 #### Found
 
@@ -401,13 +399,6 @@ Kind:       Member
 Member of:  the Read Event Type answer
 Role:       Outcome
 Projection: found
-
-#### None
-
-Kind:       Member
-Member of:  the Read Event Type answer
-Role:       Outcome
-Projection: none
 
 ## What is and what should never be (Invariants)
 
@@ -538,7 +529,7 @@ Term cadences: empty.
 
 Term qualifiers: new — drafted 2026-12-26 by the second lane, predesign first.
 
-Term terms: event type, name, length, buffer before, buffer after, slot interval, capacity, standing, open, retired, minimum notice, days ahead, approval, required, not required, event type's terms, call's terms, minute count, lengths, buffers, slot intervals, capacities, standings, minimum notices, day limits, approvals, found, none, string cap.
+Term terms: event type, name, length, buffer before, buffer after, slot interval, capacity, standing, open, retired, minimum notice, days ahead, approval, required, not required, event type's terms, call's terms, minute count, lengths, buffers, slot intervals, capacities, standings, minimum notices, day limits, approvals, found, string cap.
 
 Term cited: event type id: Shared vocabulary.
 
@@ -578,7 +569,6 @@ Term cited: event type id: Shared vocabulary.
 [Invalid Request]: #invalid-request
 [Storage Failure]: #storage-failure
 [Found]: #found
-[None]: #none
 
 ## Status
 

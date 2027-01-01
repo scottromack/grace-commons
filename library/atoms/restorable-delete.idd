@@ -258,7 +258,7 @@ Kind: Operation
 
 ```
 list_deleted()
-  answers items(item_reference, deleted_instant, restore_deadline)
+  answers every deletion(item_reference, deleted_instant, restore_deadline)
 ```
 
 ```
@@ -275,7 +275,7 @@ Kind: Operation
 
 ```
 list_expired()
-  answers items(item_reference, restore_deadline)
+  answers every deletion(item_reference, restore_deadline)
 ```
 
 ```

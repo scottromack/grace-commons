@@ -177,8 +177,6 @@ Term kept: the answer of [Read Result] that carries the memo's result, for a key
 
 Term mismatch: the answer of [Read Result] that carries nothing, for a key whose memo, inside its window, was kept for another request digest.
 
-Term none: the answer that carries nothing, of [Read Result] for a key no memo inside its window carries, and of [Read Memo] for a memo id no memo carries.
-
 ```
 Operation 7: IF no memo carries the key THEN [Read Result] MUST answer none.
 Operation 8: IF now DOES NOT PRECEDE the memo's memo end THEN [Read Result] MUST answer none.
@@ -189,8 +187,8 @@ Operation 11: [Read Result] MUST NOT write.
 
 | Call | Case | Answer | Effect on the memos |
 |---|---|---|---|
-| [Read Result] | no memo for the key | [None] | none (Operation 7, Operation 11) |
-| [Read Result] | the memo's window has passed | [None] | none, no write (Operation 8, Operation 11, Invariant 3.1) |
+| [Read Result] | no memo for the key | none | none (Operation 7, Operation 11) |
+| [Read Result] | the memo's window has passed | none | none, no write (Operation 8, Operation 11, Invariant 3.1) |
 | [Read Result] | the window has not passed, the request digest another | [Mismatch] | none (Operation 9, Operation 11) |
 | [Read Result] | the window has not passed, the request digest the memo's | [Kept], the memo's result | none (Operation 10, Operation 11) |
 
@@ -214,13 +212,6 @@ Member of:  the Read Result answer
 Role:       Outcome
 Projection: mismatch
 
-#### None
-
-Kind:       Member
-Member of:  the Read Result answer and the Read Memo answer
-Role:       Outcome
-Projection: none
-
 ### Read Memo
 
 Kind: Operation
@@ -241,7 +232,7 @@ Operation 15: [Read Memo] MUST NOT write.
 | Call | Case | Answer | Effect on the memos |
 |---|---|---|---|
 | [Read Memo] | a memo carries the memo id, inside its window or after it | [Found] | none (Operation 13, State 2, Operation 15) |
-| [Read Memo] | no memo carries the memo id, a blank, over-cap or malformed one included | [None] | none (Operation 14, Operation 15) |
+| [Read Memo] | no memo carries the memo id, a blank, over-cap or malformed one included | none | none (Operation 14, Operation 15) |
 
 - `read_memo("m-77")` a week after the payment kept as `m-77` — answers found: the window has passed, and the memo stands, since no memo is removed (Operation 13, State 2).
 - `read_memo("m-99")`, an id no memo carries — answers none (Operation 14).
@@ -421,7 +412,7 @@ Term cadences: empty.
 
 Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first.
 
-Term terms: memo, key, request digest, result, kept instant, memo end, end bound, kept, mismatch, none, found, now, memo window, window length, zero duration, credential, string cap.
+Term terms: memo, key, request digest, result, kept instant, memo end, end bound, kept, mismatch, found, now, memo window, window length, zero duration, credential, string cap.
 
 Term cited: idempotency key, memo id: Shared vocabulary.
 
@@ -443,7 +434,6 @@ Term cited: idempotency key, memo id: Shared vocabulary.
 [Already Settled]: #already-settled
 [Kept]: #kept
 [Mismatch]: #mismatch
-[None]: #none
 [Found]: #found
 [Memo Window]: #memo-window
 

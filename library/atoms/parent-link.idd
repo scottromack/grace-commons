@@ -181,7 +181,7 @@ Kind: Operation
 
 ```
 read_children(item_reference)
-  answers children(child_item)
+  answers every child_item
   refuses invalid-item-reference
 ```
 

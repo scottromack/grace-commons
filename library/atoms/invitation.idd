@@ -536,7 +536,7 @@ Kind: Operation
 
 ```
 read(filter)
-  answers the matching invitations
+  answers every invitation
 ```
 
 ```

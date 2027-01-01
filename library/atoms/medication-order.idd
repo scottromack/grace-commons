@@ -766,7 +766,7 @@ Kind: Operation
 
 ```
 amend(order_id, amended_by, optional dose, optional dose_unit, optional route, optional frequency, optional duration, reason)
-  answers new_order_id
+  answers order_id
   refuses not-known | on-hold | already-amended | already-cancelled | already-discontinued | already-dispensed | invalid-request | storage-failure
 ```
 
@@ -995,7 +995,7 @@ Kind: Operation
 
 ```
 read(query)
-  answers the matching orders
+  answers every order
   refuses invalid-query
 ```
 

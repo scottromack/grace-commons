@@ -162,7 +162,7 @@ Kind: Operation
 
 ```
 check_stamps(card_code)
-  answers stamps(stamps, goal)
+  answers punch_card(stamps, goal)
   refuses not-known
 ```
 

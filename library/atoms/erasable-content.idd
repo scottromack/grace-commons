@@ -150,8 +150,6 @@ Term kept: the answer of [Read Content] that carries a standing content's conten
 
 Term erased: the answer of [Read Content] that carries an erased content's erasure instant.
 
-Term none: the answer of [Read Content] that carries nothing.
-
 ```
 Operation 6: IF no kept content carries the event reference THEN [Read Content] MUST answer none.
 Operation 7: IF a standing content carries the event reference THEN [Read Content] MUST answer kept.
@@ -161,7 +159,7 @@ Operation 9: [Read Content] MUST NOT write.
 
 | Call | Case | Answer | Effect on the kept contents |
 |---|---|---|---|
-| [Read Content] | no kept content for the event | [None] | none (Operation 6, Operation 9, Execution Contract Read 4) |
+| [Read Content] | no kept content for the event | none | none (Operation 6, Operation 9, Execution Contract Read 4) |
 | [Read Content] | a standing content for the event | [Kept], its content | none (Operation 7, Operation 9) |
 | [Read Content] | an erased content for the event | [Erased], its erasure instant | none (Operation 8, Operation 9) |
 
@@ -178,13 +176,6 @@ Kind:       Member
 Member of:  the Read Content answer
 Role:       Outcome
 Projection: erased
-
-#### None
-
-Kind:       Member
-Member of:  the Read Content answer
-Role:       Outcome
-Projection: none
 
 ### Erase Content
 
@@ -357,7 +348,7 @@ Term cadences: empty.
 
 Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first.
 
-Term terms: kept content, event reference, content, erasure instant, erased content, standing content, kept, erased, none, now, content cap, content caps, string cap.
+Term terms: kept content, event reference, content, erasure instant, erased content, standing content, kept, erased, now, content cap, content caps, string cap.
 
 Term cited: event id: Shared vocabulary.
 
@@ -377,7 +368,6 @@ Term cited: event id: Shared vocabulary.
 [Unknown Content]: #unknown-content
 [Kept]: #kept
 [Erased]: #erased
-[None]: #none
 [Content Cap]: #content-cap
 
 ## Status

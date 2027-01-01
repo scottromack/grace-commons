@@ -75,7 +75,7 @@ State 21: IF metadata EQUALS blank THEN [Set] MUST NOT store metadata on the pre
 
 NOTE: watch the blank optional input (State 3, State 4, State 5, State 21).
 
-Term status: in force, paused, or retired and terminal; [Suspend] and [Delete] each answer [Ok] once admitted.
+Term status: in force, paused, or retired and terminal; [Suspend] and [Delete] each answer ok once admitted.
 
 Term channel preferences: the optional map from a declared channel name to an opaque per-channel preference value — a [Channel Preferences]; malformed where it is no map.
 
@@ -308,15 +308,6 @@ Member of:  the action rejection
 Role:       Outcome
 Projection: not-known
 
-#### Ok
-
-The answer [Suspend] and [Delete] give once the call is admitted (Operation 20, Operation 26); it carries nothing.
-
-Kind:       Member
-Member of:  the action answer
-Role:       Outcome
-Projection: ok
-
 ### Set
 
 #### Set
@@ -532,7 +523,7 @@ Kind: Operation
 
 ```
 history_for(principal_ref)
-  answers preference_records
+  answers every preference_record
 ```
 
 ```
@@ -883,7 +874,6 @@ Term terms: preference record, database instance, database name, declared channe
 [None]: #none
 [Not Active]: #not-active
 [Already Deleted]: #already-deleted
-[Ok]: #ok
 [Preference]: #preference
 
 ---

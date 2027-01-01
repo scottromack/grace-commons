@@ -501,7 +501,7 @@ Kind: Operation
 
 ```
 read(query)
-  answers the matching steps
+  answers every step
   refuses invalid-query
 ```
 
@@ -563,16 +563,9 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the steps |
 |---|---|---|---|
 | [Read Pending] | a step carries the id and stands in pending | that step | none (Operation 67, Operation 69) |
-| [Read Pending] | no step carries the id, a blank or malformed one included, or the step stands in a terminal state | [None] | none (Operation 68, Operation 69) |
+| [Read Pending] | no step carries the id, a blank or malformed one included, or the step stands in a terminal state | none | none (Operation 68, Operation 69) |
 
 `read_pending("step-001")` → answers `step-001` while it stands in pending, and none once it is approved (Operation 67, Operation 68); `read({step_id: "step-001"})` still answers it, approved, for the auditor (Operation 38).
-
-#### None
-
-Kind:       Member
-Member of:  the Read Pending answer
-Role:       Outcome
-Projection: none
 
 ## What is and what should never be (Invariants)
 
@@ -867,7 +860,6 @@ Term cited: malformed: Shared vocabulary.
 [Unauthorized]: #unauthorized
 [Storage Failure]: #storage-failure
 [Invalid Query]: #invalid-query
-[None]: #none
 
 ---
 

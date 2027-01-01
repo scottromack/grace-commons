@@ -331,7 +331,7 @@ Kind: Operation
 
 ```
 list_owed(owing_pattern, listed_status)
-  answers the matching owed records
+  answers every owed_record
   refuses invalid-request
 ```
 

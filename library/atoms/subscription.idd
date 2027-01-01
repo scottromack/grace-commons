@@ -267,7 +267,7 @@ Kind: Operation
 
 ```
 subscribers_for(event_scope)
-  answers subscriber_refs
+  answers every subscriber_ref
 ```
 
 ```

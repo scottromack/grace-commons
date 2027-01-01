@@ -70,7 +70,7 @@ Term step number: the place of a step in its saga, 1 for the saga's first step a
 
 Kind:       Field
 Field of:   Step Record
-Projection: step number
+Projection: step_number
 
 Term compensation: the reference to what undoes a step, named by the app when it records the step; the app runs what it names, never the atom — a [Compensation]; a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
@@ -86,7 +86,7 @@ Term step state: whether a step's effect stands or the app has recorded it undon
 
 Kind:       Field
 Field of:   Step Record
-Projection: step state
+Projection: step_state
 
 ```
 State 3: EVERY step MUST carry saga id, step number, compensation and step state.
@@ -151,7 +151,7 @@ Kind: Operation
 
 ```
 begin_saga()
-  answers saga id
+  answers saga_id
   refuses storage-failure
 ```
 
@@ -173,7 +173,7 @@ Kind: Operation
 
 ```
 record_step(saga_id, compensation)
-  answers step number
+  answers step_number
   refuses invalid-request | unknown-saga | not-open | storage-failure
 ```
 
@@ -293,10 +293,8 @@ Kind: Operation
 
 ```
 read_saga(saga_id)
-  answers open | committed | compensating(step number, compensation) | compensated | none
+  answers open | committed | compensating(step_number, compensation) | compensated | none
 ```
-
-Term none: the answer of [Read Saga] that carries nothing, for a saga id no saga carries.
 
 ```
 Operation 19: IF no saga EXISTS for the saga id THEN [Read Saga] MUST answer none.
@@ -313,7 +311,7 @@ Operation 24: [Read Saga] MUST NOT write.
 | [Read Saga] | the saga committed | [Committed] | none (Operation 21, Operation 24) |
 | [Read Saga] | the saga compensating | [Compensating], its next step's number and compensation | none (Operation 22, Operation 24) |
 | [Read Saga] | the saga compensated | [Compensated] | none (Operation 23, Operation 24) |
-| [Read Saga] | no saga carries the saga id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included | [None] | none (Operation 19, Operation 24) |
+| [Read Saga] | no saga carries the saga id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included | none | none (Operation 19, Operation 24) |
 
 #### Open
 
@@ -342,13 +340,6 @@ Kind:       Member
 Member of:  the Read Saga answer
 Role:       Outcome
 Projection: compensated
-
-#### None
-
-Kind:       Member
-Member of:  the Read Saga answer
-Role:       Outcome
-Projection: none
 
 ## What is and what should never be (Invariants)
 
@@ -509,7 +500,7 @@ Term cadences: empty.
 
 Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first.
 
-Term terms: saga, phase, phases, step, step number, compensation, step state, step count, positive step number, standing count, next number, next step, none, string cap, seam.
+Term terms: saga, phase, phases, step, step number, compensation, step state, step count, positive step number, standing count, next number, next step, string cap, seam.
 
 Term cited: saga id: Shared vocabulary.
 
@@ -538,7 +529,6 @@ Term cited: saga id: Shared vocabulary.
 [Committed]: #committed
 [Compensating]: #compensating
 [Compensated]: #compensated
-[None]: #none
 
 ## Status
 

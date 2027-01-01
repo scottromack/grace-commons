@@ -228,7 +228,7 @@ Kind: Operation
 
 ```
 spans_of(subject_ref, from, to)
-  answers spans(span_id, start, end, limit)
+  answers every span(span_id, start, end, limit)
   refuses invalid-request | invalid-subject-reference
 ```
 
@@ -263,8 +263,6 @@ read_span(span_id)
 
 Term found: the subject reference, start, end and limit of one span.
 
-Term none: the answer of [Read Span] that carries nothing.
-
 ```
 Operation 15: IF a span carries the span id THEN [Read Span] MUST answer the span's subject reference, start, end AND limit.
 Operation 16: IF no span carries the span id THEN [Read Span] MUST answer none.
@@ -274,7 +272,7 @@ Operation 17: [Read Span] MUST NOT write.
 | Call | Case | Answer | Effect on the spans |
 |---|---|---|---|
 | [Read Span] | the span stands | [Found] | none (Operation 15, Operation 17) |
-| [Read Span] | no span carries the span id, a blank, over-cap (Execution Contract Input 2, Execution Contract Query 5) or non-string one included, or the span was released | [None] | none (Operation 16, Operation 17) |
+| [Read Span] | no span carries the span id, a blank, over-cap (Execution Contract Input 2, Execution Contract Query 5) or non-string one included, or the span was released | none | none (Operation 16, Operation 17) |
 
 #### Found
 
@@ -282,13 +280,6 @@ Kind:       Member
 Member of:  the Read Span answer
 Role:       Outcome
 Projection: found
-
-#### None
-
-Kind:       Member
-Member of:  the Read Span answer
-Role:       Outcome
-Projection: none
 
 ## What is and what should never be (Invariants)
 
@@ -429,7 +420,7 @@ Term cadences: empty.
 
 Term qualifiers: new — drafted 2026-12-26 by the second lane, predesign first.
 
-Term terms: span, subject reference, start, end, limit, limits, covers, call's span, standing span, crowded instant, from, to, read span, found, none, string cap.
+Term terms: span, subject reference, start, end, limit, limits, covers, call's span, standing span, crowded instant, from, to, read span, found, string cap.
 
 Term cited: span id: Shared vocabulary.
 
@@ -454,7 +445,6 @@ Term cited: span id: Shared vocabulary.
 [Time Unavailable]: #time-unavailable
 [Storage Failure]: #storage-failure
 [Found]: #found
-[None]: #none
 
 ## Status
 

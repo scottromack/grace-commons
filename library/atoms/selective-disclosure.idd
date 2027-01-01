@@ -294,7 +294,7 @@ Kind: Operation
 
 ```
 read(filters)
-  answers the matching disclosure records
+  answers every disclosure_record
   refuses invalid-query
 ```
 

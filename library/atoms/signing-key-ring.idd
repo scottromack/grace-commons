@@ -193,8 +193,6 @@ read_current_key(ring_ref)
 
 Term found: the answer of [Read Current Key] that carries the key id of the ring's current key.
 
-Term none: the answer of [Read Current Key] that carries nothing.
-
 ```
 Operation 11: IF a current key EXISTS for the ring reference THEN [Read Current Key] MUST answer found carrying the current key's key id.
 Operation 12: IF no current key EXISTS for the ring reference THEN [Read Current Key] MUST answer none.
@@ -204,7 +202,7 @@ Operation 13: [Read Current Key] MUST NOT write.
 | Call | Case | Answer | Effect on the keys |
 |---|---|---|---|
 | [Read Current Key] | the ring has a current key | [Found], its key id | none (Operation 11, Operation 13) |
-| [Read Current Key] | the ring has no key, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string ring reference included | [None] | none (Operation 12, Operation 13) |
+| [Read Current Key] | the ring has no key, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string ring reference included | none | none (Operation 12, Operation 13) |
 
 #### Found
 
@@ -213,20 +211,13 @@ Member of:  the Read Current Key answer
 Role:       Outcome
 Projection: found
 
-#### None
-
-Kind:       Member
-Member of:  the Read Current Key answer
-Role:       Outcome
-Projection: none
-
 ### Read Checkable Keys
 
 Kind: Operation
 
 ```
 read_checkable_keys(ring_ref)
-  answers key ids
+  answers every key_id
 ```
 
 Term key ids: the key ids [Read Checkable Keys] answers, as a set, whose order, Execution Contract Read 5's, carries no meaning (RFC 7517, section 5.1) — the [Key Ids].
@@ -404,7 +395,7 @@ Term cadences: empty.
 
 Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first.
 
-Term terms: key, key id, ring reference, end instant, current key, stepped-back end instant, rotation keys, read end instant, found, none, key ids, now, retired window, window length, zero duration, string cap.
+Term terms: key, key id, ring reference, end instant, current key, stepped-back end instant, rotation keys, read end instant, found, key ids, now, retired window, window length, zero duration, string cap.
 
 Term cited: none.
 
@@ -424,7 +415,6 @@ Term cited: none.
 [Not Known]: #not-known
 [Key Is Current]: #key-is-current
 [Found]: #found
-[None]: #none
 [Key Ids]: #key-ids
 [Retired Window]: #retired-window
 
