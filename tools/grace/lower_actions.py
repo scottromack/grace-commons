@@ -1902,6 +1902,9 @@ class Lowering:
             # `answers favorites(item_reference, first_marked_instant)` (Favorite's List): a list of the answer's member,
             # each carrying the fields it names, in a record type of its own (unit `proof: generated checks for Favorite`)
             return "member list", {"list": V(f"{self.seam}.{camel(act.name)}{camel(m.group(1))}")}
+        if a and len(act.answers) == 2 and re.match(r"^[a-z]+$", a) and self.member_of(a, act) and self.own_none(act) and not self.carries_of(act):
+            # `answers found | none`, found carrying nothing (Idempotency Result Memo's Read Memo): the lookup by key, matched both ways
+            return "found", V(f"{self.seam}.{camel(act.name)}Answer")
         raise NoForm(act.name, f"an admitted answer of {a!r}, which the lowering does not build yet")
 
     def sorted_by(self, order: tuple[list[dict], str], records):
@@ -5498,10 +5501,12 @@ class Lowering:
         if g["guard"] or g["stopped"] or g["bind"] or len(act.answers) != 2:
             raise NoForm(name, "a read with guards, binds or stopped rules, or not two answers")
         m = re.match(r"^([a-z]+)\(([a-z_ ,]+)\)$", act.answers[0])
-        found_m, none_m = (m.group(1) if m else None), act.answers[1]
-        if not (m and self.member_of(found_m, act) and self.member_of(none_m, act)):
+        # a found that carries nothing (Idempotency Result Memo's Read Memo, `found | none`): the same read with no field to hand over, its arm a unit
+        bare = not m and re.match(r"^[a-z]+$", act.answers[0]) is not None
+        found_m, none_m = (m.group(1) if m else (act.answers[0] if bare else None)), act.answers[1]
+        if not ((m or bare) and self.member_of(found_m, act) and (self.member_of(none_m, act) or (bare and self.own_none(act)))):
             raise NoForm(name, "a read whose answers are not both its own members")
-        projs = [x.strip() for x in m.group(2).split(",")]
+        projs = [x.strip() for x in m.group(2).split(",")] if m else []
         phrases = [self.carried_phrase(p) for p in projs]
         if None in phrases:
             raise NoForm(name, f"an answer carrying {projs[phrases.index(None)]!r}, no field or Term of the page")
@@ -5568,7 +5573,10 @@ class Lowering:
                               + (", or where the call's value is malformed, before the lookup" if malformed else "") + ")")
             else:
                 raise NoForm(a["label"], "an answer of a read in no form the lowering builds")
-        if not (found_by and none_by) or self.key_of(found_by[1]) != self.key_of(none_by[1]) or found_by[0] != none_by[0]:
+        def said_plain(v: dict) -> dict:
+            # the none rule's `, a blank, over-cap or malformed one included` is said of the same input: no record carries such a key (Idempotency Result Memo's Operation 14)
+            return {**v, "detail": {k: x for k, x in (v.get("detail") or {}).items() if k != "included"}}
+        if not (found_by and none_by) or self.key_of(said_plain(found_by[1])) != self.key_of(said_plain(none_by[1])) or found_by[0] != none_by[0]:
             raise NoForm(name, f"a read that does not answer {found_m} and {none_m} by one lookup")
         for f in g["frame"]:
             r = self.resolved[f["label"]]
@@ -5587,7 +5595,7 @@ class Lowering:
         lookup = "lookup" + camel(self.lx.record)
         shown = [self.shown_value(x, V(addressed), name) for x in carried_sh]
         none_out = right(record(out_t, [("answer", inject(ans_t, lower_camel(none_m))), ("writes", {"list": []})]))
-        found_out = right(record(out_t, [("answer", inject(ans_t, lower_camel(found_m), record(found_t, [
+        found_out = right(record(out_t, [("answer", inject(ans_t, lower_camel(found_m)) if bare else inject(ans_t, lower_camel(found_m), record(found_t, [
             (lower_camel(p), sv) for p, (sv, _) in zip(projs, shown)]))), ("writes", {"list": []})]))
         r = "r"
         val = self.value(v, name, env)
@@ -5600,9 +5608,9 @@ class Lowering:
         if before:
             body = if_else(self.cond(before, name, {"lets": {}, "inputs": act.inputs}), none_out, body)
         labels.append(f"answer: {act.answers[0]} | {none_m} ({act.name}'s signature block)")
-        types = [type_def(found_t, annotated({"record": [{"name": lower_camel(p), "type": t}
-                                                         for p, (_, t) in zip(projs, shown)]}, f"Term {found_m}")),
-                 type_def(ans_t, annotated({"union": [{"name": lower_camel(found_m), "type": V(found_t)},
+        types = ([] if bare else [type_def(found_t, annotated({"record": [{"name": lower_camel(p), "type": t}
+                                                                          for p, (_, t) in zip(projs, shown)]}, f"Term {found_m}"))]) + [
+                 type_def(ans_t, annotated({"union": [{"name": lower_camel(found_m), "type": "unit" if bare else V(found_t)},
                                                       {"name": lower_camel(none_m), "type": "unit"}]},
                                            f"What {act.name} answers: {act.answers[0]} or {none_m}"))]
         params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), S) for i in act.inputs]
