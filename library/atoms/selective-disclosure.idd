@@ -411,8 +411,8 @@ Term now: the deployment's clock reading at the call, as Execution Contract Logi
 
 Term clock allowance: the duration, at least zero, the deployment declares as the most a caller's clock may run ahead of the seam's, as Execution Contract Logic confinement 18 names it; zero declares no tolerance; 1 second where a deployment declares none (Execution Contract Logic confinement 18), and the deployment overrides it at the seam.
 
-Term future bound: (now + the clock allowance) — the ceiling Operation 7 checks a disclosure instant against, an offline device's claimed instant among them (Execution Contract Offline 1).
-NOTE: watch the future bound — now plus the clock allowance, the ceiling a claimed or occurred instant is checked against, declared here beside Execution Contract Logic confinement 18 and Offline 1, as Communication, Medication Order, Observation and Selective Disclosure each declare it.
+Term future bound: (now + the clock allowance) — the ceiling Operation 7 checks a disclosure instant against.
+NOTE: watch the future bound — now plus the clock allowance, the ceiling a claimed or occurred instant is checked against, declared here beside Execution Contract Logic confinement 18, as Communication, Medication Order, Observation and Selective Disclosure each declare it.
 
 Term string cap: the bound on a string input's length and on a disclosure id's length (Execution Contract Input 2); 1,024 code points where a deployment declares none.
 
