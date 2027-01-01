@@ -407,7 +407,7 @@ test("edit: a task's words edit in place, the same words in the same spot, no Ed
   await act(a.store, deps(), "edit task", s, { "list id": id, "task id": milk, "new description": "Milk", "new note": "the big carton" });
   const html = await text(req(a, "/lists", { session: s }));
   assert.match(html, new RegExp(`<form id="edit-${milk}" method="post" action="/tasks/${milk}/edit\\?list=${id}"`));
-  assert.match(html, new RegExp(`<span id="words-${milk}" contenteditable="plaintext-only" role="textbox" aria-label="Task" data-words="words-value-${milk}" data-was="Milk"[^>]*class="block cursor-text break-words px-3 py-2 outline-none">Milk</span>`));
+  assert.match(html, new RegExp(`<span id="words-${milk}" contenteditable="plaintext-only" role="textbox" aria-label="Task" data-words="words-value-${milk}" data-was="Milk"[^>]*class="block cursor-text truncate break-words px-3 py-2 outline-none">Milk</span>`));
   // the note as read list answers it rides with the words, so the note stays; it is not on the row
   assert.match(html, new RegExp(`<input type="hidden" name="note" value="the big carton"/>`));
   assert.doesNotMatch(html, /\?edit=|edit-words-|edit-note-|note-/);
@@ -578,9 +578,10 @@ test("Job 7: the author invites by email from the list's menu; a new address joi
   const hers = await text(req(a, "/lists", { session: bea }));
   assert.deepEqual(words(hers, id), ["Milk", "Eggs"]);
   assert.match(card(hers, id), /id="by-[^"]*"[^>]*>Shared by ana@example\.com</);
-  // a member sees no author control: no edit link, no X; the add field stays, since add task is a member's (Term need permission);
+  // a member sees no author control: no edit link; the X stays, since delete task is a member's (Term need permission); the add field stays too;
   // the author's circle opens Sharing, the names alone (comp rules 5, 8)
-  assert.doesNotMatch(card(hers, id), /contenteditable|id="delete-/);
+  assert.doesNotMatch(card(hers, id), /contenteditable/);
+  assert.match(card(hers, id), /id="delete-[a-z0-9]*"/);
   assert.match(card(hers, id), new RegExp(`id="add-${id}" name="description"[^>]*placeholder="New task…"[^>]*aria-label="New task in `));
   // and a member's add goes through: the card read again holds the words at the bottom, the field empty and holding focus
   const added = await text(req(a, `/lists/${id}/tasks`, { body: { description: "Bread" }, session: bea, fx: true }));
@@ -830,16 +831,38 @@ test("Job 8 on the page: the author's date is a button opening the date picker p
   assert.doesNotMatch(html, new RegExp(`id="date-${milk}"|Due\\?`));
 });
 
-test("Job 8 and 9 on the page: a member's words and date are plain text, no Due?, no X; anyone on the list sets the one emoji; the setter clears it; the author replaces it (replace reaction); to anyone else it is no button", async () => {
+test("Job 4: a member removes a task another person added and brings it back, and its claim stands; the X is on a member's row", async () => {
+  const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com");
+  const L = await withLists(a, ana, [["Groceries", ["Milk", "Eggs"]]]); const id = L.Groceries.id; const [milk] = L.Groceries.tasks;
+  await req(a, "/invite/accept", { body: { t: (await inviteBy(a, ana, id, "bo@example.com")).link!.searchParams.get("t")! }, session: bo });
+  await act(a.store, deps(), "take", ana, { "list id": id, "task id": milk });
+  const before = card(await text(req(a, "/lists", { session: bo })), id);
+  assert.match(before, new RegExp(`<button id="delete-${milk}"[^>]*aria-label="Delete: Milk"`));
+  // the member's X: the reply reads the card again without the task, and the toast with its Undo names it
+  const gone = await text(req(a, `/tasks/${milk}/delete?list=${id}`, { body: {}, session: bo, fx: true }));
+  assert.deepEqual(words(gone, id), ["Eggs"]);
+  assert.match(gone, new RegExp(`id="removed-${milk}"`));
+  assert.match(gone, new RegExp(`id="undo-${milk}"`));
+  // the member's Undo: the task is back in its place, held by ana as before
+  const back = await text(req(a, `/tasks/${milk}/restore?list=${id}`, { body: {}, session: bo, fx: true }));
+  assert.deepEqual(words(back, id), ["Milk", "Eggs"]);
+  assert.match(card(await text(req(a, "/lists", { session: ana })), id), new RegExp(`id="who-${milk}"`));
+  // a person who is not on the list is still refused
+  const cy = await person(a, "cy@example.com");
+  assert.equal(said(await text(req(a, `/tasks/${milk}/delete?list=${id}`, { body: {}, session: cy, fx: true })), "lists-said"), "That list is not there. Go back to your lists.");
+});
+
+test("Job 8 and 9 on the page: a member's words and date are plain text, no Due?, and the X is there; anyone on the list sets the one emoji; the setter clears it; the author replaces it (replace reaction); to anyone else it is no button", async () => {
   const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com"); const cy = await person(a, "cy@example.com");
   const L = await withLists(a, ana, [["Groceries", ["Milk", "Eggs"]]]); const id = L.Groceries.id; const [milk, eggs] = L.Groceries.tasks;
   await act(a.store, deps(), "set due date", ana, { "list id": id, "task id": milk, "due day": "2026-12-10" });
   for (const [who, email] of [[bo, "bo@example.com"], [cy, "cy@example.com"]] as const)
     await req(a, "/invite/accept", { body: { t: (await inviteBy(a, ana, id, email)).link!.searchParams.get("t")! }, session: who });
   let bos = card(await text(req(a, "/lists", { session: bo })), id);
-  // a member's row: checkbox, words, date, the Assignee control, emoji; no X and no Due? (the member's row bullet)
+  // a member's row: checkbox, words, date, the Assignee control, emoji, X; no Due? (the member's row bullet)
   assert.match(bos, new RegExp(`<span id="date-${milk}" data-col="date" class="block w-full px-3 py-2 text-right text-base text-muted-foreground"><time datetime="2026-12-10" data-day="2026-12-10">Dec 10</time></span>`));
-  assert.doesNotMatch(bos, /popovertarget="date-pop-|Due\?|contenteditable|id="delete-/);
+  assert.doesNotMatch(bos, /popovertarget="date-pop-|Due\?|contenteditable/);
+  assert.match(bos, new RegExp(`<button id="delete-${milk}"`));
   // with none set: ☺, shown on hover or focus where the device hovers, opening the six (the emoji bullet)
   assert.match(bos, new RegExp(`<button id="emoji-${milk}" popovertarget="emoji-pop-${milk}" aria-label="Set an emoji: Milk" class="[^"]*\\[@media\\(hover:hover\\)\\]:opacity-0[^"]*"><svg [^>]*data-add-reaction=""[^>]*>.*?</svg></button>`));
   assert.deepEqual([...new RegExp(`<form id="emoji-pop-${milk}" popover="auto"[^>]*>(.*?)</form>`, "s").exec(bos)![1].matchAll(/name="reaction name" value="([^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]),

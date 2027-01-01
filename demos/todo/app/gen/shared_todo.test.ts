@@ -2070,19 +2070,37 @@ test("given ana has the list home and home holds milk and eggs, when ana calls d
   assert.deepEqual(await w.everything(), before);
 });
 
-test("given ana has the list home, home holds milk and bo is on home, when bo calls delete task on home with milk, then it answers denied and nothing changes", async () => {
+test("given ana has the list home, home holds milk and eggs and bo is on home, when bo calls delete task on home with milk, then it answers ok and home reads 2 eggs", async () => {
   // rules: 
   const w = await Stand.make();
   await w.has("ana", "home");
-  await w.holds("home", ["milk"]);
+  await w.holds("home", ["milk", "eggs"]);
   await w.joins("bo", "home");
   const session = await w.session("bo");
   const before = await w.everything();
   const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
   const sent: any[] = [];
   const out = await act(w.s, w.deps(), "delete task", session, input, (m) => sent.push(m));
-  assert.equal(w.refused(out), "denied");
-  assert.deepEqual(await w.everything(), before);
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+});
+
+test("given ana has the list home, bo is on home, home holds milk and eggs and milk is held by ana, when bo calls delete task on home with milk, then it answers ok and home reads 2 eggs", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.joins("bo", "home");
+  await w.holds("home", ["milk", "eggs"]);
+  await w.takes("milk", "ana");
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete task", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
 });
 
 test("given ana has the list home, home holds milk and bo is signed in, when bo calls delete task on home with milk, then it answers denied and nothing changes", async () => {
@@ -2144,6 +2162,40 @@ test("given ana made the agent bot, bot has a key, bot has the list home and hom
   const answer = w.ok(out);
   assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+});
+
+test("given ana has the list home, home holds milk and eggs, ana made the agent bot, bot has a key and bot is on home, when bot calls delete task on home with eggs, then it answers ok and home reads 1 milk", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk", "eggs"]);
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.joins("bot", "home");
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("eggs") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete task", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+});
+
+test("given ana has the list home, home holds milk, ana made the agent bot and bot has a key, when bot calls delete task on home with milk, then it answers denied and nothing changes", async () => {
+  // rules: 
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk"]);
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete task", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
 });
 
 test("given ana has the list home, home holds milk, eggs and tea and eggs is removed, when ana calls restore task on home with eggs, then it answers ok and home reads 1 milk, 2 eggs, 3 tea", async () => {
@@ -2224,7 +2276,7 @@ test("given ana has the list home, home holds milk, milk is removed and another 
   assert.deepEqual(await w.everything(), before);
 });
 
-test("given ana has the list home, home holds milk, milk is removed and bo is on home, when bo calls restore task on home with milk, then it answers denied and nothing changes", async () => {
+test("given ana has the list home, home holds milk, milk is removed and bo is on home, when bo calls restore task on home with milk, then it answers ok and home reads 1 milk", async () => {
   // rules: Bonds Key 33, Key 34
   const w = await Stand.make();
   await w.has("ana", "home");
@@ -2236,8 +2288,46 @@ test("given ana has the list home, home holds milk, milk is removed and bo is on
   const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
   const sent: any[] = [];
   const out = await act(w.s, w.deps(), "restore task", session, input, (m) => sent.push(m));
-  assert.equal(w.refused(out), "denied");
-  assert.deepEqual(await w.everything(), before);
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+});
+
+test("given ana has the list home, bo is on home, home holds milk, milk is held by ana and milk is removed, when bo calls restore task on home with milk, then it answers ok and home reads 1 milk (held by ana)", async () => {
+  // rules: Bonds Key 33, Key 34
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.joins("bo", "home");
+  await w.holds("home", ["milk"]);
+  await w.takes("milk", "ana");
+  await w.takesOut("milk");
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "restore task", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: "ana", due: null, mark: null, reaction: null }]);
+});
+
+test("given ana has the list home, home holds milk, milk is removed, ana made the agent bot, bot has a key and bot is on home, when bot calls restore task on home with milk, then it answers ok and home reads 1 milk", async () => {
+  // rules: Bonds Key 33, Key 34
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk"]);
+  await w.takesOut("milk");
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.joins("bot", "home");
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "restore task", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
 });
 
 test("given ana has the list home, home holds milk, milk is removed and bo is signed in, when bo calls restore task on home with milk, then it answers denied and nothing changes", async () => {

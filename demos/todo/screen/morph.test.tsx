@@ -1147,7 +1147,7 @@ test("(ae) a keeper on a list an agent made sees the author's controls (Delete l
         // the card: the author's controls where the reader is the author, which the keeper of an agent's list is
         assert.equal(await has(`#name-${A}[contenteditable]`), who === "keeper", `${who} at ${w}: the name edited in place`);
         assert.equal(await has(`#add-${A}`), true, `${who} at ${w}: the add field (add task is a member's)`);
-        assert.equal(await has(`#list-${A} [id^=delete-]`), who === "keeper", `${who} at ${w}: the task's X`);
+        assert.equal(await has(`#list-${A} [id^=delete-]`), true, `${who} at ${w}: the task's X (delete task is a member's)`);
         assert.equal(await has(`#by-${A}`), who === "member", `${who} at ${w}: Shared by`);
         if (dir) writeFileSync(join(dir, `ae-${who}-${w}-card-dark.png`), await b.shot());
         await b.eval(`document.getElementById('menu-button-${A}').click()`); await b.until(open(`menu-${A}`)); await settled();
@@ -1443,4 +1443,50 @@ test("(aj) no answer, on a list someone else is on: until Check again has read, 
     await settled();
     assert.equal(await b.eval<boolean>(`[...document.querySelectorAll('${names}')].every((x) => !x.disabled)`), true, "on again");
   } finally { srv.gate.release(); await srv.close(); }
+});
+
+test("(ak) a member removes a task and brings it back (the X bullet; Term need permission), at 390 and at 1280; a task's long words end in an ellipsis, whole in the element, and the author edits them to their end at 1280", { skip }, async () => {
+  const { srv, session, store, L, t } = await page();
+  try {
+    let mail: Mail | undefined;
+    answer(await act(store, deps(), "request sign up", null, { email: "bo@example.com" }, (m) => { mail = m; }));
+    const bo = answer(await act(store, deps(), "finish sign up", null,
+      { "actor id": mail!.actorId, "link token": mail!.token, email: "bo@example.com", password: "correct horse staple", "user name": "Bo" })).value.sessionTokenDigest as string;
+    answer(await act(store, deps(), "invite", session, { "list id": L, email: "bo@example.com" }, (m) => { mail = m; }));
+    answer(await act(store, deps(), "accept", bo, { "invitation token": mail!.token }));
+    const long = "a very long title that goes on and on, past the width of any phone or window, and ends with the word LASTWORD";
+    const added = answer(await act(store, deps(), "add task", session, { "list id": L, description: long })) as string;
+    const has = (id: string) => b.eval<boolean>(`document.getElementById('${id}') !== null`);
+    const dir = process.env.SCREEN_SHOTS;
+    await b.send("Network.setCookie", { name: COOKIE, value: bo, url: srv.url, httpOnly: true, sameSite: "Lax" });
+    for (const [w, h] of [[390, 844], [1280, 800]]) {
+      await b.size(w, h);
+      await b.go(`${srv.url}/lists`); await placed();
+      if (!(await b.eval<boolean>(`document.getElementById('open-${L}').open`))) await openCard(L);
+      await settled();
+      assert.equal(await has(`delete-${t.milk}`), true, `at ${w}: the member's X`);
+      await b.eval(`document.getElementById('delete-${t.milk}').click()`);
+      await b.until(`document.getElementById('removed-${t.milk}') !== null`); await settled();
+      assert.equal(await has(`words-${t.milk}`), false, `at ${w}: the task is gone from the member's card`);
+      if (dir) writeFileSync(join(dir, `ak-member-${w}-removed-dark.png`), await b.shot());
+      await b.eval(`document.getElementById('undo-${t.milk}').click()`);
+      await b.until(`document.getElementById('words-${t.milk}') !== null`); await settled();
+      assert.equal(await has(`removed-${t.milk}`), false, `at ${w}: the toast is gone after Undo`);
+      // the long words: one line, cut by an ellipsis, the whole text still in the element
+      const cut = await b.eval<{ one: boolean; clipped: boolean; ell: string; whole: boolean }>(`(() => { const e = document.getElementById('words-${added}'); const cs = getComputedStyle(e);
+        return { one: e.getBoundingClientRect().height < 2 * parseFloat(cs.lineHeight), clipped: e.scrollWidth > e.clientWidth, ell: cs.textOverflow, whole: e.textContent.endsWith('LASTWORD') }; })()`);
+      assert.deepEqual(cut, { one: true, clipped: true, ell: "ellipsis", whole: true }, `at ${w}: the long words on one line`);
+    }
+    // the author edits it to its end, at 1280: the caret put at the end, a character typed and Enter saves it; at 390 the column holds
+    // a few letters and an ellipsis (the look change, Scott's `truncate`, and nothing more), which the unit's report says
+    await b.send("Network.setCookie", { name: COOKIE, value: session, url: srv.url, httpOnly: true, sameSite: "Lax" });
+    await b.size(1280, 800); await b.go(`${srv.url}/lists`); await placed();
+    if (!(await b.eval<boolean>(`document.getElementById('open-${L}').open`))) await openCard(L);
+    await settled();
+    await focusOn(`words-${added}`);
+    await b.eval(`(() => { const e = document.getElementById('words-${added}'); const r = document.createRange(); r.selectNodeContents(e); r.collapse(false); const g = getSelection(); g.removeAllRanges(); g.addRange(r); })()`);
+    await b.type("!"); await b.key("Enter"); await settled();
+    await b.until(`document.getElementById('words-${added}') && document.getElementById('words-${added}').textContent.endsWith('LASTWORD!')`, 4000);
+    if (dir) writeFileSync(join(dir, "ak-author-1280-long-dark.png"), await b.shot());
+  } finally { await b.size(); await srv.close(); }
 });

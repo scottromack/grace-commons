@@ -845,20 +845,18 @@ function TaskRow({ t, listId, focus, own = true, reader, shared, persons = [], r
               fx-action={`/tasks/${t.taskId}/edit?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
           <span id={`words-${t.taskId}`} contenteditable="plaintext-only" role="textbox" aria-label="Task"
                 data-words={`words-value-${t.taskId}`} data-was={t.description} spellcheck="false"
-                class="block cursor-text break-words px-3 py-2 outline-none">{t.description}</span>
+                class="block cursor-text truncate break-words px-3 py-2 outline-none">{t.description}</span>
           <input type="hidden" id={`words-value-${t.taskId}`} name="description" value={t.description} />
           <input type="hidden" name="note" value={note} />
         </form>
-      ) : <span id={`words-${t.taskId}`} data-col="name" class={`min-w-0 break-words px-3 py-2 ${done ? "line-through text-muted-foreground" : ""}`}>{t.description}</span>}
+      ) : <span id={`words-${t.taskId}`} data-col="name" class={`min-w-0 truncate break-words px-3 py-2 ${done ? "line-through text-muted-foreground" : ""}`}>{t.description}</span>}
       <DateCell t={t} listId={listId} own={own} />
       <Assignee t={t} listId={listId} own={own} reader={reader} shared={shared} persons={persons} focus={refocus} />
       <Emoji t={t} listId={listId} own={own} reader={reader} />
-      {own ? (
-        <form data-col="x" method="post" action={`/tasks/${t.taskId}/delete?list=${listId}`}
-              fx-action={`/tasks/${t.taskId}/delete?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-          <button id={`delete-${t.taskId}`} class={`${ui.button} ${ui.ghostTarget} ${ui.faint}`} aria-label={`Delete: ${t.description}`}>{Icon.x()}</button>
-        </form>
-      ) : ""}
+      <form data-col="x" method="post" action={`/tasks/${t.taskId}/delete?list=${listId}`}
+            fx-action={`/tasks/${t.taskId}/delete?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
+        <button id={`delete-${t.taskId}`} class={`${ui.button} ${ui.ghostTarget} ${ui.faint}`} aria-label={`Delete: ${t.description}`}>{Icon.x()}</button>
+      </form>
     </li>
   );
 }

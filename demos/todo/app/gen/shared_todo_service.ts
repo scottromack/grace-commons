@@ -3082,7 +3082,7 @@ export function deleteTaskOverEntries (
                       () => ({
                         own : ([] as any),
                         kept : ([] as any)}),
-                      $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
+                      $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([rt.field ("list id", input), rt.text (":member")])],
               answersRefusal : false,
               seam : rt.nothing}]} as any))),
       () => ({
@@ -12931,7 +12931,7 @@ export function restoreTaskOverEntries (
                       () => ({
                         own : ([] as any),
                         kept : ([] as any)}),
-                      $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([rt.field ("list id", input), rt.text (":author")])],
+                      $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([rt.field ("list id", input), rt.text (":member")])],
               answersRefusal : false,
               seam : rt.nothing}]} as any))),
       () => ({

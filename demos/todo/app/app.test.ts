@@ -290,6 +290,34 @@ test("Job 7, share a list: A invites B by email; B accepts and signs up from the
   assert.equal(refused(await act(s, deps(), "invite", B, { "list id": l, email: "cy@example.com" })), "denied");
 });
 
+test("Job 4, anyone on a list removes a task and brings it back (Term need permission: delete task and restore task on member): a member, a person or an agent; one off the list is refused denied; a claim stands", async () => {
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann"); const B = await signUp(s, "bea@example.com", "Bea");
+  const C = await signUp(s, "cy@example.com", "Cy");
+  const l = ok(await act(s, deps(), "make list", A.session, { name: "Groceries" }));
+  await sharedWith(s, A, B, l, "bea@example.com");
+  const bot = await agentOf(s, A);
+  const read = async (session: string) => tasksOf(await act(s, deps(), "read list", session, { "list id": l }));
+  const t1 = ok(await act(s, deps(), "add task", A.session, { "list id": l, description: "milk" }));
+  const t2 = ok(await act(s, deps(), "add task", A.session, { "list id": l, description: "eggs" }));
+  ok(await act(s, deps(), "take", A.session, { "list id": l, "task id": t1 }));
+  // the agent is on no list yet: refused, as for a person off the list
+  assert.equal(refused(await act(s, deps(), "delete task", bot.session, { "list id": l, "task id": t1 })), "denied");
+  assert.equal(refused(await act(s, deps(), "delete task", C.session, { "list id": l, "task id": t1 })), "denied");
+  assert.equal(refused(await act(s, deps(), "restore task", C.session, { "list id": l, "task id": t1 })), "denied");
+  // a member removes the task another person added and took, and brings it back in its place, held by the same person
+  ok(await act(s, deps(), "delete task", B.session, { "list id": l, "task id": t1 }));
+  assert.deepEqual((await read(B.session)).map((x: any) => x.taskId), [t2]);
+  ok(await act(s, deps(), "restore task", B.session, { "list id": l, "task id": t1 }));
+  const back = await read(A.session);
+  assert.deepEqual(back.map((x: any) => x.taskId), [t1, t2]);
+  assert.equal(back[0].assignment?.assigneeShownName, "Ann");
+  // an agent on a person's list, a member there, removes a task and brings it back
+  ok(await act(s, deps(), "add agent", A.session, { "list id": l, agent: bot.agent }));
+  ok(await act(s, deps(), "delete task", bot.session, { "list id": l, "task id": t2 }));
+  ok(await act(s, deps(), "restore task", bot.session, { "list id": l, "task id": t2 }));
+  assert.deepEqual((await read(A.session)).map((x: any) => x.taskId), [t1, t2]);
+});
+
 test("accept where Invitation's Accept answers something other than accepted: no Grant is made, and the action ends (the runner's entries)", async () => {
   const s = await store(); const A = await signUp(s, "ann@example.com", "Ann"); const B = await signUp(s, "bea@example.com", "Bea");
   const l = ok(await act(s, deps(), "make list", A.session, { name: "Groceries" }));

@@ -389,7 +389,7 @@ def main() -> int:
           alx.gates is not None and len(alx.gates) == 30
           and cov["need"]["rename list"] == ["<list id>:author"] and cov["need"]["read list"] == ["<list id>:member"]
           and alx.gates["complete"] == [{"scope": "<list id>:member", "of": "list id", "standing": "member"}]
-          and sum(g == ["<list id>:author"] for g in cov["need"].values()) == 16
+          and sum(g == ["<list id>:author"] for g in cov["need"].values()) == 14
           and "make list" in cov["ungated"] and cov["none"] == [] and cov["twice"] == [] and cov["faults"] == [],
           (alx.gates, cov))
     c1 = ares["App check 1"]
@@ -998,7 +998,7 @@ def main() -> int:
     # made three actions six: drop, set reaction and clear reaction on `member`, and their pairs unassign, replace
     # reaction and clear any reaction on `author`, so the need gates 30 actions; who I act for left it with the grant on
     # `is-agent` (unit `app: Shared Todo reads actor type, and the is-agent grant goes`), so 29; remove person
-    # (unit `app: the owner takes a person off a list`) gates on `author`, so 30
+    # (unit `app: the owner takes a person off a list`) gates on `author`, so 30; delete task and restore task went to `member` (unit `app: anyone on a list removes a task from it and brings it back`), so 14 on `author`
     scov = R.gate_cover(slx, list(sres.values()))
     check("the need line's per-action field: each action's scopes, the inputs they are formed of, every other action "
           "ungated, and none gated twice",
