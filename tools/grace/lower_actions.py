@@ -3631,6 +3631,126 @@ class Lowering:
         fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)
         return [self.rejection_type(act, members)] + self.outcome_type(act) + [fn_def], labels, []
 
+    def read_kept_of(self, act: R.Action, g: dict) -> dict | None:
+        """`answers kept(result) | mismatch | none` (Idempotency Result Memo's Read Result, Operation 7 to 11): a read of the
+        record a field no two records share finds (Identity 2, Invariant 1.1), under guards on the inputs alone: where it
+        finds none a member, and where it finds one the rules on its fields, in page order, each answering a member or
+        the one carrying arm, whose conditions say every call one and only one answer. Answers {"field": the field the
+        lookup is by, "absent": (member, label), "found": [(condition, answer, label)] in page order} or None."""
+        if len(act.answers) != 3 or g["bind"] or g["stopped"] or g["read"]:
+            return None
+        m = re.match(r"^([a-z]+)\(([a-z_ ,]+)\)$", act.answers[0])
+        if not m or not all(re.fullmatch(r"[a-z]+", x) for x in act.answers[1:]) \
+                or not all(self.member_of(x, act) for x in [m.group(1)] + act.answers[1:]):
+            return None
+        rec = re.escape(self.lx.record)
+        ident = [e["label"] for e in g["effect"] if re.search(
+            rf"^{re.escape(e['label'])}: \[[^\]]+\] and \[[^\]]+\] MUST identify an? {rec} by the {rec}'s ([a-z ]+)\.$", self.text, re.M)]
+        if len(ident) != 1 or len(g["effect"]) != 1:
+            return None
+        fld = re.search(rf"^{re.escape(ident[0])}: .* MUST identify an? {rec} by the {rec}'s ([a-z ]+)\.$", self.text, re.M).group(1)
+        if fld not in self.lx.fields or fld not in act.inputs or not self.unique(fld):
+            return None
+        for gd in g["guard"]:
+            c = (self.resolved[gd["label"]] or {}).get("cond")
+            if not c or "exists" in json.dumps(c) or "addressed" in json.dumps(c):
+                return None
+        out: dict = {"field": fld, "ident": ident[0], "absent": None, "found": []}
+        for a in g["answer"]:
+            r = self.resolved[a["label"]]
+            c, sh = r.get("cond") or {}, r["shapes"]
+            last = sh[-1]
+            d = (c.get("pred") or {}).get("detail") or {}
+            if last["shape"] != "member" or not c:
+                return None
+            if d.get("predicate") == "exists" and d.get("negated") and d.get("record") == self.lx.record \
+                    and set(d.get("where") or {}) == {fld} and not last["detail"].get("carries"):
+                out["absent"] = (last["detail"]["member"], a["label"])
+            else:
+                out["found"].append((c, last, a["label"]))
+        if not out["absent"] or len(out["found"]) != 3:
+            return None
+        # the rules on the record found say every call one answer and only one: a table of the conditions' atoms
+        rows = [[(k, pol) for k, pol, _ in self.leaves(c, lab)] for c, _, lab in out["found"]]
+        atoms = sorted({k for row in rows for k, _ in row})
+        if len(atoms) > 6:
+            return None
+        for n in range(2 ** len(atoms)):
+            val = {k: bool(n >> i & 1) for i, k in enumerate(atoms)}
+            if sum(all(val[k] == pol for k, pol in row) for row in rows) != 1:
+                return None
+        return out
+
+    def lower_read_kept(self, name: str, rk: dict) -> tuple[list[dict], list[str], list[dict]]:
+        """The lowering read_kept_of reads: the guards on the inputs, in the refuses line's order; the lookup by the field
+        no two records share, a miss answering the absence rule's member; a record found answering the member or the
+        carrying arm its rule names, each rule's condition holding of one call only, so in page order (each an answer
+        that writes nothing, Operation 11)."""
+        act = self.lx.actions[name]
+        g = self.groups[name]
+        env: dict = {"lets": {}, "inputs": act.inputs}
+        rej_t, out_t = f"{self.seam}.{camel(act.name)}Rejection", f"{self.seam}.{camel(act.name)}Outcome"
+        ans_t = f"{self.seam}.{camel(act.name)}Answer"
+        addressed = lower_camel(self.lx.record)
+        self.by_field = rk["field"]
+        labels = [f"{rk['ident']} (the lookup by the {rk['field']}, which Invariant's `MUST NOT share` keeps to one)"]
+        members: list[str] = []
+        steps: list[tuple] = []
+        for gd in g["guard"]:
+            m = act.refuses[gd["order"]]
+            if m not in members:
+                members.append(m)
+            steps.append(("if", self.cond(self.resolved[gd["label"]]["cond"], gd["label"], env), m, gd["label"], gd["order"]))
+            labels.append(f"{gd['label']} (guard, {m})")
+        for f in g["frame"]:
+            r = self.resolved[f["label"]]
+            fsh = r["shapes"][[x["shape"] for x in r["shapes"]].index("effect")]["detail"]
+            if r.get("cond") or fsh.get("verb") != "write" or fsh.get("modal") != "MustNot":
+                raise NoForm(f["label"], "a frame of a read other than MUST NOT write")
+            labels.append(f"{f['label']} (frame: the action writes nothing)")
+        mk = re.match(r"^([a-z]+)\(([a-z_ ,]+)\)$", act.answers[0])
+        kept_m, projs = mk.group(1), [x.strip() for x in mk.group(2).split(",")]
+        kept_t = f"{ans_t[:-len('Answer')]}{camel(kept_m)}"
+
+        def out(v: dict) -> dict:
+            return right(record(out_t, [("answer", v), ("writes", {"list": []})]))
+        fenv = {**env, "addressed": addressed}
+        arms: list[tuple[dict, dict]] = []
+        ftypes: list[tuple[str, dict]] = []
+        for c, last, lab in rk["found"]:
+            mem, carries = last["detail"]["member"], last["detail"].get("carries")
+            if mem == kept_m:
+                phrases = [self.carried_phrase(p) for p in projs]
+                if None in phrases or [x["detail"].get("field") if x["shape"] == "field" else None for x in carries or []] != phrases:
+                    raise NoForm(lab, f"the {mem} rule carries other values than {act.answers[0]}")
+                shown = [self.shown_value(x, V(addressed), name) for x in carries]
+                ftypes = [(lower_camel(p), t) for p, (_, t) in zip(projs, shown)]
+                v = inject(ans_t, lower_camel(mem), record(kept_t, [(lower_camel(p), sv) for p, (sv, _) in zip(projs, shown)]))
+            elif mem in act.answers[1:] and not last["detail"].get("carries"):
+                v = inject(ans_t, lower_camel(mem))
+            else:
+                raise NoForm(lab, f"an answer of the record found in no form the lowering builds: {mem}")
+            arms.append((self.cond(c, lab, fenv), out(v)))
+            labels.append(f"{lab} (answer: {mem}, where its condition holds of the {self.lx.record} found: each call meets one)")
+        none_m, none_l = rk["absent"]
+        labels.append(f"{none_l} (answer: {none_m}, where the lookup by the {rk['field']} finds none)")
+        found = arms[-1][1]
+        for c, o in reversed(arms[:-1]):
+            found = if_else(c, o, found)
+        final = prim("optionals.match", self.lookup_by_key(), out(inject(ans_t, lower_camel(none_m))),
+                     lam(addressed, V(self.rec_t), found))
+        body = self.chain(steps, final, env["lets"], rej_t)
+        labels.append(f"answer: {' | '.join(act.answers)} ({act.name}'s signature block)")
+        types = ([self.rejection_type(act, members)] if members else []) + [
+            type_def(kept_t, annotated({"record": [{"name": n, "type": t} for n, t in ftypes]}, f"Term {kept_m}")),
+            type_def(ans_t, annotated({"union": [{"name": lower_camel(kept_m), "type": V(kept_t)}] + [
+                {"name": lower_camel(x), "type": "unit"} for x in act.answers[1:]]},
+                f"What {act.name} answers: {' | '.join(act.answers)}"))]
+        params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), self.input_type(i)) for i in act.inputs]
+        result = {"either": {"left": V(rej_t) if members else "unit", "right": V(out_t)}}
+        doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
+        return types + self.outcome_type(act) + [term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)], labels, []
+
     def lower_state_verdict(self, name: str) -> tuple[list[dict], list[str], list[dict]]:
         """`answers marked | unmarked` (Favorite's Look Up): a read answering a member of the state, carrying nothing.
         The answers under an IF condition on the inputs first, in page order (Operation 22, 23); then the lookup by key:
@@ -5249,6 +5369,8 @@ class Lowering:
             return self.lower_erase(name)
         if not whole and not re.match(r"^([a-z]+)\(([a-z ,]+)\)$", act.answers[0]):
             return self.lower_found_carrying(name)
+        if (rk := self.read_kept_of(act, g)):
+            return self.lower_read_kept(name, rk)
         if g["guard"] or g["effect"] or g["stopped"]:
             raise NoForm(name, "a read by key with guards, effects or stopped rules")
         if whole:

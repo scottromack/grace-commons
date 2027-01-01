@@ -1969,6 +1969,10 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
         # each named value resolved on its own (a bare field is the addressed record's)
         items = [x.split() for x in re.split(r"\s+(?:,|and|AND)\s+", " ".join(o[3:]))]
         return [Res("member", o[0], {"member": o[0], "carries": [resolve(x, lx, acts).__dict__ for x in items]})]
+    if v == "answer" and len(o) > 2 and o[0] in lx.members and o[1] == "carrying":
+        # `answer kept carrying the memo's result` (Idempotency Result Memo Operation 10): the member and the one value it
+        # carries, as the comma's form above and Invitation's AND form name them, resolved on its own
+        return [Res("member", o[0], {"member": o[0], "carries": [resolve(o[2:], lx, acts).__dict__]})]
     return [resolve(o, lx, acts)]
 
 
