@@ -3345,6 +3345,73 @@ export const flows = {
   "answer": null,
   "success": "ok",
   "answer rule": "the leave list row"
+ },
+ "remove person": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "person",
+    "optional": false
+   }
+  ],
+  "gate": {
+   "rule": "Term need permission",
+   "standing": "author",
+   "on": "list id",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
+  "checks": [],
+  "calls": [
+   {
+    "atom": "Permissions",
+    "action": "Permitted"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Read"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Revoke"
+   },
+   {
+    "atom": "task Ordering",
+    "action": "Read Order",
+    "of": "Ordering"
+   },
+   {
+    "atom": "Task",
+    "action": "Read Task"
+   },
+   {
+    "atom": "Assignment",
+    "action": "Active For"
+   },
+   {
+    "atom": "Assignment",
+    "action": "Recall"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Remove Item",
+    "of": "Ordering"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   }
+  ],
+  "answer": null,
+  "success": "ok",
+  "answer rule": "the remove person row"
  }
 } as const;
 /** Actions left out, each with the atoms it waits for. */

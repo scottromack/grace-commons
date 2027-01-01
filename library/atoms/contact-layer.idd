@@ -604,7 +604,7 @@ The Shared Todo app ([its page](../apps/shared-todo/index.md)) has forty-three a
 | Your email | `/read-my-email` | read my email | none | 6 |
 | Who am I | `/who-am-i` | who am I | none | 6 |
 | Who I act for | `/who-i-act-for` | who I act for | none | none |
-| List | `/read-list` | read list | rename list, delete list, add task, edit task, move task, delete task, restore task, take, drop, unassign, reassign, complete, reopen task, invite, cancel invitation, move to list, set due date, clear due date, set reaction, replace reaction, clear reaction, clear any reaction, leave list, add agent, remove agent | 1, 2, 3, 4, 6, 7, 8, 9, 10 and 12 |
+| List | `/read-list` | read list | rename list, delete list, add task, edit task, move task, delete task, restore task, take, drop, unassign, reassign, complete, reopen task, invite, cancel invitation, move to list, set due date, clear due date, set reaction, replace reaction, clear reaction, clear any reaction, leave list, add agent, remove agent, remove person | 1, 2, 3, 4, 6, 7, 8, 9, 10 and 12 |
 | Invitations | `/read-invitations` | read invitations | none | 7 |
 | Sign in | `/sign-in` | none | sign in | none |
 | Accept | `/accept` | none | accept | none |

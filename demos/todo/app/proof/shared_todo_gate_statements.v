@@ -5,45 +5,6 @@ Require Import hydra.lib.base hydra.core.lib.lists hydra.core.lib.logic hydra.co
 Require Import grace.shared_todo_seam grace.shared_todo_service key_form gate_form gate_witness.
 Import ListNotations. Open Scope string_scope.
 
-(* invite: a call whose session Session's Validate does not answer valid has no known caller, and the step refuses it (Bonds permission 6; App answer 34). *)
-Definition gate_invite_known : Prop :=
-  gate_ends grace.shared_todo_service.invite 0 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z answers)) <> "valid"%string).
-
-(* invite, permission check at place 1: App check 43 asks the permission check and refuses `denied` where it answers permitted. *)
-Definition gate_invite_1_ends : Prop :=
-  gate_ends grace.shared_todo_service.invite 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
-
-Definition gate_invite_1_first : Prop :=
-  gate_first grace.shared_todo_service.invite 1.
-
-Definition gate_invite_1_denies : Prop :=
-  gate_denies grace.shared_todo_service.invite 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
-
-Definition gate_invite_1_made : Prop :=
-  check_made grace.shared_todo_service.invite 1.
-
-Definition gate_invite_1_goes : Prop :=
-  goes_on grace.shared_todo_service.invite 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (1)%Z answers)) = "permitted"%string).
-
-(* invite, permission check at place 2: Term need permission asks `<list id>:author` of the known caller (Bonds permission 2, 3). *)
-Definition gate_invite_2_ends : Prop :=
-  gate_ends grace.shared_todo_service.invite 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) <> "permitted"%string).
-
-Definition gate_invite_2_first : Prop :=
-  gate_first grace.shared_todo_service.invite 2.
-
-Definition gate_invite_2_denies : Prop :=
-  gate_denies grace.shared_todo_service.invite 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) <> "permitted"%string).
-
-Definition gate_invite_2_made : Prop :=
-  check_made grace.shared_todo_service.invite 2.
-
-Definition gate_invite_2_goes : Prop :=
-  goes_on grace.shared_todo_service.invite 2 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (2)%Z answers)) <> "permitted"%string).
-
-Definition gate_invite_2_asks : Prop :=
-  gate_asks grace.shared_todo_service.invite 2 (fun rt input answers => caller_of rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
-
 (* Not stated, each with why:
    issue agent key: the need names it, and the issue agent key row: Credential's Revoke of `each effective-active one`: no value the row's words name
    not printed (left to app.ts): sign in with a provider; delete account; read my lists; issue agent key; App permission 10 (a deployment action); App permission 87 (a deployment action); App permission 89 (a deployment action). *)

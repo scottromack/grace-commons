@@ -5,7 +5,7 @@ Require Import hydra.lib.base hydra.core.lib.lists hydra.core.lib.logic hydra.co
 Require Import grace.shared_todo_seam grace.shared_todo_service runner_form.
 
 (* Key check 1, call 1 (rename list): wherever the step over entries makes List's Rename List with the value in its argument 0, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (list Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 7). *)
-Definition bond_renameList_4_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_renameList_3_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.renameListOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "List"%string /\ grace.shared_todo_seam.call_action q = "Rename List"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -13,7 +13,7 @@ Definition bond_renameList_4_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 1, call 2 (rename list): wherever the step over entries makes list Ordering's Place Item with the value in its argument 1, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (list Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 7). *)
-Definition bond_renameList_4_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_renameList_3_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.renameListOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "list Ordering"%string /\ grace.shared_todo_seam.call_action q = "Place Item"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 1 = Some ky)
@@ -45,7 +45,7 @@ Definition bond_addTask_2_w3 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 3, call 1 (edit task): wherever the step over entries makes Task's Read with the value in its argument 0, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (Task's key need of list id that pairs tasks, Bonds Key 22). *)
-Definition bond_editTask_3_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_editTask_2_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.editTaskOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "Task"%string /\ grace.shared_todo_seam.call_action q = "Read"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -53,7 +53,7 @@ Definition bond_editTask_3_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 3, call 2 (edit task): wherever the step over entries makes list Ordering's Place Item with the value in its argument 1, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (Task's key need of list id that pairs tasks, Bonds Key 22). *)
-Definition bond_editTask_3_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_editTask_2_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.editTaskOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "list Ordering"%string /\ grace.shared_todo_seam.call_action q = "Place Item"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 1 = Some ky)
@@ -61,7 +61,7 @@ Definition bond_editTask_3_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 4, call 1 (edit task): wherever the step over entries makes Task's Edit with the value in its argument 0, the step on the entries before it made Task's Read (whose answer holds that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (the edit task row). *)
-Definition bond_editTask_5_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_editTask_4_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.editTaskOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "Task"%string /\ grace.shared_todo_seam.call_action q = "Edit"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -69,7 +69,7 @@ Definition bond_editTask_5_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
 
 (* Key check 5, call 1 (move task): wherever the step over entries makes Task's Read Active with the value in its argument 0, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (Task's key need of list id that pairs tasks, Bonds Key 22). *)
-Definition bond_moveTask_3_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_moveTask_2_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.moveTaskOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "Task"%string /\ grace.shared_todo_seam.call_action q = "Read Active"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -77,7 +77,7 @@ Definition bond_moveTask_3_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 5, call 2 (move task): wherever the step over entries makes task Ordering's Move Item with the value in its argument 0, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (Task's key need of list id that pairs tasks, Bonds Key 22). *)
-Definition bond_moveTask_3_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_moveTask_2_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.moveTaskOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "task Ordering"%string /\ grace.shared_todo_seam.call_action q = "Move Item"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -85,7 +85,7 @@ Definition bond_moveTask_3_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 5, call 3 (move task): wherever the step over entries makes list Ordering's Place Item with the value in its argument 1, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (Task's key need of list id that pairs tasks, Bonds Key 22). *)
-Definition bond_moveTask_3_w3 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_moveTask_2_w3 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.moveTaskOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "list Ordering"%string /\ grace.shared_todo_seam.call_action q = "Place Item"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 1 = Some ky)
@@ -93,7 +93,7 @@ Definition bond_moveTask_3_w3 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 6, call 1 (move task): wherever the step over entries makes task Ordering's Move Item with the value in its argument 1, the step on the entries before it made Task's Read Active (whose answer holds that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (the move task row). *)
-Definition bond_moveTask_5_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_moveTask_4_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.moveTaskOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "task Ordering"%string /\ grace.shared_todo_seam.call_action q = "Move Item"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 1 = Some ky)
@@ -101,7 +101,7 @@ Definition bond_moveTask_5_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
 
 (* Key check 7, call 1 (delete task): wherever the step over entries makes Task's Read with the value in its argument 0, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (Task's key need of list id that pairs tasks, Bonds Key 22). *)
-Definition bond_deleteTask_3_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_deleteTask_2_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.deleteTaskOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "Task"%string /\ grace.shared_todo_seam.call_action q = "Read"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -109,7 +109,7 @@ Definition bond_deleteTask_3_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 7, call 2 (delete task): wherever the step over entries makes list Ordering's Place Item with the value in its argument 1, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (Task's key need of list id that pairs tasks, Bonds Key 22). *)
-Definition bond_deleteTask_3_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_deleteTask_2_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.deleteTaskOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "list Ordering"%string /\ grace.shared_todo_seam.call_action q = "Place Item"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 1 = Some ky)
@@ -117,7 +117,7 @@ Definition bond_deleteTask_3_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 8, call 1 (delete task): wherever the step over entries makes Task's Delete with the value in its argument 0, the step on the entries before it made Task's Read (whose answer holds that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (the delete task row). *)
-Definition bond_deleteTask_5_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_deleteTask_4_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.deleteTaskOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "Task"%string /\ grace.shared_todo_seam.call_action q = "Delete"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -125,7 +125,7 @@ Definition bond_deleteTask_5_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
 
 (* Key check 9, call 1 (restore task): wherever the step over entries makes list Ordering's Place Item with the value in its argument 1, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (list Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 7). *)
-Definition bond_restoreTask_4_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_restoreTask_3_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.restoreTaskOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "list Ordering"%string /\ grace.shared_todo_seam.call_action q = "Place Item"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 1 = Some ky)
@@ -133,7 +133,7 @@ Definition bond_restoreTask_4_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 10, call 1 (restore task): wherever the step over entries makes list Ordering's Place Item with the value in its argument 1, the step on the entries before it made Task's Read Task (whose answer holds that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (Bonds Key 33, Key 22). *)
-Definition bond_restoreTask_5_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_restoreTask_4_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.restoreTaskOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "list Ordering"%string /\ grace.shared_todo_seam.call_action q = "Place Item"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 1 = Some ky)
@@ -141,7 +141,7 @@ Definition bond_restoreTask_5_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun ky a => hydra.core.lib.logic.not (grace.shared_todo_seam.runtime_same rt (grace.shared_todo_seam.runtime_field rt "listId"%string a) ky) = true).
 
 (* Key check 11, call 1 (move to list): wherever the step over entries makes Task's Read Active with the value in its argument 0, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (Task's key need of list id that pairs tasks, Bonds Key 22). *)
-Definition bond_moveToList_4_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_moveToList_3_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.moveToListOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "Task"%string /\ grace.shared_todo_seam.call_action q = "Read Active"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -149,7 +149,7 @@ Definition bond_moveToList_4_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 11, call 2 (move to list): wherever the step over entries makes task Ordering's Remove Item with the value in its argument 0, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (Task's key need of list id that pairs tasks, Bonds Key 22). *)
-Definition bond_moveToList_4_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_moveToList_3_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.moveToListOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "task Ordering"%string /\ grace.shared_todo_seam.call_action q = "Remove Item"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -157,7 +157,7 @@ Definition bond_moveToList_4_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 12, call 1 (move to list): wherever the step over entries makes Task's Move with the value in its argument 1, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (Task's key need of list id that pairs tasks, Bonds Key 22). *)
-Definition bond_moveToList_5_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_moveToList_4_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.moveToListOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "Task"%string /\ grace.shared_todo_seam.call_action q = "Move"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 1 = Some ky)
@@ -165,7 +165,7 @@ Definition bond_moveToList_5_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 12, call 2 (move to list): wherever the step over entries makes task Ordering's Place Item with the value in its argument 0, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (Task's key need of list id that pairs tasks, Bonds Key 22). *)
-Definition bond_moveToList_5_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_moveToList_4_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.moveToListOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "task Ordering"%string /\ grace.shared_todo_seam.call_action q = "Place Item"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -173,7 +173,7 @@ Definition bond_moveToList_5_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 13, call 1 (move to list): wherever the step over entries makes Task's Move with the value in its argument 0, the step on the entries before it made Task's Read Active (whose answer holds that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (the move to list row). *)
-Definition bond_moveToList_7_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_moveToList_6_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.moveToListOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "Task"%string /\ grace.shared_todo_seam.call_action q = "Move"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -181,7 +181,7 @@ Definition bond_moveToList_7_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
 
 (* Key check 13, call 2 (move to list): wherever the step over entries makes task Ordering's Remove Item with the value in its argument 1, the step on the entries before it made Task's Read Active (whose answer holds that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (the move to list row). *)
-Definition bond_moveToList_7_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_moveToList_6_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.moveToListOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "task Ordering"%string /\ grace.shared_todo_seam.call_action q = "Remove Item"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 1 = Some ky)
@@ -189,7 +189,7 @@ Definition bond_moveToList_7_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
 
 (* Key check 13, call 3 (move to list): wherever the step over entries makes task Ordering's Place Item with the value in its argument 1, the step on the entries before it made Task's Read Active (whose answer holds that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (the move to list row). *)
-Definition bond_moveToList_7_w3 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_moveToList_6_w3 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.moveToListOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "task Ordering"%string /\ grace.shared_todo_seam.call_action q = "Place Item"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 1 = Some ky)
@@ -197,7 +197,7 @@ Definition bond_moveToList_7_w3 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
 
 (* Key check 13, call 4 (move to list): wherever the step over entries makes Assignment's Active For with the value in its argument 0, the step on the entries before it made Task's Read Active (whose answer holds that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (the move to list row). *)
-Definition bond_moveToList_7_w4 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_moveToList_6_w4 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.moveToListOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "Assignment"%string /\ grace.shared_todo_seam.call_action q = "Active For"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -205,7 +205,7 @@ Definition bond_moveToList_7_w4 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
 
 (* Key check 13, call 5 (move to list): wherever the step over entries makes Assignment's Recall For Task with the value in its argument 0, the step on the entries before it made Task's Read Active (whose answer holds that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (the move to list row). *)
-Definition bond_moveToList_7_w5 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_moveToList_6_w5 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.moveToListOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "Assignment"%string /\ grace.shared_todo_seam.call_action q = "Recall For Task"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -213,7 +213,7 @@ Definition bond_moveToList_7_w5 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
 
 (* Key check 13, call 6 (move to list): wherever the step over entries makes Reaction's Count with the value in its argument 0, the step on the entries before it made Task's Read Active (whose answer holds that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (the move to list row). *)
-Definition bond_moveToList_7_w6 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_moveToList_6_w6 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.moveToListOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "Reaction"%string /\ grace.shared_todo_seam.call_action q = "Count"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -221,7 +221,7 @@ Definition bond_moveToList_7_w6 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
 
 (* Key check 13, call 7 (move to list): wherever the step over entries makes Reaction's Look Up with the value in its argument 1, the step on the entries before it made Task's Read Active (whose answer holds that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (the move to list row). *)
-Definition bond_moveToList_7_w7 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_moveToList_6_w7 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.moveToListOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "Reaction"%string /\ grace.shared_todo_seam.call_action q = "Look Up"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 1 = Some ky)
@@ -229,7 +229,7 @@ Definition bond_moveToList_7_w7 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
 
 (* Key check 13, call 8 (move to list): wherever the step over entries makes Reaction's Clear with the value in its argument 0, the step on the entries before it made Task's Read Active (whose answer holds that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (the move to list row). *)
-Definition bond_moveToList_7_w8 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_moveToList_6_w8 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.moveToListOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "Reaction"%string /\ grace.shared_todo_seam.call_action q = "Clear"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -237,7 +237,7 @@ Definition bond_moveToList_7_w8 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
 
 (* Key check 14, call 1 (set due date): wherever the step over entries makes Task's Read Active with the value in its argument 0, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (Task's key need of list id that pairs tasks, Bonds Key 22). *)
-Definition bond_setDueDate_3_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_setDueDate_2_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.setDueDateOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "Task"%string /\ grace.shared_todo_seam.call_action q = "Read Active"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -245,7 +245,7 @@ Definition bond_setDueDate_3_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 14, call 2 (set due date): wherever the step over entries makes list Ordering's Place Item with the value in its argument 1, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (Task's key need of list id that pairs tasks, Bonds Key 22). *)
-Definition bond_setDueDate_3_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_setDueDate_2_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.setDueDateOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "list Ordering"%string /\ grace.shared_todo_seam.call_action q = "Place Item"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 1 = Some ky)
@@ -253,7 +253,7 @@ Definition bond_setDueDate_3_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 15, call 1 (set due date): wherever the step over entries makes Due Date's Set with the value in its argument 0, the step on the entries before it made Task's Read Active (whose answer holds that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (the set due date row). *)
-Definition bond_setDueDate_5_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_setDueDate_4_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.setDueDateOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "Due Date"%string /\ grace.shared_todo_seam.call_action q = "Set"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -261,7 +261,7 @@ Definition bond_setDueDate_5_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
 
 (* Key check 16, call 1 (clear due date): wherever the step over entries makes Task's Read Active with the value in its argument 0, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (Task's key need of list id that pairs tasks, Bonds Key 22). *)
-Definition bond_clearDueDate_3_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_clearDueDate_2_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.clearDueDateOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "Task"%string /\ grace.shared_todo_seam.call_action q = "Read Active"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -269,7 +269,7 @@ Definition bond_clearDueDate_3_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 16, call 2 (clear due date): wherever the step over entries makes list Ordering's Place Item with the value in its argument 1, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (Task's key need of list id that pairs tasks, Bonds Key 22). *)
-Definition bond_clearDueDate_3_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_clearDueDate_2_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.clearDueDateOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "list Ordering"%string /\ grace.shared_todo_seam.call_action q = "Place Item"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 1 = Some ky)
@@ -277,7 +277,7 @@ Definition bond_clearDueDate_3_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 17, call 1 (clear due date): wherever the step over entries makes Due Date's Clear with the value in its argument 0, the step on the entries before it made Task's Read Active (whose answer holds that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (the clear due date row). *)
-Definition bond_clearDueDate_5_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_clearDueDate_4_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.clearDueDateOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "Due Date"%string /\ grace.shared_todo_seam.call_action q = "Clear"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -469,7 +469,7 @@ Definition bond_unassign_4_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
 
 (* Key check 32, call 1 (reassign): wherever the step over entries makes Task's Read Active with the value in its argument 0, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (Task's key need of list id that pairs tasks, Bonds Key 22). *)
-Definition bond_reassign_3_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_reassign_2_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.reassignOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "Task"%string /\ grace.shared_todo_seam.call_action q = "Read Active"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -477,7 +477,7 @@ Definition bond_reassign_3_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 32, call 2 (reassign): wherever the step over entries makes list Ordering's Place Item with the value in its argument 1, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (Task's key need of list id that pairs tasks, Bonds Key 22). *)
-Definition bond_reassign_3_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_reassign_2_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.reassignOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "list Ordering"%string /\ grace.shared_todo_seam.call_action q = "Place Item"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 1 = Some ky)
@@ -485,7 +485,7 @@ Definition bond_reassign_3_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 33, call 1 (reassign): wherever the step over entries makes Assignment's Reassign For Task with the value in its argument 0, the step on the entries before it made Task's Read Active (whose answer holds that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (the reassign row). *)
-Definition bond_reassign_6_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_reassign_5_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.reassignOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "Assignment"%string /\ grace.shared_todo_seam.call_action q = "Reassign For Task"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -621,7 +621,7 @@ Definition bond_removeAgent_4_w3 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 44, call 1 (leave list): wherever the step over entries makes task Ordering's Read Order with the value in its argument 0, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (task Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 6). *)
-Definition bond_leaveList_4_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_leaveList_3_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.leaveListOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "task Ordering"%string /\ grace.shared_todo_seam.call_action q = "Read Order"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
@@ -629,10 +629,34 @@ Definition bond_leaveList_4_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
 (* Key check 44, call 2 (leave list): wherever the step over entries makes list Ordering's Remove Item with the value in its argument 1, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (task Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 6). *)
-Definition bond_leaveList_4_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+Definition bond_leaveList_3_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.leaveListOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "list Ordering"%string /\ grace.shared_todo_seam.call_action q = "Remove Item"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 1 = Some ky)
+    (fun ck ky => grace.shared_todo_seam.call_atom ck = "List"%string /\ grace.shared_todo_seam.call_action ck = "Read List"%string /\ List.nth_error (grace.shared_todo_seam.call_args ck) 0 = Some ky)
+    (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
+
+(* Key check 45, call 1 (remove person): wherever the step over entries makes task Ordering's Read Order with the value in its argument 0, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (task Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 6). *)
+Definition bond_removePerson_4_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+  bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
+    (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.removePersonOverEntries rt input session injected d)
+    (fun q ky => grace.shared_todo_seam.call_atom q = "task Ordering"%string /\ grace.shared_todo_seam.call_action q = "Read Order"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
+    (fun ck ky => grace.shared_todo_seam.call_atom ck = "List"%string /\ grace.shared_todo_seam.call_action ck = "Read List"%string /\ List.nth_error (grace.shared_todo_seam.call_args ck) 0 = Some ky)
+    (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
+
+(* Key check 45, call 2 (remove person): wherever the step over entries makes list Ordering's Remove Item with the value in its argument 1, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (task Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 6). *)
+Definition bond_removePerson_4_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+  bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
+    (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.removePersonOverEntries rt input session injected d)
+    (fun q ky => grace.shared_todo_seam.call_atom q = "list Ordering"%string /\ grace.shared_todo_seam.call_action q = "Remove Item"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 1 = Some ky)
+    (fun ck ky => grace.shared_todo_seam.call_atom ck = "List"%string /\ grace.shared_todo_seam.call_action ck = "Read List"%string /\ List.nth_error (grace.shared_todo_seam.call_args ck) 0 = Some ky)
+    (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
+
+(* Key check 45, call 3 (remove person): wherever the step over entries makes list Ordering's Place Item with the value in its argument 1, the step on the entries before it made List's Read List (asking about that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (task Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 6). *)
+Definition bond_removePerson_4_w3 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+  bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
+    (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.removePersonOverEntries rt input session injected d)
+    (fun q ky => grace.shared_todo_seam.call_atom q = "list Ordering"%string /\ grace.shared_todo_seam.call_action q = "Place Item"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 1 = Some ky)
     (fun ck ky => grace.shared_todo_seam.call_atom ck = "List"%string /\ grace.shared_todo_seam.call_action ck = "Read List"%string /\ List.nth_error (grace.shared_todo_seam.call_args ck) 0 = Some ky)
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 

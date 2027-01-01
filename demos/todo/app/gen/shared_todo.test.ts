@@ -6827,6 +6827,132 @@ test("given ana has the list home, ana made the agent bot and bot is on home, wh
   assert.deepEqual(await w.everything(), before);
 });
 
+test("given ana has the list home and bo is on home, when ana calls remove person on home with bo, then it answers ok and bo's lists read: none; home's people read: ana", async () => {
+  // rules: Bonds Key 21, Key 24, Ordering Operation 11
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.joins("bo", "home");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), person: w.actorOf("bo") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "remove person", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.listsOf("bo"), []);
+  assert.deepEqual(await w.peopleOf("home"), ["ana"]);
+});
+
+test("given ana has the list home, bo is on home, home holds milk and eggs and milk is held by bo, when ana calls remove person on home with bo, then it answers ok and home reads 1 milk, 2 eggs", async () => {
+  // rules: Bonds Key 21, Key 24, Ordering Operation 11
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.joins("bo", "home");
+  await w.holds("home", ["milk", "eggs"]);
+  await w.takes("milk", "bo");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), person: w.actorOf("bo") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "remove person", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+});
+
+test("given ana has the list home, bo is on home, home holds milk and eggs, milk is held by bo and milk is done by bo, when ana calls remove person on home with bo, then it answers ok and home reads 1 milk (done by bo) (held by bo), 2 eggs", async () => {
+  // rules: Bonds Key 21, Key 24, Ordering Operation 11
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.joins("bo", "home");
+  await w.holds("home", ["milk", "eggs"]);
+  await w.takes("milk", "bo");
+  await w.done("milk", "bo");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), person: w.actorOf("bo") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "remove person", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: "bo", heldBy: "bo", due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+});
+
+test("given ana has the list home, bo is on home and cy is on home, when bo calls remove person on home with cy, then it answers denied and nothing changes", async () => {
+  // rules: Bonds Key 21, Key 24, Ordering Operation 11
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.joins("bo", "home");
+  await w.joins("cy", "home");
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), person: w.actorOf("cy") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "remove person", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home and bo is on home, when ana calls remove person on home with ana, then it answers denied and nothing changes", async () => {
+  // rules: Bonds Key 21, Key 24, Ordering Operation 11
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.joins("bo", "home");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), person: w.actorOf("ana") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "remove person", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home and bo is signed in, when ana calls remove person on home with bo, then it answers ok and nothing changes", async () => {
+  // rules: Bonds Key 21, Key 24, Ordering Operation 11
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.person("bo");
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), person: w.actorOf("bo") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "remove person", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home, ana made the agent bot, bot has a key, bot is on home and bo is on home, when bot calls remove person on home with bo, then it answers denied and nothing changes", async () => {
+  // rules: Bonds Key 21, Key 24, Ordering Operation 11
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.joins("bot", "home");
+  await w.joins("bo", "home");
+  const session = await w.session("bot");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), person: w.actorOf("bo") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "remove person", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+});
+
+test("given ana has the list home and bo is on home, when no one calls remove person on home with bo, then it answers invalid and nothing changes", async () => {
+  // rules: Bonds Key 21, Key 24, Ordering Operation 11
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.joins("bo", "home");
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), person: w.actorOf("bo") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "remove person", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.deepEqual(await w.everything(), before);
+});
+
 test("given ana made the agent bot and bot has a key, when the connector calls agent sign in with bot's key, then it answers a session and bot's lists read: none", async () => {
   // rules: 
   const w = await Stand.make();
