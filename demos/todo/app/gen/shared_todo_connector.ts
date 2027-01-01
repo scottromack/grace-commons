@@ -273,7 +273,7 @@ export const tools = [
     "optional": false
    }
   ],
-  "description": "Delete a task from a list you made; restore task brings it back as it was."
+  "description": "Delete a task from a list you are on; restore task brings it back as it was."
  },
  {
   "name": "restore_task",
@@ -288,7 +288,7 @@ export const tools = [
     "optional": false
    }
   ],
-  "description": "Bring back a deleted task of a list you made, as it was."
+  "description": "Bring back a deleted task of a list you are on, as it was."
  },
  {
   "name": "move_to_list",

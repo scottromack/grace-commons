@@ -124,7 +124,7 @@ Definition gate_moveTask_1_asks_e : Prop :=
 Definition gate_deleteTask_known_e : Prop :=
   gate_ends_e grace.shared_todo_service.deleteTaskOverEntries 0 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (0)%Z answers))))) <> "valid"%string).
 
-(* delete task, permission check at place 1: Term need permission asks `<list id>:author` of the known caller (Bonds permission 2, 3). *)
+(* delete task, permission check at place 1: Term need permission asks `<list id>:member` of the known caller (Bonds permission 2, 3). *)
 Definition gate_deleteTask_1_ends_e : Prop :=
   gate_ends_e grace.shared_todo_service.deleteTaskOverEntries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) <> "permitted"%string).
 
@@ -141,13 +141,13 @@ Definition gate_deleteTask_1_goes_e : Prop :=
   goes_on_e grace.shared_todo_service.deleteTaskOverEntries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) <> "permitted"%string).
 
 Definition gate_deleteTask_1_asks_e : Prop :=
-  gate_asks_e grace.shared_todo_service.deleteTaskOverEntries 1 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
+  gate_asks_e grace.shared_todo_service.deleteTaskOverEntries 1 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":member"%string]).
 
 (* restore task: a call whose session Session's Validate does not answer valid has no known caller, and the step refuses it (Bonds permission 6; App answer 34). *)
 Definition gate_restoreTask_known_e : Prop :=
   gate_ends_e grace.shared_todo_service.restoreTaskOverEntries 0 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (0)%Z answers))))) <> "valid"%string).
 
-(* restore task, permission check at place 1: Term need permission asks `<list id>:author` of the known caller (Bonds permission 2, 3). *)
+(* restore task, permission check at place 1: Term need permission asks `<list id>:member` of the known caller (Bonds permission 2, 3). *)
 Definition gate_restoreTask_1_ends_e : Prop :=
   gate_ends_e grace.shared_todo_service.restoreTaskOverEntries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) <> "permitted"%string).
 
@@ -164,7 +164,7 @@ Definition gate_restoreTask_1_goes_e : Prop :=
   goes_on_e grace.shared_todo_service.restoreTaskOverEntries 1 (fun rt input session injected answers => grace.shared_todo_seam.runtime_tagOf rt (hydra.core.lib.optionals.withDefault (grace.shared_todo_seam.runtime_nothing rt) (hydra.core.lib.lists.at_ (0)%Z (grace.shared_todo_runner.entry_own (hydra.core.lib.optionals.withDefault (grace.shared_todo_runner.Build_Entry [] []) (hydra.core.lib.lists.at_ (1)%Z answers))))) <> "permitted"%string).
 
 Definition gate_restoreTask_1_asks_e : Prop :=
-  gate_asks_e grace.shared_todo_service.restoreTaskOverEntries 1 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":author"%string]).
+  gate_asks_e grace.shared_todo_service.restoreTaskOverEntries 1 (fun rt input answers => caller_of_e rt answers) (fun rt input answers => grace.shared_todo_seam.runtime_join rt [grace.shared_todo_seam.runtime_field rt "list id"%string input; grace.shared_todo_seam.runtime_text rt ":member"%string]).
 
 (* move to list: a call whose session Session's Validate does not answer valid has no known caller, and the step refuses it (Bonds permission 6; App answer 34). *)
 Definition gate_moveToList_known_e : Prop :=
