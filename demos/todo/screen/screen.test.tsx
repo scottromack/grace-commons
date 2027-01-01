@@ -1404,12 +1404,27 @@ test("a person named `Cake, for Ana` is a person: the screen reads the agent's o
   assert.match(hers, new RegExp(`<p id="only-author-${work}"[^>]*>Only Cake, for Ana can rename or delete this list\\.</p>`));
 });
 
-test("leave list (the Sharing bullet; Contact Layer's Example, the List page): a route of the list page and no button; a member leaves, the list gone from their lists and from Sharing; the author, a stranger and a gone list are refused in Contact Layer's words", async () => {
+test("leave list (the Sharing bullet; Contact Layer's Example, the List page): a member's Sharing has Leave, which asks once first; a member leaves, the list gone from their lists and from Sharing; the author, a stranger and a gone list are refused in Contact Layer's words", async () => {
   const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com"); const cy = await person(a, "cy@example.com");
   const L = await withLists(a, ana, [["Groceries", ["Milk"]]]); const id = L.Groceries.id;
   await req(a, "/invite/accept", { body: { t: (await inviteBy(a, ana, id, "bo@example.com")).link!.searchParams.get("t")! }, session: bo });
-  // no control draws it: the page says it waits for a later drawing
-  for (const who of [ana, bo]) assert.doesNotMatch(await text(req(a, "/lists", { session: who })), /\/leave"|>Leave/);
+  // the author's Sharing has no Leave (the mark `author`); a member's has it at its own end, a link to the confirm, which posts nothing itself
+  assert.doesNotMatch(card(await text(req(a, "/lists", { session: ana })), id), />Leave<\/a>|id="leave-/);
+  const bos = card(await text(req(a, "/lists", { session: bo })), id);
+  assert.match(bos, new RegExp(`<a id="leave-${id}"[^>]*href="/lists\\?leave=${id}"[^>]*fx-action="/lists/piece\\?leave=${id}"[^>]*>Leave</a>`));
+  assert.doesNotMatch(bos, new RegExp(`action="/lists/${id}/leave"`));
+  // Leave asks once first, by the confirm Delete list uses: the words, Cancel taking focus, the list behind it inert
+  for (const [url, fxr] of [[`/lists?leave=${id}`, false], [`/lists/piece?leave=${id}`, true]] as const) {
+    const asked = await text(req(a, url, { session: bo, fx: fxr }));
+    assert.match(asked, new RegExp(`<dialog id="confirm-leave-${id}" open="" data-confirm=""`));
+    assert.match(asked, /Leave Groceries\?/);
+    assert.match(asked, /You are on it again only if its author adds you\./);
+    assert.match(asked, new RegExp(`id="confirm-leave-cancel-${id}"[^>]*autofocus=""`));
+    assert.match(asked, new RegExp(`<form method="post" action="/lists/${id}/leave"`));
+    assert.match(asked, new RegExp(`id="list-${id}"[^>]*inert=""`));
+  }
+  // a list with no such id draws no confirm
+  assert.doesNotMatch(await text(req(a, `/lists?leave=no-such-list`, { session: bo })), /<dialog/);
   // the author cannot leave (App check 81)
   assert.equal(said(await text(req(a, `/lists/${id}/leave`, { body: {}, session: ana })), "lists-said"), "The list&#39;s author cannot leave it. Delete the list, or keep it.");
   // a person not on the list (App permission 2)
@@ -1427,6 +1442,38 @@ test("leave list (the Sharing bullet; Contact Layer's Example, the List page): a
   assert.equal(said(await text(req(a, `/lists/${id}/leave`, { body: {}, session: ana })), "lists-said"), "That list is gone. Make a new list.");
   // signed out, the gateway
   assert.deepEqual(sentTo(await req(a, `/lists/${id}/leave`, { body: {} })), [204, "/signin"]);
+});
+
+test("remove person (the Sharing bullet): the author's Sharing ends each person's line in Remove, which asks nothing; the person is gone from Sharing and from their own lists, and a member's Sharing has no Remove", async () => {
+  const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com"); const cy = await person(a, "cy@example.com");
+  const L = await withLists(a, ana, [["Groceries", ["Milk"]]]); const id = L.Groceries.id;
+  await req(a, "/invite/accept", { body: { t: (await inviteBy(a, ana, id, "bo@example.com")).link!.searchParams.get("t")! }, session: bo });
+  await req(a, "/invite/accept", { body: { t: (await inviteBy(a, ana, id, "cy@example.com")).link!.searchParams.get("t")! }, session: cy });
+  const anas = card(await text(req(a, "/lists", { session: ana })), id);
+  const boId = /id="person-[^"]+-([^"]+)"/.exec(anas)![1];
+  // each person's line ends in Remove, the form and button an AI's has (no confirm: no dialog, no GET), and the author's own line is not among them
+  const lines = [...anas.matchAll(/<li id="person-[^"]+-([^"]+)"[^>]*>(.*?)<\/li>/gs)];
+  assert.equal(lines.length, 2);
+  for (const [, who, inner] of lines) {
+    assert.match(inner, new RegExp(`<form class="ml-auto" method="post" action="/lists/${id}/person/${who}/remove"[^>]*fx-action="/lists/${id}/person/${who}/remove" fx-method="post"`));
+    assert.match(inner, new RegExp(`<button id="remove-person-${who}"[^>]*>Remove</button>`));
+  }
+  // a member's Sharing is the names and Leave: no Remove
+  assert.doesNotMatch(card(await text(req(a, "/lists", { session: cy })), id), /remove-person-|\/person\//);
+  // bo held Milk: Remove takes bo off, the claim ends with it, Sharing stays open, the person's line is gone
+  await req(a, `/tasks/${L.Groceries.tasks[0]}/take?list=${id}`, { body: {}, session: bo });
+  const gone = await text(req(a, `/lists/${id}/person/${boId}/remove`, { body: {}, session: ana }));
+  assert.doesNotMatch(gone, new RegExp(`id="remove-person-${boId}"|id="person-${id}-${boId}"`));
+  assert.match(gone, new RegExp(`id="remove-person-`));              // cy's stays
+  assert.match(gone, new RegExp(`id="sharing-${id}"[^>]*data-show=""`));
+  assert.doesNotMatch(gone, new RegExp(`id="who-${L.Groceries.tasks[0]}"`));
+  assert.doesNotMatch(await text(req(a, "/lists", { session: bo })), new RegExp(`id="list-${id}"`));
+  // a member names another member: refused in the words of denied; signed out, the gateway
+  const cyId = /id="remove-person-([^"]+)"/.exec(gone)![1];
+  const refused = await text(req(a, `/lists/${id}/person/${cyId}/remove`, { body: {}, session: cy }));
+  assert.match(refused, /id="list-/);
+  assert.match(refused, /role="status"/);
+  assert.deepEqual(sentTo(await req(a, `/lists/${id}/person/${cyId}/remove`, { body: {} })), [204, "/signin"]);
 });
 
 test("who I act for (Contact Layer's page map, /who-i-act-for): a person who opens it is answered App check 77's denied, in the words of its row; signed out, the gateway returns to it", async () => {

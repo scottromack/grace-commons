@@ -383,10 +383,10 @@ def main() -> int:
     # 2026-12-25, so no standing page holds the form (report.md, *For planning: code no page reaches*)
     cov = R.gate_cover(alx, list(ares.values()))
     check("the need gates its actions on the scopes it names, every other action ungated, none gated twice",
-          alx.gates is not None and len(alx.gates) == 29
+          alx.gates is not None and len(alx.gates) == 30
           and cov["need"]["rename list"] == ["<list id>:author"] and cov["need"]["read list"] == ["<list id>:member"]
           and alx.gates["complete"] == [{"scope": "<list id>:member", "of": "list id", "standing": "member"}]
-          and sum(g == ["<list id>:author"] for g in cov["need"].values()) == 15
+          and sum(g == ["<list id>:author"] for g in cov["need"].values()) == 16
           and "make list" in cov["ungated"] and cov["none"] == [] and cov["twice"] == [] and cov["faults"] == [],
           (alx.gates, cov))
     c1 = ares["App check 1"]
@@ -994,11 +994,12 @@ def main() -> int:
     # every action outside it is ungated; the unit `app: the plain cure for the author's override` (2026-12-25, marks.md)
     # made three actions six: drop, set reaction and clear reaction on `member`, and their pairs unassign, replace
     # reaction and clear any reaction on `author`, so the need gates 30 actions; who I act for left it with the grant on
-    # `is-agent` (unit `app: Shared Todo reads actor type, and the is-agent grant goes`), so 29
+    # `is-agent` (unit `app: Shared Todo reads actor type, and the is-agent grant goes`), so 29; remove person
+    # (unit `app: the owner takes a person off a list`) gates on `author`, so 30
     scov = R.gate_cover(slx, list(sres.values()))
     check("the need line's per-action field: each action's scopes, the inputs they are formed of, every other action "
           "ungated, and none gated twice",
-          slx.gates is not None and slx.need["actions"] == list(slx.gates) and len(slx.gates) == 29
+          slx.gates is not None and slx.need["actions"] == list(slx.gates) and len(slx.gates) == 30
           and all(slx.gates[a] == [{"scope": "<list id>:member", "of": "list id", "standing": "member"}]
                   for a in ("drop", "set reaction", "clear reaction"))
           and all(slx.gates[a] == [{"scope": "<list id>:author", "of": "list id", "standing": "author"}]

@@ -1164,3 +1164,74 @@ test("(ae) a keeper on a list an agent made sees the author's controls (Delete l
     }
   } finally { await b.size(); await srv.close(); }
 });
+
+test("(af) the author takes a person off a list, a member leaves it (the Sharing bullet): Remove ends each person's line in the author's Sharing and one press takes the person off, Sharing left open; a member's Sharing has Leave, which asks once first, Cancel taking focus, and one more press leaves", { skip }, async () => {
+  const { srv, session, store, L } = await page();
+  try {
+    let mail: Mail | undefined;
+    const signUp = async (email: string, name: string) => {
+      answer(await act(store, deps(), "request sign up", null, { email }, (m) => { mail = m; }));
+      return answer(await act(store, deps(), "finish sign up", null,
+        { "actor id": mail!.actorId, "link token": mail!.token, email, password: "correct horse staple", "user name": name })).value.sessionTokenDigest as string;
+    };
+    const join_ = async (email: string, name: string) => {
+      const s = await signUp(email, name);
+      answer(await act(store, deps(), "invite", session, { "list id": L, email }, (m) => { mail = m; }));
+      answer(await act(store, deps(), "accept", s, { "invitation token": mail!.token }));
+      return s;
+    };
+    const bo = await join_("bo@example.com", "Bo");
+    const cy = await join_("cy@example.com", "Cy");
+    const open = (id: string) => `document.getElementById('${id}').matches(':popover-open')`;
+    const has = (sel: string) => b.eval<boolean>(`!!document.querySelector(${JSON.stringify(sel)})`);
+    const sharing = async (cookie: string, w: number, h: number) => {
+      await b.send("Network.setCookie", { name: COOKIE, value: cookie, url: srv.url, httpOnly: true, sameSite: "Lax" });
+      await b.size(w, h);
+      await b.go(`${srv.url}/lists`); await placed();
+      if (!(await b.eval<boolean>(`document.getElementById('open-${L}').open`))) await openCard(L);
+      await settled();
+      await b.eval(`document.getElementById('sharing-${L}-go').click()`); await b.until(open(`sharing-${L}`)); await settled();
+    };
+    // the author's Sharing: each of the two people's lines ends in Remove; one press takes Bo off, Sharing stays open
+    for (const [w, h] of [[390, 844], [1280, 800]]) {
+      await sharing(session, w, h);
+      assert.equal(await b.eval<number>(`document.querySelectorAll('#sharing-${L} [id^=remove-person-]').length`), 2, `author at ${w}: a Remove on each person's line`);
+      assert.equal(await has(`#leave-${L}`), false, `author at ${w}: no Leave`);
+      await pictures(`af-author-${w}-sharing`);
+      await b.key("Escape");
+    }
+    await sharing(session, 1280, 800);
+    const boName = await b.eval<string>(`document.querySelector('#sharing-${L} [id^=remove-person-]').closest('li').textContent`);
+    assert.match(boName, /Bo|Cy/);
+    await b.eval(`document.querySelector('#sharing-${L} [id^=remove-person-]').click()`);
+    await b.until(`document.querySelectorAll('#sharing-${L} [id^=remove-person-]').length === 1 && ${open(`sharing-${L}`)}`, 4000);
+    await settled();
+    await pictures("af-author-removed");
+    await b.key("Escape");
+    // a member's Sharing: the names and Leave at the reader's own end, no Remove
+    for (const [w, h] of [[390, 844], [1280, 800]]) {
+      await sharing(cy, w, h);
+      assert.equal(await has(`#sharing-${L} [id^=remove-person-]`), false, `member at ${w}: no Remove`);
+      assert.equal(await has(`#leave-${L}`), true, `member at ${w}: Leave`);
+      await pictures(`af-member-${w}-sharing`);
+      await b.key("Escape");
+    }
+    // Leave asks once first: Cancel takes focus and keeps the list; the confirm's Leave list leaves
+    await sharing(cy, 1280, 800);
+    await b.eval(`document.getElementById('leave-${L}').click()`);
+    await b.until(`document.getElementById('confirm-leave-${L}')`);
+    await b.until(`document.activeElement?.id === 'confirm-leave-cancel-${L}'`);
+    assert.match(await b.eval<string>(`document.getElementById('confirm-leave-words-${L}').textContent`), /You are on it again only if its author adds you\./);
+    await settled();
+    await pictures("af-member-leave-confirm");
+    await b.key("Enter");
+    await b.until(`!document.getElementById('confirm-leave-${L}')`);
+    assert.equal(await has(`#list-${L}`), true, "Cancel keeps the list");
+    await sharing(cy, 1280, 800);
+    await b.eval(`document.getElementById('leave-${L}').click()`);
+    await b.until(`document.getElementById('confirm-leave-go-${L}')`);
+    await b.eval(`document.getElementById('confirm-leave-go-${L}').click()`);
+    await b.until(`!document.getElementById('list-${L}') && !document.getElementById('confirm-leave-${L}')`, 4000);
+    void bo;
+  } finally { await b.size(); await srv.close(); }
+});

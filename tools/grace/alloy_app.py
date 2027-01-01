@@ -287,7 +287,7 @@ class AppPrinter:
         widened = bool(bonds and bonds.exists() and "Term foreign key value:" in spec_pages.text(bonds))
         owed = {"App check 7": ["edit task", "delete task", "move task", "take", "complete", "reopen task", "drop", "reassign",
                                  "move to list", "set due date", "clear due date", "set reaction", "clear reaction"],
-                "App check 8": ["cancel invitation", "read list", "leave list", "add agent", "remove agent"],
+                "App check 8": ["cancel invitation", "read list", "leave list", "add agent", "remove agent", "remove person"],
                 "App check 18": ["restore task"], "App check 28": ["move to list"]}
         for labl, kind, ans, pat in forms:
             t = self.rules.get(labl, "")
@@ -348,12 +348,13 @@ class AppPrinter:
         # App check 82 since App check 47 folded into it (the unit `app: the designs' moves that need no ruling`): every
         # action that revokes a grant of `member` recalls its subject's claims; the model's revoke of a member's grant is
         # remove agent's (leave list's and delete account's revokes are the row's words, read as before)
-        if "remove agent" in self.app["actions"] and re.search(
-                r"^EVERY action that calls Permissions' Revoke of a grant on the scope `member` of a list MUST call "
-                r"Assignment's Recall of EVERY active assignment whose assignee is the subject of that grant AND whose "
-                r"task Task's Read Task answers with that list's list id AND with no completion instant",
-                self.rules.get("App check 82", "")) and "Permissions' Revoke" in self._row("remove agent"):
-            self.recall_checks["remove agent"] = "App check 82"
+        for who in ("remove agent", "remove person"):       # the model's revoke of a member's grant: remove agent's and remove person's
+            if who in self.app["actions"] and re.search(
+                    r"^EVERY action that calls Permissions' Revoke of a grant on the scope `member` of a list MUST call "
+                    r"Assignment's Recall of EVERY active assignment whose assignee is the subject of that grant AND whose "
+                    r"task Task's Read Task answers with that list's list id AND with no completion instant",
+                    self.rules.get("App check 82", "")) and "Permissions' Revoke" in self._row(who):
+                self.recall_checks[who] = "App check 82"
         m = re.search(r"A grant is taken back only by (.+?);", self.text)
         self.taken_back = []
         if m:
@@ -397,7 +398,7 @@ class AppPrinter:
             P["t"] = "TaskId"
         if "new list id" in ins:
             P["nl"] = "ListId"
-        if "new assignee" in ins or "agent" in ins:
+        if "new assignee" in ins or "agent" in ins or "person" in ins:
             P["x"] = "Actor"
         upd: dict[str, str] = {}
         pre: list[str] = []
@@ -495,7 +496,7 @@ class AppPrinter:
                        f"g0.standing = {stc}))")
             upd["grants"] = f"(holds[{subj}, l, {stc}] => S.grants else S.grants + g0)"
             upd["activeG"] = f"(holds[{subj}, l, {stc}] => S.activeG else S.activeG + g0)"
-        if a == "remove agent" and w("Permissions", "Revoke"):
+        if a in ("remove agent", "remove person") and w("Permissions", "Revoke"):
             upd["activeG"] = "S.activeG - { g: S.activeG | g.subject = x and g.glist = l and g.standing = Member }"
             if w("Assignment", "Recall"):
                 upd["activeA"] = ("S.activeA - { a: S.activeA | a.assignee = x and a.atask in S.tlist.l and "
@@ -761,13 +762,15 @@ class AppPrinter:
                         f"(no a: S.activeA' | a.atask = S.onT' and not holds[a.assignee, S.newL', Member])"))
             stated.append("App check 42: after a move to list, no active assignment of the task names someone without "
                           "`member` of the new list")
-        if "remove agent" in self.recall_checks and "remove agent" in steps_of:
-            rc = self.recall_checks["remove agent"]
-            out.append((lab(rc), rc, f"(S.act' = {ident('remove agent')} and S.ans' = Ok) implies "
-                        f"(no a: S.activeA' | a.assignee = S.newA' and a.atask in S.tlist.(S.onL') and "
-                        f"a.atask not in S.done)"))
-            stated.append(f"{rc}: after a remove agent, no active assignment of a task of the list not done "
-                          "names the agent")
+        for who, whom in (("remove agent", "the agent"), ("remove person", "the person")):
+            if who in self.recall_checks and who in steps_of:
+                rc = self.recall_checks[who]
+                out.append((lab(rc) if who == "remove agent" else f"A_{rc.replace(' ', '_')}_{who.replace(' ', '_')}", rc,
+                            f"(S.act' = {ident(who)} and S.ans' = Ok) implies "
+                            f"(no a: S.activeA' | a.assignee = S.newA' and a.atask in S.tlist.(S.onL') and "
+                            f"a.atask not in S.done)"))
+                stated.append(f"{rc}: after a {who}, no active assignment of a task of the list not done "
+                              f"names {whom}")
         # read list's row (App check 24 until the unit `app: Shared Todo's reads come from the bonds`, 2026-12-23):
         # it calls Assignment's Active For of each task and answers each task with its active assignment
         row = next((c for a, c, _ in R.app_rows(self.text) if a == "read list"), "")

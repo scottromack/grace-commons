@@ -2408,6 +2408,9 @@ def app_step(action: str, given: list[str], run: str, answer: str, after: str, n
         elif name == "agent":
             ins.append("agent: " + ('"no-such-agent"' if a == "an agent no one made" else f"w.actorOf({js(a)})"))
             said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
+        elif name == "person":        # remove person's (the author takes a person off a list): the person, as the actor the world stands them for
+            ins.append(f"person: w.actorOf({js(a)})")
+            said.append(f"{'and' if len(said) > 1 else 'with'} {a}")
         elif name == "bearer key":
             keys = "w.agents.get({0})!.keys"
             if m4 := re.fullmatch(r"(\w+)'s key", a):

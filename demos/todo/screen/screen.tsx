@@ -421,13 +421,13 @@ function Invited({ token, message, declined }: { token: string; message?: string
  *  takes focus, a refusal's words on the list that met it, and the list that stands open. The request says it (the
  *  page's own request for a piece, or the page's address, which draws the page the same, Contact Layer Operation 87);
  *  the server keeps nothing between requests, and no clock. */
-type Shown = { confirm?: string; removed?: string; moved?: string; focus?: string; said?: string; on?: string; at?: string;
+type Shown = { confirm?: string; leave?: string; removed?: string; moved?: string; focus?: string; said?: string; on?: string; at?: string;
                sharing?: string; email?: string; open?: string;
                /** an AI's bearer key, shown once, after Add AI (comp: ai-member-comp), with its name and the connector's address */
                key?: string; keyName?: string; connector?: string };
 const shown = (c: Context): Shown => {
   const q = (k: string) => c.req.query(k) || undefined;
-  return { confirm: q("confirm"), removed: q("removed"), moved: q("moved"), focus: q("focus"), said: q("said"), on: q("on"), at: q("at"),
+  return { confirm: q("confirm"), leave: q("leave"), removed: q("removed"), moved: q("moved"), focus: q("focus"), said: q("said"), on: q("on"), at: q("at"),
            sharing: q("sharing"), email: q("email"), open: openOf(c) };
 };
 /** The cookie that keeps the list a person opened last (the page's lists bullet: the render keeps it, no atom of the
@@ -506,11 +506,12 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
   const lists: ListMeta[] = answerOf(out) ?? [];
   const message = out.tag === "right" ? (show.on === "lists" ? said(show.said) : undefined) : said(refusalOf(out));
   const confirming = lists.find((l) => l.listId === show.confirm);
+  const leaving = lists.find((l) => l.listId === show.leave);        // Leave asks once, by the confirm Delete list uses (the Sharing bullet)
   const reader = await readerOf(s, session);
   const kept = keptOf(lists);
   const open = openList(lists, show);
   const cards = [];
-  for (const l of lists) cards.push(await listCard(s, session, l, { ...show, open }, !!confirming, reader, lists, kept));
+  for (const l of lists) cards.push(await listCard(s, session, l, { ...show, open }, !!(confirming || leaving), reader, lists, kept));
   return (
     <section id="lists" aria-label="Your lists" class="grid gap-3" data-open={open ?? ""}>
       <Said id="lists-said" text={message} />
@@ -523,6 +524,7 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
         </button>
       </form>
       {confirming ? <ConfirmDelete l={confirming} /> : ""}
+      {leaving ? <ConfirmLeave l={leaving} /> : ""}
     </section>
   );
 }
@@ -644,6 +646,13 @@ function Sharing({ l, others, pending, own, show, open, mineIds, connected, conn
               <li id={`person-${l.listId}-${p.actorId}`} class="flex items-center gap-2 text-base">
                 <Avatar letter={letterOf(p.shownName)} colour={colourOf(p.actorId)} />
                 <span class="min-w-0 wrap-anywhere">{p.shownName}</span>
+                {/* Remove, the author's, on each person's line but one who holds `author` (none among these, the reader being the author): remove person, asked nothing, since an invite undoes it */}
+                {own ? (
+                  <form class="ml-auto" method="post" action={`/lists/${l.listId}/person/${p.actorId}/remove`}
+                        fx-action={`/lists/${l.listId}/person/${p.actorId}/remove`} fx-method="post" fx-target={card} fx-swap="morph">
+                    <button id={`remove-person-${p.actorId}`} class={`${ui.button} ${ui.secondary}`}>Remove</button>
+                  </form>
+                ) : ""}
               </li>
             );
           })}
@@ -726,6 +735,13 @@ function Sharing({ l, others, pending, own, show, open, mineIds, connected, conn
               </div>
             ) : ""}
           </details>
+        </div>
+      ) : ""}
+      {/* Leave, a member's, at the reader's own end of the popover: it asks once first (the confirm Delete list uses), since the one who leaves cannot undo it */}
+      {!own ? (
+        <div class="flex justify-end">
+          <a id={`leave-${l.listId}`} class={`${ui.button} ${ui.secondary}`} href={`/lists?leave=${l.listId}`}
+             fx-action={`/lists/piece?leave=${l.listId}`} fx-method="get" fx-target="#lists" fx-swap="morph">Leave</a>
         </div>
       ) : ""}
     </section>
@@ -974,6 +990,30 @@ function ConfirmDelete({ l }: { l: ListMeta }) {
         <form method="post" action={`/lists/${l.listId}/delete`} class="grid"
               fx-action={`/lists/${l.listId}/delete`} fx-method="post" fx-target="#lists" fx-swap="morph">
           <button id={`confirm-go-${l.listId}`} class={`${ui.button} ${ui.destructive} md:min-w-40`}>Delete list</button>
+        </form>
+      </footer>
+      </div>
+    </dialog>
+  );
+}
+
+/** Leave asks once first, by the confirm Delete list uses (the same dialog, the lists behind it inert): the one who leaves cannot
+ *  undo it, since only the author's invite and their own accept bring them back (the page's undo paragraph; the Sharing bullet). */
+function ConfirmLeave({ l }: { l: ListMeta }) {
+  return (
+    <dialog id={`confirm-leave-${l.listId}`} open data-confirm="" aria-labelledby={`confirm-leave-title-${l.listId}`}
+            aria-describedby={`confirm-leave-words-${l.listId}`} class={alertDialog.content}>
+      <div class={alertDialog.box}>
+      <header class={alertDialog.header}>
+        <h2 id={`confirm-leave-title-${l.listId}`} class={alertDialog.title}>Leave {l.name}?</h2>
+        <p id={`confirm-leave-words-${l.listId}`} class={alertDialog.description}>You are on it again only if its author adds you.</p>
+      </header>
+      <footer class={alertDialog.footer}>
+        <a id={`confirm-leave-cancel-${l.listId}`} class={`${ui.button} ${ui.outline} md:min-w-40`} href={`/lists#list-${l.listId}`} autofocus
+           fx-action="/lists/piece" fx-method="get" fx-target="#lists" fx-swap="morph">Cancel</a>
+        <form method="post" action={`/lists/${l.listId}/leave`} class="grid"
+              fx-action={`/lists/${l.listId}/leave`} fx-method="post" fx-target="#lists" fx-swap="morph">
+          <button id={`confirm-leave-go-${l.listId}`} class={`${ui.button} ${ui.destructive} md:min-w-40`}>Leave list</button>
         </form>
       </footer>
       </div>
@@ -1537,8 +1577,19 @@ export function screen(s: Screen) {
     return cardPiece(c, session, listId, out.tag === "right" ? { sharing: listId } : { sharing: listId, said: refusalOf(out), on: listId });
   });
 
-  // leave list (the Sharing bullet: no control on the drawn screen yet; Contact Layer's Example maps it to the List
-  // page): the route a list's actions take, no button drawing it. The lists piece read again, the list gone from it; a
+  // Remove, a person's, from Sharing (the author's): remove person, asked nothing, since an invite undoes it; the list's card read
+  // again with Sharing left open, the person's line gone from it
+  app.post("/lists/:listId/person/:person/remove", async (c) => {
+    const session = sessionOf(c);
+    if (!session) return signedOut(c);
+    const listId = c.req.param("listId"), person = c.req.param("person");
+    const out = await act(s.store, s.deps(), "remove person", session, { "list id": listId, person });
+    if (refusalOf(out) === "invalid") return signedOut(c);
+    return cardPiece(c, session, listId, out.tag === "right" ? { sharing: listId } : { sharing: listId, said: refusalOf(out), on: listId });
+  });
+
+  // leave list (the Sharing bullet: Leave in a member's Sharing, which asks once first; Contact Layer's Example maps it to the List
+  // page): the route a list's actions take. The lists piece read again, the list gone from it; a
   // refusal in Contact Layer's words, `denied` of App check 81 where the caller is the list's author, else App
   // permission 2's, and `not-known` App check 8's
   app.post("/lists/:listId/leave", async (c) => {
