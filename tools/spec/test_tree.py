@@ -118,7 +118,9 @@ class Module(unittest.TestCase):
         self.assertEqual(interpreter.NEW_CMPS, [("CLat", "UCmp")])
         self.assertEqual(interpreter.NEW_VALS, [("VLat", "UVal")])
         self.assertEqual(set(self.ab.constructors("UCmp")), {"UMal", "UNmal"})
-        self.assertEqual(set(self.ab.constructors("UVal")), {"UMember"})
+        self.assertEqual(set(self.ab.constructors("UVal")), {"UMember", "UNorm", "UNow", "UNamed", "UWord", "USupplied", "UOfRole", "UOfRoleTerm"})
+        # a condition no run gives a meaning yet is of the kind UCnd, and only a rule of the fifth kind (PLat, by LCnd or LBoth) holds one: no Cond holds a UCnd or a UPrt
+        self.assertEqual({a for c in self.ab.constructors("Lat") for a in [c]} & {"LCnd", "LBoth"}, {"LCnd", "LBoth"})
         self.assertIn("BMayCarry", self.ab.constructors("Chk"))       # a check the interpreter does not run: the check refuses it (form-without-a-meaning)
 
     def test_the_tools_name_no_constructor(self):

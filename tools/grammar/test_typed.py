@@ -164,9 +164,11 @@ class OverList(unittest.TestCase):
         self.assertIn('"\'s"', err)
 
     def test_a_list_carries_the_list_id_has_no_form(self):
-        # existence is said one way, "a list EXISTS for the list id": no verb of carrying has a place in a condition
-        err = self.refused("IF a list carries the list id THEN [Read List] MUST answer none.")
-        self.assertIn('"carries"', err)
+        # existence is said one way, "a list EXISTS for the list id": "a list carries the list id" is no Cond, and it is read as a condition no run has a meaning for yet (UCarries, LCnd)
+        sentence = "IF a list carries the list id THEN [Read List] MUST answer none."
+        got = self.say(sentence)[sentence]
+        self.assertEqual(len(got["trees"]), 1)
+        self.assertTrue(got["trees"][0].startswith("PLat act_4 (LCnd "), got["trees"][0])
 
     def test_a_stored_name_said_without_its_owner_beside_the_input_has_no_form(self):
         # a rule that says the input with the call carrying it says every input so (Mode), so a bare "the name"
@@ -542,7 +544,7 @@ class ManyParts(unittest.TestCase):
 
     def test_one_bound_with_no_bracket_and_empty(self):
         for line in ("Term bounds: string cap.", "Term bounds: empty."):
-            for rep in self.both(self.swap("Term bounds:", line), "bound1", rules=28 if "empty" in line else 30):
+            for rep in self.both(self.swap("Term bounds:", line), "bound1", rules=30):
                 self.assertTrue(self.tree(rep, "Term bounds:").startswith("LBounds1 "))
 
     def test_the_one_bound_of_list_keeps_its_form(self):
@@ -1210,6 +1212,59 @@ class EffectForms(unittest.TestCase):
         self.said("credential", "[Register] MUST record no expiry instant.")
         self.said("credential", "[Register] MUST record the default expiry.")
         self.said("credential", "[Register] MUST assign a fresh credential id.")
+
+    def test_a_value_is_read_in_the_kind_a_run_has_no_meaning_for_yet(self):
+        self.said("credential", "[Register] MUST record the default expiry as the expiry instant.")
+        self.said("credential", "[Verify] MUST record the verifier derived from the presented material as the verifier.")
+        self.said("task", "[Edit] MUST give the task the normalized new note.")
+        self.said("credential", "[Rotate] MUST record now as the successor's registration instant.")
+        self.said("credential", "[Rotate] MUST record now as the prior credential's rotation instant.")
+        self.said("credential", "[Rotate] MUST record the successor's credential id as the prior credential's successor credential id.")
+        self.said("credential", "[Rotate] MUST stand the prior credential in rotated.")
+        self.said("credential", "[Rotate] MUST stand the successor credential in active.")
+
+    def test_a_condition_no_run_has_a_meaning_for_yet_stands_in_a_kind_of_its_own(self):
+        self.said("task", "IF the task is removed THEN [Restore] MUST answer not-known.")
+        self.said("task", "IF the task is removed AND the task state EQUALS pending THEN [Edit] MUST answer not-known.")
+        self.said("task", "IF no task EXISTS for the task id OR the task is removed THEN [Edit] MUST answer not-known.")
+        self.said("credential", "IF the credential carries no verifier THEN [Rotate] MUST answer invalid-request.")
+        self.said("credential", "IF the credential type names no check function THEN [Register] MUST answer invalid-request.")
+        self.said("credential", "IF the derivation function refuses the credential material THEN [Register] MUST answer invalid-request.")
+
+    def test_a_condition_every_part_of_which_a_run_reads_is_no_kind_of_its_own(self):
+        # the condition is a Cond's, and the rule is the run's: one tree, and it is a PRun, not a PLat
+        got = self.trees("credential", "IF the credential's verifier EQUALS blank THEN [Rotate] MUST answer invalid-request.")
+        self.assertEqual(len(got["trees"]), 1)
+        self.assertTrue(got["trees"][0].startswith("PRun"), got["trees"][0])
+        got = self.trees("task", "IF the task state EQUALS pending AND the task state EQUALS done THEN [Edit] MUST answer not-known.")
+        self.assertTrue(all(not t.startswith("PLat") for t in got["trees"]), got["trees"])
+
+    def test_a_value_of_a_record_no_line_names_has_no_tree(self):
+        self.refused("credential", "[Rotate] MUST record now as the successor's credential type.")          # an instant is no credential type
+        self.refused("credential", "[Rotate] MUST record now as the nothing's registration instant.")
+        self.refused("credential", "[Rotate] MUST stand the successor credential in nothing.")
+
+    def test_a_record_made_whole_an_append_a_take_out_and_an_answer_of_none_are_read(self):
+        self.said("task", "[Add] MUST record EXACTLY ONE task per successful call.")
+        self.said("task", "[Add] MUST record EXACTLY ONE task carrying the list id of the call, the description of the call AND the task id the host allocated for the call.")
+        self.said("task", "[Add] MUST append one task events record through the atom's journal need for EVERY admitted call.")
+        self.said("task", "[Delete List Tasks] MUST take out EVERY task carrying the list id.")
+        self.said("task", "IF the list id is malformed THEN [Delete List Tasks] MUST answer no task ids.")
+        self.said("task", "IF the task is removed THEN [Read] MUST answer no tasks.")
+        self.said("task", "IF the task is removed THEN [Read] MUST NOT answer the task.")
+
+    def test_and_beside_or_in_one_condition_has_no_tree(self):
+        # a condition joins its parts under one joiner, flat: two joiners in one condition have no reading (no rule gets two trees)
+        self.refused("task", "IF no task EXISTS for the task id AND the task is removed OR the task state EQUALS pending THEN [Edit] MUST answer not-known.")
+        self.refused("task", "IF the task is removed OR the task state EQUALS done AND the task state EQUALS pending THEN [Edit] MUST answer not-known.")
+
+    def test_a_condition_every_part_of_which_is_read_has_no_kind_of_its_own_beside_the_run(self):
+        # no rule has two trees: where every part is a Cond's, the rule is the run's
+        for sentence in ("IF the task state EQUALS pending AND the task state EQUALS done THEN [Edit] MUST answer not-known.",
+                         "IF the task state EQUALS pending OR the task state EQUALS done THEN [Edit] MUST answer not-known."):
+            got = self.trees("task", sentence)
+            self.assertEqual(len(got["trees"]), 1, got)
+            self.assertTrue(got["trees"][0].startswith("PRun"), got["trees"][0])
 
     def test_a_field_left_as_it_was_is_read(self):
         self.said("task", "[Edit] MUST leave the task standing in pending.")

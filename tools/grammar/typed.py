@@ -392,6 +392,7 @@ def lines_pass(page_text: str, out: Path, identities: list[tuple[int, str]] = ()
     lx = Lexicon()
     pre_trees = {"lines": [(d, read_tree(tree1[f"L{d['no']}"])) for d in standalone if f"L{d['no']}" in tree1],
                  "entries": [(e, read_tree(tree1[f"E{e}"])) for e in by_entry if f"E{e}" in tree1]}
+    lx.roles = term_roles(page_text)
     pre_lexicon(lx, pre_trees, by_entry, word_of, term_lines(page_text))
     # the second parse: the actions' entries, against the words and what the first made constants
     read_identities(lx, out, list(identities))
@@ -469,6 +470,9 @@ class Lexicon:
         self.vs_words: list[list[str]] = []                  # the words of each value set of the page
         self.mem_word: dict[str, str] = {}                   # a member constant -> the member's word
         self.references: list[dict] = []                     # a field a record holds as a reference to the record an Identity line identifies by it
+        self.rec_by_words: dict[tuple, str] = {}             # a record's words -> its constant
+        self.roles: list[tuple] = []                         # the Term lines that say which record they are: (line, words, the record's words, Nmd or Rcd)
+        self.named: list[tuple] = []                         # each Term line no other name takes: its Trm constant, its words, its line (a named value of the page, UNamed, when no input says those words)
         self.shared: list[dict] = []                         # fields of the same words in two records that no Identity line decides: both trees stand
 
     def add(self, name: str, typ: str, lin: str, line: int) -> str:
@@ -521,7 +525,20 @@ def set_names(t: Tree) -> list[Tree]:
     return out
 
 
-TERM_LINE = re.compile(r"^Term ([a-z][a-z0-9]*(?: [a-z][a-z0-9]*| -[a-z0-9]+)*):", re.M)
+TERM_LINE = re.compile(r"^Term ([a-z][a-z0-9]*(?:-[a-z0-9]+)*(?: [a-z][a-z0-9]*(?:-[a-z0-9]+)*| -[a-z0-9]+)*):", re.M)
+# a Term line that says which record it is, in two forms (Credential's `Term prior credential` and `Term successor`, unit `atom: Credential names the two credentials of a rotate`):
+# the record a call names (`the credential a [Rotate] call names by its credential id`) and the record an admitted call records (`the credential an admitted rotate records ...`)
+ROLE_NAMED = re.compile(r"^Term ([a-z][a-z0-9 -]*?): the ([a-z][a-z0-9 ]*?) an? \[[^\]\n]+\] call names\b", re.M)
+ROLE_RECORDED = re.compile(r"^Term ([a-z][a-z0-9 -]*?): the ([a-z][a-z0-9 ]*?) an admitted [a-z][a-z ]*? records\b", re.M)
+
+
+def term_roles(text: str) -> list[tuple[int, list[str], list[str], str]]:
+    """(line, the role's words, the record's words, `Nmd` or `Rcd`) for each Term line that says which record it is."""
+    out = []
+    for kind, rx in (("Nmd", ROLE_NAMED), ("Rcd", ROLE_RECORDED)):
+        for m in rx.finditer(text):
+            out.append((text.count("\n", 0, m.start()) + 1, m.group(1).split(), m.group(2).split(), kind))
+    return sorted(out)
 
 
 def term_lines(text: str) -> list[tuple[int, list[str]]]:
@@ -641,6 +658,7 @@ def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str
     for ri, (lno, nm, clause) in enumerate(record_items(by_form), 1):
         rec_words = words_of(nm, word_of)
         rc = lx.add(f"rec_{ri}", "Rec", lin_words(rec_words), lno)
+        lx.rec_by_words[tuple(rec_words)] = rc
         if clause is not None:                      # the older form: the fields are the carrying clause's
             flds = [(words_of(fe.args[0], word_of), None) for fe in clause]
         else:                                       # a record and its gloss: the fields are the Field entries of its Type entry
@@ -657,6 +675,7 @@ def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str
         lx.spelled.add(tuple(rec_words))
         snake_r = " ++ \"_\" ++ ".join(gf_str(w) for w in rec_words)           # the record said as an identifier: gift_card
         lx.add(f"rsn_{ri}", f"Rsn {rc}", snake_r, lno)
+        lx.add(f"rpl_{ri}", f"Rpl {rc}", lin_words(rec_words[:-1] + [rec_words[-1] + "s"]), lno)          # the record said in the plural: `answer no tasks`
     ai = 0
     for r, t in by_form.get("Term actors", []):
         for a in elems(t.args[0]):
@@ -701,6 +720,10 @@ def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str
     # the names an arm may be made of beside the members and the fields: a value set of the page, a name it cites that no
     # field or set of its own takes, and a term a Term line of its own defines that none of those takes
     taken = set(lx.spelled)                       # the records and the fields, each as its words and as a signature says it
+    for ri2, (lno2, rw, recw, kind) in enumerate(lx.roles, 1):
+        if tuple(recw) in lx.rec_by_words:
+            lx.add(f"{kind.lower()}_{ri2}", f"{kind} {lx.rec_by_words[tuple(recw)]}", lin_words(rw), lno2)
+            taken.add(tuple(rw))
     vi = 0
     for r, t in by_form.get("Term value sets", []):
         for n in set_names(t):
@@ -714,8 +737,10 @@ def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str
         if tuple(w.split()) not in taken:
             ci += 1
             lx.add(f"cit_{ci}", "Cit", lin_snake_or_words(w.split()), lx.cited[w])
+            lx.named.append((f"cit_{ci}", w.split(), lx.cited[w]))                   # a cited name is a named value too (`the atom's journal need` appends a `task events` record)
             taken.add(tuple(w.split()))
     taken |= {tuple(w.split()) for w in lx.mem_word.values()}
+    taken.add(("now",))                           # `now` is the grammar's own value (UNow), whatever a page's Term line says of it
     taken |= {tuple(words_of(n, word_of)) for r, t in by_form.get("Term bounds", []) for n in bound_names(t)}
     ti = 0
     for no, w in terms:
@@ -723,6 +748,7 @@ def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str
             ti += 1
             lx.add(f"trm_{ti}", "Trm", lin_snake_or_words(w), no)
             taken.add(tuple(w))
+            lx.named.append((f"trm_{ti}", w, no))
 
 
 def ops_lexicon(lx: Lexicon, ops: list[tuple[int, Tree]], by_entry: dict, word_of: dict[str, str]) -> None:
@@ -793,6 +819,9 @@ def write_lexicon(lx: Lexicon, out: Path) -> Path:
         if len(fcs) > 1 or fw in lx.input_words:
             for fc in fcs:
                 lx.lin = [l.replace(" = mkFld ", " = mkFldN ", 1).replace(" = mkRefFld ", " = mkRefFldN ", 1) if l.startswith(f"    {fc} = mk") else l for l in lx.lin]
+    # a named value of the page (UNamed, UWord): a Term line no field, record, member or input is named by, so that `the reason` that is an input is one tree
+    for i, (c, w, no) in enumerate([x for x in lx.named if tuple(x[1]) not in lx.input_words and not (x[1][0] in ("normalized", "the") and tuple(x[1][1:]) in lx.input_words)], 1):      # a name that is an input's words, or `normalized` or `the` and an input's, is said as the input is (UNorm)
+        lx.add(f"nmv_{i}", "Nmv", lin_words(w), no)
     fun = "  fun\n" + "\n".join(lx.abs) + "\n" if lx.abs else ""
     lin = "  lin\n" + "\n".join(lx.lin) + "\n" if lx.lin else ""
     (out / "GraceTypedLex.gf").write_text("abstract GraceTypedLex = GraceTyped ** {\n" + fun + "}\n", encoding="utf-8")
