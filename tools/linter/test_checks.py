@@ -1790,8 +1790,8 @@ def check_notation_synthetic(problems: list[str]) -> int:
             path = root / "p.md"
             return sorted(f.message.split("`")[1] + " " + f.message.split("`")[-2] for f in
                           check_term_kind(root, {path: Pattern(path=path, text=text, invariant_count=1, done=False)}))
-        good = ["#### A\n\nx\n\nKind: Field\nField of: T\nProjection: a\n", "#### B\n\nx\n\nKind: Member\nProjection: b\nRole: Outcome\n",
-                "#### C\n\nx\n\nKind: Operation\n", "#### D\n\nx\n\nKind: Type\nProjection: d\n"]
+        good = ["#### A\n\nx\n\nKind: Field\nField of: D and F\nProjection: a\n", "#### B\n\nx\n\nKind: Member\nProjection: b\nRole: Outcome\n",
+                "#### C\n\nx\n\nKind: Operation\n", "#### D\n\nx\n\nKind: Type\nProjection: d\n", "#### F\n\nx\n\nKind: Type\nProjection: f\n"]
         if entries(*good):
             problems.append(f"O-term-kind: fired on entries that keep the tables: {entries(*good)}")
         for name, block, want in (
@@ -1800,13 +1800,15 @@ def check_notation_synthetic(problems: list[str]) -> int:
             ("a field the kind requires, missing", "#### E\n\nx\n\nKind: Field\nProjection: e\n", ["E Field of"]),
             ("a field the kind neither requires nor lists", "#### E\n\nx\n\nKind: Operation\nProjection: e\n", ["E Operation"]),
             ("a Role outside the closed value set", "#### E\n\nx\n\nKind: Member\nProjection: e\nRole: Verdict\n", ["E Verdict"]),
-            ("a Role on a Field", "#### E\n\nx\n\nKind: Field\nField of: T\nProjection: e\nRole: Outcome\n", ["E Field"]),
-            ("a field of another kind", "#### E\n\nx\n\nKind: Member\nField of: T\nProjection: e\nRole: Outcome\n", ["E Member"]),
+            ("a Role on a Field", "#### E\n\nx\n\nKind: Field\nField of: D\nProjection: e\nRole: Outcome\n", ["E Field"]),
+            ("a field of another kind", "#### E\n\nx\n\nKind: Member\nField of: D\nProjection: e\nRole: Outcome\n", ["E Member"]),
+            ("a Field of that names no Type entry of the page", "#### E\n\nx\n\nKind: Field\nField of: the d\nProjection: e\n", ["E the d"]),
+            ("a Field of of two names, one of them no Type entry", "#### E\n\nx\n\nKind: Field\nField of: D and G\nProjection: e\n", ["E G"]),
         ):
             got = entries(*good, block)
-            if len(got) != len(want):
+            if len(got) != len(want) or (name.startswith("a Field of") and got != want):
                 problems.append(f"O-term-kind: {name} read as {got}, wanted {want}")
-        n += 9
+        n += 11
         # O-term-prose (unit `method: a term entry carries no prose paragraph`): a term
         # entry is its heading, its fields and its rules; a prose paragraph fails a page off the pending
         # list, is listed once on a page on it, and a pending page that reads clean fails
