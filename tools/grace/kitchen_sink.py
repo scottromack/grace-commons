@@ -250,7 +250,7 @@ def chains(page: Path = SHARED_TODO) -> dict:
     the row's order (resolve.py's lexicon of the page), are the chain's roots; after each call come the calls the bonds
     owe for it, as lower_app.owed_calls derives them from the atoms' need and offer lines (the on end calls, Key 3; the
     follow-up calls, Follow-up 1, each after the referential integrity checks of the keys it takes, Key 22), each owed
-    call's own owed calls with it, in the order Term owed call gives: instance by instance in the order the page lists
+    call's own owed calls with it, in the order Bond 28 and Bond 29 give: instance by instance in the order the page lists
     the atom instances, all the calls owed to one instance before any owed to the next, one instance's on end calls in
     code-point order of the deleted parent keys (Key 32). A row call that names a follow-up call already owed in the
     chain is that call, and is not made twice. Where one call owes two calls of one atom instance (two follow-up calls,
