@@ -158,7 +158,7 @@ Term credential check: passed | failed — the deployment's credential mechanism
 
 Term actor reference: actor_ref — the acting actor the caller names with a credential, which the credential check validates at the seam before the record is appended (Term attested append, Term credential check).
 
-Opens one invocation of the act: acquires the critical section, writes the intent record — where the caller's credential is verified — and returns the pair the adopter carries through the commit to [Close]. The order of step 1's rules is no order of work (GRACE-lang Timing 13): open step 1.6 places the read of open invocations before an acquire, not before step 1's refusals, so a call that open step 1.2, open step 1.9 or open step 1.10 refuses is refused with no read and no acquire, a failed read lands journal-unavailable (open step 1.8, open step 3.13b; Execution Contract Read 1 gives way to the answer those steps name), and where a read's answer meets another refusal, [Open]'s refuses line decides which answers (Execution Contract Refusal 1).
+Opens one invocation of the act: acquires the critical section, writes the intent record — where the caller's credential is verified — and returns the pair the adopter carries through the commit to [Close]. The order of step 1's rules is no order of work (GRACE-lang Timing 13): open step 1.6 places the read of open invocations before an acquire, not before step 1's refusals, so a call that open step 1.2, open step 1.9 or open step 1.10 refuses is refused with no read and no acquire, a failed read lands journal-unavailable (open step 1.8, open step 3.13b; Execution Contract Read 1 gives way to the answer those steps name), and where a read's answer meets another refusal, [Open]'s refuses line decides which answers (Execution Contract Refusal 1); invalid-credential stands first on that line and answers only from the attested append of step 4, so a call step 1, step 2 or step 3 refuses answers that refusal, whatever the credential check holds for it (open step 1.13).
 
 Steps:
 
@@ -175,6 +175,7 @@ Steps:
    open step 1.10: IF act key EQUALS blank OR actor reference EQUALS blank OR credential EQUALS blank THEN [Open] MUST land invalid-request with no read and no acquire.
    open step 1.11: [Open] MUST NOT read open invocations (open step 1.6) BEFORE making the read of the latest checkpoint of the seal need.
    open step 1.12: IF the read of the latest checkpoint of open step 1.11 answers no answer THEN [Open] MUST land journal-unavailable with no read, no acquire and nothing written.
+   open step 1.13: [Open] MUST NOT land invalid-credential for a call a refusal of step 1, step 2 or step 3 answers, whatever the credential check holds for the call: invalid-credential lands only from the attested append of open step 4.3 (Primitive policy 6a).
    ```
 2. **Acquire the act's critical section.**
 
@@ -945,8 +946,8 @@ Term terms: (named expressions, each declared where it is used) credential check
 ```
 status: doing
 formal: pending — no model; the proof of record is Rocq against the generated code; the rewrite changed the pattern's rules on 2026-12-25 (bindings table 1 said as a setting in the one form, with its bound; the seal's read placed in [Open], [Close], [Refuse] and [Read Invocation], and the start condition invocation completion bound 1 said), so its proofs are generated again in the rewrite's last stage
-last gate: 2027-01-01 — Final Critique 41, a delta round, frozen at 847eac65 — foundational count 1, not clean
-foundational: 2027-01-01 — Final Critique 41 — open step 1.6 orders the read of open invocations before the acquire only, so a call that step 1 refuses as invalid-request (a service caller, a blank act key, actor reference or credential) was answered invalid-request by a build that refused before any read and journal-unavailable by one that read first and found the read failing (Execution Contract Read 2), the paragraph's claim that the refuses line decides carrying no force (open step 1.2, open step 1.10, open step 1.9)
+last gate: 2027-01-01 — Final Critique 42, a delta round, frozen at e6641194 — foundational count 1, not clean
+foundational: 2027-01-01 — Final Critique 42 — the refuses line of [Open] lists invalid-credential first while the credential check is answered only at the attested append of step 4 (Primitive policy 6a), and the Execution Contract lets the host run the check before the guards, so a call that step 1, step 2 or step 3 refuses (a blank credential, an act in flight, an act already landed) was answered with that refusal by a build that reached no append and with invalid-credential by one that took the injected check as an applying refusal ahead of it (Execution Contract Refusal 1, Logic confinement 8; open step 1.13)
 retired labels: 12
 open: none
 ```
