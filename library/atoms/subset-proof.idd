@@ -124,6 +124,8 @@ Term presented records: the records a verifier presents to [Verify], each with i
 
 Term subset check: held | failed | faulted — the result supplied at the seam for a call of [Verify] from the deployment's mechanism's verification function (Capability requirement 21, Capability requirement 22, Capability requirement 16).
 
+Term agreement: what the mechanism's verification function finds where it accepts the presented records, the proof and the seal together (Capability requirement 3, Capability requirement 11).
+
 Term verification failure: proof-invalid | mechanism-verification-failure — the reasons [Verify] gives for a failed verification.
 
 ```
@@ -182,7 +184,7 @@ Capability requirement 1: The deployment MUST declare, for each instance, as the
 Capability requirement 2: The deployment MUST supply the cut failure and the proof at the seam for each call of [Cut], and the subset check at the seam for each call of [Verify], PER Execution Contract Logic confinement 8.
 Capability requirement 3: IF the seal of the call is the seal of a sealing the deployment's mechanism ran THEN the deployment's mechanism MUST find agreement among the presented records, the proof and the seal ONLY IF the proof of the call is of the form the deployment's mechanism cuts against the seal of the call over exactly the presented records (Capability requirement 21, Capability requirement 22).
 Capability requirement 4: The deployment MUST declare a mechanism whose proof carries no content of a sealed record that the subset reference does not name, and no value from which that content can be read back, by inverting the value or by testing guesses against the value.
-Capability requirement 5: The deployment MUST declare a mechanism whose verification function reads nothing but the presented records, the proof and the seal of the call.
+Capability requirement 5: The deployment MUST declare a mechanism whose verification function reads nothing beside the presented records, the proof and the seal of the call.
 Capability requirement 6: The deployment MAY declare the string cap PER Execution Contract Input 2.
 Deleted: Capability requirement 7. A mechanism-registry pattern owns it (Non-goal 1), as Tamper Evidence Non-goal 17 names one: re-sealing a sealed record set under a sound mechanism, since the atom claims nothing across a change of the deployment's mechanism.
 Capability requirement 8: IF an uncovered cut EXISTS for the call AND the mechanism's cut runs to a result THEN the deployment's mechanism MUST supply the cut failure not-covered at the seam (Operation 4).
