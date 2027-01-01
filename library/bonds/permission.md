@@ -37,4 +37,5 @@ permission 8: An app whose page carries a permission need MUST declare Term call
 permission 10: An offer MUST answer denied where the offer's records do not hold the check's subject with the check's scope in force.
 permission 11: An app whose page carries a permission need MUST write the answer of EVERY gated action to a call where a permission check answers denied (permission 2).
 permission 12: An app whose page carries a permission need MUST write the answer of EVERY gated action to a call that has no known caller (permission 6).
+permission 13: An app's page MUST NOT name one action under the actions of two permission needs.
 ```
