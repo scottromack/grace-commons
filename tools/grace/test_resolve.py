@@ -626,8 +626,18 @@ def main() -> int:
         check("`unbounded` stops: no bound's Term allows it", False, "resolved a value the page no longer holds")
     except R.Stop as e:
         check("`unbounded` stops: no bound's Term allows it", e.phrase == "unbounded", e)
-    v11 = R.resolve("the derived verifier".split(), clx, creg)
-    check("the derived <field>, by the page's derivation Term", v11.detail.get("function") == "derivation function", v11)
+    v11 = R.effect_object("record", "the verifier derived from the credential material as the verifier".split(), clx, creg)
+    check("record the <field> derived from the <input> as the <field>, by the page's derivation Term",
+          len(v11) == 1 and v11[0].detail == {"by": "derive", "field": "verifier", "function": "derivation function"}, v11)
+    v59 = R.effect_object("record", "the verifier derived from the new credential material as the successor 's verifier"
+                          .split(), clx, crot)
+    check("... as the <role>'s <field>, into the record in the role", len(v59) == 1 and v59[0].detail.get("field") == "verifier"
+          and v59[0].detail["on"]["role"] == "successor" and v59[0].detail["on"]["which"] == "new", v59)
+    try:
+        R.effect_object("record", "the verifier derived from the new credential material as the verifier".split(), clx, creg)
+        check("... from an input the action lacks stops", False, "resolved")
+    except R.Stop as e:
+        check("... from an input the action lacks stops", "no input of the action" in str(e), e)
     n14 = R.resolve("now as registration instant".split(), clx, creg)
     check("<value> as <field>", n14.detail.get("as") == "registration instant", n14)
     o43 = R.effect_object("record", "revoked by reference , reason as revocation reason and now as revocation instant"
@@ -636,8 +646,11 @@ def main() -> int:
           == ["revoked by reference", "revocation reason", "revocation instant"], o43)
     o71 = R.effect_object("record", "no expiry instant".split(), clx, creg)
     check("record no <field>", o71[0].detail.get("absent") and o71[0].detail["field"] == "expiry instant", o71)
-    d13 = R.resolve("the default expiry".split(), clx, creg)
-    check("a declared-arithmetic Term into the field its gloss names", R.held_field(d13, clx) == "expiry instant", d13)
+    d13 = R.effect_object("record", "the default expiry as the expiry instant".split(), clx, creg)
+    check("a declared-arithmetic Term into the field the rule names", R.held_field(d13[0], clx) == "expiry instant", d13)
+    d62 = R.effect_object("record", "the default expiry as the successor 's expiry instant".split(), clx, crot)
+    check("... in the record of a role", R.held_field(d62[0], clx) == "expiry instant" and d62[0].detail["on"]["role"]
+          == "successor", d62)
     f26 = R.effect_object("record", "a field".split(), clx, [clx.actions["Verify"]])
     check("MUST NOT record a field, a frame over every field", f26[0].detail.get("any") is True, f26)
     r51 = R.resolve("EVERY matching credential".split(), clx, crd)
