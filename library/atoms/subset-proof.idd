@@ -74,9 +74,11 @@ cut(seal, subset_ref)
 
 Term proof: the artifact the deployment's mechanism cuts at the seam over the sealed records a subset reference names, against one seal — a [Proof]; opaque content (Execution Contract Logic confinement 26), blank where it carries only white space (GRACE-lang Term blank).
 
-Term uncovered cut: a [Cut] whose seal is the seal of no sealing the deployment's mechanism ran, a seal the mechanism cannot read as its own or rejects however it signals the rejection, or whose subset reference names no record of the sealed record set, names a record that is no record of the sealed record set, or names records of the sealed record set over which the mechanism has no one proof to cut over all of them.
+Term uncovered cut: a [Cut] whose seal is the seal of no sealing the deployment's mechanism ran, a seal the mechanism cannot read as its own or rejects however it signals the rejection, or whose subset reference names no record of the sealed record set, names a record that is no record of the sealed record set, or names records of the sealed record set over which the mechanism has no one proof to cut over exactly them.
 
 Term cut failure: not-covered | mechanism-fault — the reason the deployment's mechanism gives at the seam where it cuts no proof, and mechanism-fault, which the deployment supplies where the mechanism gives none, as where a record of the sealed record set it must read is unavailable (Capability requirement 15); blank where it cuts a proof, a blank proof included.
+
+Term runs to a result: of the deployment's mechanism's cut or verification function, that it supplies a proof, a finding of agreement or of no agreement, or a rejection, however it signals the rejection, of a seal, a proof or a presented record it cannot read as its own or of a subset reference it will not cut over, the rejection naming that input as its cause; a function that supplies none of these, as with the mechanism down, cannot run to a result (Capability requirement 15, Capability requirement 16).
 
 ```
 Operation 2: IF the subset reference EQUALS blank THEN [Cut] MUST answer invalid-request.
@@ -205,7 +207,7 @@ Capability requirement 22: IF the mechanism's verification function runs to a re
 Capability requirement 23: The deployment MUST publish, for each instance, the verification function of the mechanism declared for that instance and every constant the function uses.
 ```
 
-NOTE: Capability requirement 8, Capability requirement 11, Capability requirement 12, Capability requirement 21 and Capability requirement 22 hold where the mechanism's cut and the mechanism's verification function run to a result as each applies, and Capability requirement 15 and Capability requirement 16 give mechanism-fault and faulted, the results a mechanism that cannot run to one gives; a function that rejects a proof, a seal or a presented record it cannot read as the mechanism's own, however it signals the rejection, runs to a result and finds no agreement; how often the mechanism cannot run is the deployment's availability, which no rule of this atom measures.
+NOTE: Capability requirement 8, Capability requirement 11, Capability requirement 12, Capability requirement 21 and Capability requirement 22 hold where the mechanism's cut and the mechanism's verification function run to a result as each applies, and Capability requirement 15 and Capability requirement 16 give mechanism-fault and faulted, the results a mechanism that cannot run to one gives; a function runs to a result as Term runs to a result says, and one that rejects a proof, a seal or a presented record it cannot read as the mechanism's own finds no agreement; how often the mechanism cannot run is the deployment's availability, which no rule of this atom measures.
 
 NOTE: "The deployment's mechanism" is the mechanism declared for the instance the call reaches (Capability requirement 1); Capability requirement 19 sends a call whose seal no sealing ran to any one instance, so [Verify] may answer verified on one instance and failed-verification on another for that seal, a verifier learning only that the records, the proof and the seal agree (Non-goal 6).
 
@@ -315,7 +317,7 @@ Term cadences: empty.
 
 Term qualifiers: new — drafted 2026-12-25 by the second lane, predesign first.
 
-Term terms: seal, sealed record set, subset reference, sealed record, seam, proof, uncovered cut, cut failure, presented records, subset check, verification failure, string cap.
+Term terms: seal, sealed record set, subset reference, sealed record, seam, proof, uncovered cut, cut failure, runs to a result, presented records, subset check, verification failure, string cap.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above. -->
@@ -341,7 +343,7 @@ Term terms: seal, sealed record set, subset reference, sealed record, seam, proo
 ```
 status: doing
 formal: pending — a new atom; its models and proofs are generated in the rewrite's last stage
-last gate: 2027-01-01 — Final Critique 13, a full round, frozen at c4e234cc — foundational count 1, not clean
+last gate: 2027-01-01 — Final Critique 14, a delta round, frozen at 8edf7f44 — foundational count 2, not clean
 foundational: 2026-12-25 — Final Critique 1 — Cut answers a proof, blank for a one-record sealed set, that Verify refuses as a blank proof (Operation 5, Operation 7, Operation 8, Invariant 1.1)
 foundational: 2026-12-25 — Final Critique 1 — a change of mechanism turns every earlier genuine proof into proof-invalid, and no rule owns it (Capability requirement 1, Capability requirement 3, Operation 9)
 foundational: 2026-12-26 — Final Critique 2 — Execution Contract Input 8 still refused the blank proof Cut answers for a one-record sealed set, and the Ledger's note that the subset check owns it was a tombstone no reader saw (Operation 12, Operation 5)
@@ -375,6 +377,8 @@ foundational: 2026-12-28 — Final Critique 10 — Capability requirement 3 and 
 foundational: 2026-12-28 — Final Critique 11 — Term verification set called a mechanism's hash function no source, so a deployment whose hash function takes a key it keeps from every auditor met Capability requirement 5 and Invariant 2.1 and failed Check 2.1 and Check 2.2, which an auditor's own implementation of the verification function and no privileged access make impossible (Term verification set, Capability requirement 5, Check 2.1, Check 2.2)
 foundational: 2026-12-28 — Final Critique 12 — Capability requirement 14 and the Verify failed row obliged failed for a proof of no form the mechanism cuts against the seal, and a seal of no sealing has no such form, while Term subset check and the NOTE after Capability requirement 20 gave held where the verification function finds agreement, so one build answered verified and another failed-verification for a forged root, records and path (Capability requirement 11, Capability requirement 14, Term subset check, Term uncovered cut, Operation 8, Operation 9)
 foundational: 2027-01-01 — Final Critique 13 — a presented record the mechanism's verification function cannot read as its own was a function that rejects it and finds no agreement (failed, proof-invalid) in one build and a function that cannot run to a result (faulted, mechanism-verification-failure) in another, the NOTE and the Verify case row saying so of a proof or a seal only (Operation 9, Operation 10, Capability requirement 16, Capability requirement 22)
+foundational: 2027-01-01 — Final Critique 14 — a rejection of a seal or a subset reference that a mechanism signals by raising was a result of the cut (not-covered, Capability requirement 8) to one deployment and a cut that cannot run (mechanism-fault, Capability requirement 15) to another, the words that a rejection runs to a result standing only in a NOTE, which binds nothing, beside a Term that named the seal alone (Capability requirement 8, Capability requirement 12, Capability requirement 15, Capability requirement 16, Term runs to a result)
+foundational: 2027-01-01 — Final Critique 14 — Term uncovered cut called a subset reference uncovered only where the mechanism has no one proof to cut over all of the records it names, so a mechanism that cuts one range proof over a superset answered the proof to one deployment and not-covered to another, and the proof it gave failed [Verify] over exactly the records named (Capability requirement 3, Capability requirement 11, Term uncovered cut)
 
 retired labels: 9
 open: none
