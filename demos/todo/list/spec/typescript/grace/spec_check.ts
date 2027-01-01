@@ -1208,7 +1208,7 @@ export function litOfCmp (c: $type_spec_tree.Cmp) : any {
 }
 
 /**
- * point 32: a rule of one call says no operator, comparison or value some run gives no meaning yet, and none gives a value to a field or a replace by what the host allocates
+ * point 32: a rule of one call says no operator, comparison or value some run gives no meaning yet, and none gives a value to a field or a replace by what the host allocates, and none is a rule of the fifth kind (PLat)
  */
 export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: ReadonlyArray<$type_spec_tree.Rule>) : any {
   function _hoist_grace_spec_check_newFormPoints_1 (act: string, n: number, v1: $type_spec_tree.Chk) : any {
@@ -1595,6 +1595,14 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
       switch ((u as any).tag) {
         case "PChk" :
         return ((c: any) => _hoist_grace_spec_check_newFormPoints_1 (act, n, c)) ((u as any).value);
+        case "PLat" :
+        return ((l: any) => $mod_core_lib_logic.ifElse (
+          $mod_spec_interp.eqStr (l.a, act),
+          () => [{
+            point : "form-without-a-meaning",
+            action : act,
+            at : [n]}],
+          () => ([] as any))) ((u as any).value);
         case "PRun" :
         return ((u: any) => _hoist_grace_spec_check_newFormPoints_31 (act, n, u)) ((u as any).value);
         default:

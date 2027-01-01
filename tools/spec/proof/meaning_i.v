@@ -282,6 +282,7 @@ Definition keeps_rule (cx : Ctx) (ru : Rule) (o : Outcome) : bool :=
       | Eff_ETakeOut r => keeps_takeout cx a (cndHolds cx k) r o
       | Eff_ENoWrite _ => keeps_nowrite cx a (cndHolds cx k) o
       end
+  | Rule_PLat l => keeps_unmeant cx (pLatArgs_a l) true o     (* a rule of the fifth kind: no form of the interpreter runs it, so it is false on a call of its action, and the check refuses it (form-without-a-meaning) *)
   | _ => true     (* a rule checked against the declarations (the atom identifies..., EVERY record carries..., an action takes no id from the caller) or said of a history: no call runs it *)
   end.
 

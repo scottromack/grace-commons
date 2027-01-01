@@ -645,9 +645,18 @@ export type SigR = { readonly tag: "SigRefuses"; readonly value: ReadonlyArray<R
 
 
 /**
+ * The arguments of PLat, in the order the grammar gives them
+ */
+export interface PLatArgs {
+  readonly a: string;
+  readonly lat: Lat;
+}
+
+
+/**
  * A Rule of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type Rule = { readonly tag: "PRun"; readonly value: Run } | { readonly tag: "PChk"; readonly value: Chk } | { readonly tag: "PHst"; readonly value: Hst } | { readonly tag: "PHist"; readonly value: Hist };
+export type Rule = { readonly tag: "PRun"; readonly value: Run } | { readonly tag: "PChk"; readonly value: Chk } | { readonly tag: "PHst"; readonly value: Hst } | { readonly tag: "PHist"; readonly value: Hist } | { readonly tag: "PLat"; readonly value: PLatArgs };
 
 
 /**
@@ -822,6 +831,60 @@ export interface SCarriesArgs {
  * A Stm of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
 export type Stm = { readonly tag: "SNoTwo"; readonly value: SNoTwoArgs } | { readonly tag: "SSame"; readonly value: SSameArgs } | { readonly tag: "SNoChange"; readonly value: SNoChangeArgs } | { readonly tag: "SStays"; readonly value: SStaysArgs } | { readonly tag: "SKeep"; readonly value: SKeepArgs } | { readonly tag: "SAfter"; readonly value: string } | { readonly tag: "SRepeat"; readonly value: SRepeatArgs } | { readonly tag: "SCarries"; readonly value: SCarriesArgs };
+
+
+/**
+ * The arguments of LEff, in the order the grammar gives them
+ */
+export interface LEffArgs {
+  readonly cnd: Cnd;
+  readonly ueff: UEff;
+}
+
+
+/**
+ * A Lat of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Lat = { readonly tag: "LEff"; readonly value: LEffArgs };
+
+
+/**
+ * The arguments of ULeave, in the order the grammar gives them
+ */
+export interface ULeaveArgs {
+  readonly r: string;
+  readonly oth: Oth;
+}
+
+
+/**
+ * A UEff of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type UEff = { readonly tag: "ULeave"; readonly value: ULeaveArgs };
+
+
+/**
+ * The arguments of OthOne, in the order the grammar gives them
+ */
+export interface OthOneArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of OthMany, in the order the grammar gives them
+ */
+export interface OthManyArgs {
+  readonly r: string;
+  readonly faae: ReadonlyArray<FaaE>;
+}
+
+
+/**
+ * A Oth of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Oth = { readonly tag: "OthOne"; readonly value: OthOneArgs } | { readonly tag: "OthMany"; readonly value: OthManyArgs };
 
 
 /**

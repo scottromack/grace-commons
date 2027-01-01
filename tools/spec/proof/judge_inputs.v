@@ -151,7 +151,7 @@ Lemma named_eq : forall cx n blank, named cx n blank = answer_named cx n blank.
 Proof.
   intros cx n blank. unfold named, answer_named.
   change (hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.or a b) false) with any_b.
-  rewrite any_b_map, bind_refusalRules. unfold refusal_conds. repeat rewrite existsb_flat_map'. apply existsb_congr. intros ru. destruct ru as [u|c|c|c]; try reflexivity. destruct u as [x].
+  rewrite any_b_map, bind_refusalRules. unfold refusal_conds. repeat rewrite existsb_flat_map'. apply existsb_congr. intros ru. destruct ru as [u|c|c|c|c]; try reflexivity. destruct u as [x].
   destruct (String.eqb (rDoArgs_a x) (actDecl_name (ctx_act cx))); [|reflexivity]. destruct (rDoArgs_eff x); try reflexivity. destruct (rDoArgs_cnd x) as [u|c]; [reflexivity|].
   unfold cndNameCmps, nameCmps. simpl. rewrite ?orb_false_r. apply existsb_congr. intros m. apply cmpSays_eq.
 Qed.
@@ -217,7 +217,7 @@ Proof.
     + unfold hydra.core.lib.lists.head. destruct (host_bounds (ctx_host cx)) as [|cap bs]; simpl; [reflexivity|]. rewrite gtZ_spec. reflexivity.
   - change (hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.or a b) false) with any_b.
     rewrite any_b_map, bind_refusalRules. unfold refusal_conds. repeat rewrite existsb_flat_map'.
-    apply existsb_congr. intros ru. destruct ru as [u|c|c|c]; try reflexivity. destruct u as [x].
+    apply existsb_congr. intros ru. destruct ru as [u|c|c|c|c]; try reflexivity. destruct u as [x].
     destruct (String.eqb (rDoArgs_a x) (actDecl_name (ctx_act cx))); [|reflexivity]. destruct (rDoArgs_eff x); try reflexivity. destruct (rDoArgs_cnd x) as [u|c]; [reflexivity|].
     unfold cndNameCmps, nameCmps. simpl. rewrite ?orb_false_r. apply existsb_congr. intros m. rewrite cmpSays_eq.
     destruct (names_answer_m false n m) eqn:En; [|reflexivity].

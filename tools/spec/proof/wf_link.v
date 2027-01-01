@@ -19,17 +19,29 @@ Proof.
   - rewrite Bool.orb_true_r. left. reflexivity.
 Qed.
 
+Lemma new_form_lat : forall ds act rs n l, In (n, Rule_PLat l) (ixs 1 rs) -> eqStr (pLatArgs_a l) act = true ->
+  In (Build_Problem "form-without-a-meaning" act [n]) (newFormPoints ds act rs).
+Proof.
+  intros ds act rs n l Hn Ha. unfold newFormPoints. unfold hydra.core.lib.lists.bind. unfold hydra.core.lib.lists.length. rewrite indices_seq.
+  rewrite zipWith_ixs. rewrite flat_map_id_map. apply in_flat_map. exists (n, Rule_PLat l). split; [exact Hn|].
+  cbn [snd]. cbn iota. unfold hydra.core.lib.logic.ifElse. rewrite Ha. left. reflexivity.
+Qed.
+
 Lemma meant_of_check : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx -> WfMeant cx.
 Proof.
-  intros sp h st c cx Hc Hr x Hin Hu. destruct (read_call_ctx sp h st c cx Hr) as [Hd [Hru [Ha _]]].
+  intros sp h st c cx Hc Hr. destruct (read_call_ctx sp h st c cx Hr) as [Hd [Hru [Ha _]]].
   pose proof (check_action sp _ Hc Ha) as CA.
-  destruct (on_action cx (rDoArgs_a x)) eqn:Eo; [exfalso|reflexivity].
-  destruct (ixs_of_rule cx _ Hin) as [n Hn]. rewrite Hru in Hn.
-  assert (Hq : In (Build_Problem "form-without-a-meaning" (actDecl_name (ctx_act cx)) [n]) (newFormPoints (declsOf sp) (actDecl_name (ctx_act cx)) (spec_rules sp))).
-  { apply new_form_at with (x := x); [exact Hn| |exact Hu]. rewrite eqStr_spec. exact Eo. }
-  assert (Hq2 : In (Build_Problem "form-without-a-meaning" (actDecl_name (ctx_act cx)) [n]) (checkAction (declsOf sp) (spec_rules sp) (ctx_act cx) (infosOf (declsOf sp) (spec_rules sp)))).
-  { unfold checkAction. unfold hydra.core.lib.lists.concat2. rewrite !in_app_iff. tauto. }
-  rewrite CA in Hq2. contradiction.
+  assert (Hin_check : forall n, In (Build_Problem "form-without-a-meaning" (actDecl_name (ctx_act cx)) [n]) (newFormPoints (declsOf sp) (actDecl_name (ctx_act cx)) (spec_rules sp)) -> False).
+  { intros n Hq. assert (Hq2 : In (Build_Problem "form-without-a-meaning" (actDecl_name (ctx_act cx)) [n]) (checkAction (declsOf sp) (spec_rules sp) (ctx_act cx) (infosOf (declsOf sp) (spec_rules sp)))).
+    { unfold checkAction. unfold hydra.core.lib.lists.concat2. rewrite !in_app_iff. tauto. }
+    rewrite CA in Hq2. contradiction. }
+  split.
+  - intros x Hin Hu. destruct (on_action cx (rDoArgs_a x)) eqn:Eo; [exfalso|reflexivity].
+    destruct (ixs_of_rule cx _ Hin) as [n Hn]. rewrite Hru in Hn.
+    apply (Hin_check n). apply new_form_at with (x := x); [exact Hn| |exact Hu]. rewrite eqStr_spec. exact Eo.
+  - intros l Hin. destruct (on_action cx (pLatArgs_a l)) eqn:Eo; [exfalso|reflexivity].
+    destruct (ixs_of_in _ _ 1 Hin) as [n Hn]. rewrite Hru in Hn.
+    apply (Hin_check n). apply new_form_lat with (l := l); [exact Hn|]. rewrite eqStr_spec. exact Eo.
 Qed.
 
 Print Assumptions meant_of_check.

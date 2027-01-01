@@ -67,7 +67,7 @@ Qed.
 Lemma infos_inv : forall ds rs i, In i (infosOf ds rs) -> exists n u, In (n, Rule_PRun u) (ixs 1 rs) /\ i = runInfo ds n u.
 Proof.
   intros ds rs i H. rewrite infosOf_ixs in H. apply in_flat_map in H. destruct H as [[n ru] [Hp Hi]]. simpl in Hi.
-  destruct ru as [u|c|c|c]; simpl in Hi; try contradiction. destruct Hi as [<-|[]]. exists n, u. split; [exact Hp|reflexivity].
+  destruct ru as [u|c|c|c|c]; simpl in Hi; try contradiction. destruct Hi as [<-|[]]. exists n, u. split; [exact Hp|reflexivity].
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ the check, taken apart *)
@@ -280,7 +280,7 @@ Definition repl_src (cx : Ctx) (r f : string) (u : Run) : Prop :=
 
 Lemma rp_shape : forall cx r ru, pair_rule cx r ru = [] \/ exists f t, pair_rule cx r ru = [(f, t)] /\ exists u, ru = Rule_PRun u /\ repl_src cx r f u.
 Proof.
-  intros cx r ru. destruct ru as [[x]|c|c|c]; try (left; reflexivity). unfold pair_rule.
+  intros cx r ru. destruct ru as [[x]|c|c|c|c]; try (left; reflexivity). unfold pair_rule.
   destruct (rDoArgs_eff x) as [w|p|y|r0|w] eqn:Ee; try (left; reflexivity). destruct y as [v r0 f sr]. destruct v as [v|v], sr as [sr|sr]; try (left; reflexivity). destruct v. simpl.
   destruct (on_action cx (rDoArgs_a x) && String.eqb r0 r && cndHolds cx (rDoArgs_cnd x)) eqn:E; [|left; reflexivity].
   apply andb_prop in E. destruct E as [E E3]. apply andb_prop in E. destruct E as [E1 E2]. apply String.eqb_eq in E2. subst r0.
@@ -430,7 +430,7 @@ Qed.
 Lemma nowrite_src : forall cx ru, nowrite_holds cx ru = true ->
   exists x w, ru = Rule_PRun (Run_RDo x) /\ rDoArgs_eff x = Eff_ENoWrite w /\ on_action cx (rDoArgs_a x) = true /\ rule_holds cx (Run_RDo x) = true.
 Proof.
-  intros cx ru H. destruct ru as [u|c|c|c]; try discriminate. destruct u as [x]. unfold nowrite_holds in H. destruct (rDoArgs_eff x) as [w|p|y|r|w] eqn:Ee; try discriminate.
+  intros cx ru H. destruct ru as [u|c|c|c|c]; try discriminate. destruct u as [x]. unfold nowrite_holds in H. destruct (rDoArgs_eff x) as [w|p|y|r|w] eqn:Ee; try discriminate.
   apply andb_prop in H. destruct H as [H1 H2]. exists x, w. repeat split; try assumption. unfold rule_holds. rewrite Ee. exact H2.
 Qed.
 

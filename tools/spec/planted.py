@@ -417,6 +417,14 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
           lambda v: rs(v).append(do("act_2", e_set("VReplace", "rec_1", "fld_1_2", V("Src", "SHost")))),
           [("form-without-a-meaning", "act_2"), ("nowrite-over-effect", "act_2"), ("two-writes-one-field", "act_2")])   # beside the rule Rename has: a second write of the name, and the rule that says NOT write
 
+    # step 3: the fifth kind, a rule of one call no run gives a meaning yet, refused by its action
+    leave = lambda a, oth: V("Rule", "PLat", R("PLatArgs", a=a, lat=V("Lat", "LEff", R("LEffArgs", cnd=V("Cnd", "CNone"), ueff=V("UEff", "ULeave", R("ULeaveArgs", r="rec_1", oth=oth))))))
+    make_("an action leaves every field of a record but one: a rule of the fifth kind, no run gives it a meaning",
+          lambda v: rs(v).append(leave("act_2", V("Oth", "OthOne", R("OthOneArgs", r="rec_1", fld="fld_1_2")))), [("form-without-a-meaning", "act_2")])
+    make_("an action leaves every field of a record but several: a rule of the fifth kind, no run gives it a meaning",
+          lambda v: rs(v).append(leave("act_3", V("Oth", "OthMany", R("OthManyArgs", r="rec_1", faae=[V("FaaE", "FaaOf", R("FaaOfArgs", r="rec_1", fld="fld_1_2")), V("FaaE", "FaaOf", R("FaaOfArgs", r="rec_1", fld="fld_1_3"))])))),
+          [("form-without-a-meaning", "act_3")])
+
     # unit `spec-first: a declaration is said once, first on List, Credential and Task`: a line or an entry the interpreter has no reading of
     def untied(v):   # AH: the Term records line says two records, and no Type entry's Projection is the second's name: its fields are nowhere
         i = next(i for i, l in enumerate(v["lines"]) if l["tag"] == "LRecordsGloss")

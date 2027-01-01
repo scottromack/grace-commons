@@ -137,6 +137,7 @@ Definition newFormPoints : forall (_ : grace.spec_interp.Decls) , forall (_ : st
 | grace.spec_tree.Chk_BMayCarry v_ => (fun (x : grace.spec_tree.BMayCarryArgs) => (cons) ((grace.spec_check.Build_Problem) ("form-without-a-meaning"%string) (act) ((cons) (n) (nil))) (nil)) (v_)
 | _ => nil
 end) (c)) (v_)
+| grace.spec_tree.Rule_PLat v_ => (fun (l : grace.spec_tree.PLatArgs) => (((hydra.core.lib.logic.ifElse) (((grace.spec_interp.eqStr) ((fun r_ => (pLatArgs_a) (r_)) (l))) (act))) ((cons) ((grace.spec_check.Build_Problem) ("form-without-a-meaning"%string) (act) ((cons) (n) (nil))) (nil))) (nil)) (v_)
 | grace.spec_tree.Rule_PRun v_ => (fun (u : grace.spec_tree.Run) => (fun x_ => match x_ with
 | grace.spec_tree.Run_RDo v_ => (fun (x : grace.spec_tree.RDoArgs) => (((hydra.core.lib.logic.ifElse) (((hydra.core.lib.logic.and) (((grace.spec_interp.eqStr) ((fun r_ => (rDoArgs_a) (r_)) (x))) (act))) (((hydra.core.lib.logic.or) ((fun x_ => match x_ with
 | grace.spec_tree.Cnd_CIf v_ => (fun (c : grace.spec_tree.Cond) => (fun x_ => match x_ with

@@ -53,6 +53,8 @@ step 4; assets/design/spec-first/step-1.md, item 8).
   replace-new-record    a rule replaces a field of a record the action gives: replace sets a field that holds a value (GRACE-lang, Term effect verbs), and a new record holds none
   form-without-a-meaning an arm of an answers line is a form the grammar reads and no run gives a meaning yet (`every credential`, a record whole, a member and a
                         value set, a cited name, a term): the call has no outcome (unit `spec-first: what an action answers has one form for each thing`)
+                        Also a rule of the fifth kind (PLat: a rule of one call no run gives a meaning yet), a give of a value, and a replace with what the host allocates (unit
+                        `spec-first: a rule with no meaning yet stands beside the rules that run, and no page can say one unheard`)
   give-held-field       a rule gives a field of a record the action does not give, where a rule says EVERY record of its kind carries the field: give sets a field from an
                         input or the host, and a field every record carries holds a value (replace's sense)
 
@@ -250,7 +252,7 @@ def info_defs() -> list[dict]:
     replace = info("replace", a_, rec=ry("r"), fld_=ry("fld"), cond=k_, extra=lst(rec_exists(ry("r"))), textual=ccall("srcTextual", ry("src")),
                    reads=concat2(ccall("cndReads", k_), ccall("srcReads", ry("src"))),
                    addr=concat2(lst(ry("r")), concat2(ccall("cndAddr", k_), ccall("srcReads", ry("src")))))
-    # a give from the host is a record made (the key the host allocates); a give of a value is a field set, which verbPoints reads of the rule
+    # a give from the host is a record made (the key the host allocates); a give of a value is a field set no run gives a meaning, and newFormPoints refuses it (verbPoints reads a give of a value beside it: a held field)
     give = tcases("Src", ry("src"), [("SHost", "h", UNIT, info("give", a_, rec=ry("r"), fld_=ry("fld"), cond=k_)),
                                       ("SVal", "v", TT("Val"), info("giveval", a_, rec=ry("r"), fld_=ry("fld"), cond=k_))])
     body = tcases("Run", u, [("RDo", "x", TT("RDoArgs"), tcases("Eff", ra("RDoArgs", "eff"), [
@@ -552,6 +554,9 @@ def chk_defs() -> list[dict]:
     out.append(CF("newFormPoints", [("ds", TYI("Decls")), ("act", S), ("rs", L(TT("Rule")))], L(TYC("Problem")),
                   over(tcases("Rule", V("r"), [("PChk", "c", TT("Chk"), tcases("Chk", V("c"), [("BMayCarry", "x", TT("BMayCarryArgs"),
                       lst(crec("Problem", point=lit("form-without-a-meaning"), action=act, at=lst(V("n")))))], default=lst())),
+                      # the fifth kind: a rule of one call no run gives a meaning yet, said of an action
+                      ("PLat", "l", TT("PLatArgs"), ite(eqs(tget("PLatArgs", "a", V("l")), act),
+                                                        lst(crec("Problem", point=lit("form-without-a-meaning"), action=act, at=lst(V("n")))), lst())),
                       ("PRun", "u", TT("Run"), tcases("Run", V("u"), [("RDo", "x", TT("RDoArgs"),
                       ite(and_(eqs(tget("RDoArgs", "a", V("x")), act),
                                or_(tcases("Cnd", tget("RDoArgs", "cnd", V("x")), [("CIf", "c", TT("Cond"), cond_new(V("c")))], default=FALSE),
@@ -563,7 +568,7 @@ def chk_defs() -> list[dict]:
                                        default=FALSE))),
                           lst(crec("Problem", point=lit("form-without-a-meaning"), action=act, at=lst(V("n")))),
                           lst()))]))], default=lst())),
-                  "point 32: a rule of one call says no operator, comparison or value some run gives no meaning yet, and none gives a value to a field or a replace by what the host allocates"))
+                  "point 32: a rule of one call says no operator, comparison or value some run gives no meaning yet, and none gives a value to a field or a replace by what the host allocates, and none is a rule of the fifth kind (PLat)"))
     # a rule of one call is an action, a condition or none, and one effect (rule-forms.md, *The two compared, and settled*, 2): a refusal needs a condition
     out.append(CF("refusalCondPoints", [("ds", TYI("Decls")), ("act", S), ("rs", L(TT("Rule")))], L(TYC("Problem")),
                   over(tcases("Rule", V("r"), [("PRun", "u", TT("Run"), tcases("Run", V("u"), [("RDo", "x", TT("RDoArgs"),
