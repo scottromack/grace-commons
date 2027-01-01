@@ -735,8 +735,8 @@ NEW_ARMS = [("ArmSet", "ArmSetArgs"), ("ArmRec", "ArmRecArgs"), ("ArmRecCall", "
 # reads them and the interpreter does not run them. A clause that matches on one has no `_`, so each says what it takes (false, an absent operand), and the
 # check refuses a spec that has one (point `form-without-a-meaning`). tests/test_tree.py holds each list to the grammar's own constructors.
 NEW_OPS = ["OPre", "ONpre"]
-NEW_CMPS = [("CMalOf", "Ref"), ("CNmalOf", "Ref")]
-NEW_VALS = [("VMember", None)]
+NEW_CMPS = [("CLat", "UCmp")]
+NEW_VALS = [("VLat", "UVal")]
 
 
 def new_op_cases(value) -> list[tuple]:

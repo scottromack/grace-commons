@@ -785,14 +785,14 @@ Qed.
 
 Lemma cmpBad_named : forall cx n m, names_answer_m false n m = true -> cmpBad cx m = false.
 Proof.
-  intros cx n [x| | ] H; [| discriminate H | discriminate H]. unfold names_answer_m in H. destruct (cmpOfArgs_val x) as [r| | | |] eqn:Ev; try discriminate.
+  intros cx n [x| ] H; [| discriminate H]. unfold names_answer_m in H. destruct (cmpOfArgs_val x) as [r| | | |] eqn:Ev; try discriminate.
   destruct (cmpOfArgs_op x) eqn:Eo; destruct (cmpOfArgs_val2 x) eqn:Ev2; simpl in H; try (rewrite andb_false_r in H; discriminate); try (destruct (String.eqb (refName r) n); discriminate).
   unfold cmpBad. rewrite Ev, Ev2. reflexivity.
 Qed.
 
 Lemma named_shape : forall n m, names_answer_m false n m = true -> exists x r s, m = Cmp_CmpOf x /\ cmpOfArgs_val x = Val_VRef r /\ refName r = n /\ cmpOfArgs_val2 x = Val_VBound s.
 Proof.
-  intros n [x| | ] H; [| discriminate H | discriminate H]. unfold names_answer_m in H. destruct (cmpOfArgs_val x) as [r| | | |] eqn:Ev; try discriminate.
+  intros n [x| ] H; [| discriminate H]. unfold names_answer_m in H. destruct (cmpOfArgs_val x) as [r| | | |] eqn:Ev; try discriminate.
   destruct (cmpOfArgs_op x) eqn:Eo; destruct (cmpOfArgs_val2 x) eqn:Ev2; simpl in H; try (rewrite andb_false_r in H; discriminate); try (destruct (String.eqb (refName r) n); discriminate).
   apply andb_prop in H. destruct H as [H _]. apply String.eqb_eq in H. exists x, r, s. auto.
 Qed.
@@ -813,14 +813,14 @@ Qed.
 (* an input left out is blank, so a rule that names an answer for a blank input holds of it, as of a blank text *)
 Lemma cmpBad_named_blank : forall cx n m, names_answer_m true n m = true -> cmpBad cx m = false.
 Proof.
-  intros cx n [x| | ] H; [| discriminate H | discriminate H]. unfold names_answer_m in H. destruct (cmpOfArgs_val x) as [r| | | |] eqn:Ev; try discriminate.
+  intros cx n [x| ] H; [| discriminate H]. unfold names_answer_m in H. destruct (cmpOfArgs_val x) as [r| | | |] eqn:Ev; try discriminate.
   destruct (cmpOfArgs_op x) eqn:Eo; destruct (cmpOfArgs_val2 x) eqn:Ev2; simpl in H; try (rewrite andb_false_r in H; discriminate); try (destruct (String.eqb (refName r) n); discriminate).
   unfold cmpBad. rewrite Ev, Ev2. reflexivity.
 Qed.
 
 Lemma cmp_says_blank_holds_left : forall cx n u m, inputOf cx n = Some (Input_LeftOut u) -> names_answer_m true n m = true -> cmpHolds cx m = true.
 Proof.
-  intros cx n u [x| | ] Hin Hn; [| discriminate Hn | discriminate Hn]. unfold names_answer_m in Hn.
+  intros cx n u [x| ] Hin Hn; [| discriminate Hn]. unfold names_answer_m in Hn.
   destruct (cmpOfArgs_val x) as [r| | | |] eqn:Ev; try discriminate.
   destruct (cmpOfArgs_op x) eqn:Eo; destruct (cmpOfArgs_val2 x) eqn:Ev2; simpl in Hn; try (rewrite andb_false_r in Hn; discriminate);
     try (destruct (String.eqb (refName r) n); discriminate).
@@ -1005,10 +1005,9 @@ Qed.
 (* ------------------------------------------------------------------------------------------------ the check's literals, back to the rule's condition *)
 Lemma lit_src : forall cond rec k pos l, In l (List.map src_lit (condSrcs cond)) -> lit_says rec k pos l -> exists ref, In (SEx rec ref pos) (condSrcs cond) /\ refName ref = k.
 Proof.
-  intros cond rec k pos l H [Hs Hp]. apply in_map_iff in H. destruct H as [s [<- Hs']]. destruct s as [[[v op v2]|y|y]|r ref p].
+  intros cond rec k pos l H [Hs Hp]. apply in_map_iff in H. destruct H as [s [<- Hs']]. destruct s as [[[v op v2]|y]|r ref p].
   - exfalso. cbn [src_lit lit_atom] in Hs. rewrite litOfCmp_cmp in Hs. cbn [lit_atom] in Hs. apply eqWords_spec in Hs. destruct op; simpl in Hs; discriminate Hs.
-  - exfalso. cbn [src_lit lit_atom] in Hs. rewrite litOfCmp_mal in Hs. cbn [lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.
-  - exfalso. cbn [src_lit lit_atom] in Hs. rewrite litOfCmp_nmal in Hs. cbn [lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.
+  - exfalso. cbn [src_lit lit_atom] in Hs. rewrite litOfCmp_lat in Hs. cbn [lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.
   - cbn [src_lit lit_atom lit_positive] in Hs, Hp. apply eqWords_spec in Hs. injection Hs as E1 E2. subst r p. exists ref. split; [exact Hs'|exact E2].
 Qed.
 
@@ -1043,10 +1042,9 @@ Qed.
 
 Lemma lit_src_list : forall ss rec k pos l, In l (List.map src_lit ss) -> lit_says rec k pos l -> exists ref, In (SEx rec ref pos) ss /\ refName ref = k.
 Proof.
-  intros ss rec k pos l H [Hs Hp]. apply in_map_iff in H. destruct H as [s [<- Hs']]. destruct s as [[[v op v2]|y|y]|r ref p].
+  intros ss rec k pos l H [Hs Hp]. apply in_map_iff in H. destruct H as [s [<- Hs']]. destruct s as [[[v op v2]|y]|r ref p].
   - exfalso. cbn [src_lit lit_atom] in Hs. rewrite litOfCmp_cmp in Hs. cbn [lit_atom] in Hs. apply eqWords_spec in Hs. destruct op; simpl in Hs; discriminate Hs.
-  - exfalso. cbn [src_lit lit_atom] in Hs. rewrite litOfCmp_mal in Hs. cbn [lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.
-  - exfalso. cbn [src_lit lit_atom] in Hs. rewrite litOfCmp_nmal in Hs. cbn [lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.
+  - exfalso. cbn [src_lit lit_atom] in Hs. rewrite litOfCmp_lat in Hs. cbn [lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.
   - cbn [src_lit lit_atom lit_positive] in Hs, Hp. apply eqWords_spec in Hs. injection Hs as E1 E2. subst r p. exists ref. split; [exact Hs'|exact E2].
 Qed.
 

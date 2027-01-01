@@ -432,12 +432,12 @@
               }
              },
              {
-              "name": "VMember",
+              "name": "VLat",
               "handler": {
                "lambda": {
                 "parameter": "x",
                 "domain": {
-                 "literal": "string"
+                 "variable": "grace.spec_tree.UVal"
                 },
                 "body": {
                  "list": [
@@ -826,50 +826,12 @@
               }
              },
              {
-              "name": "CMalOf",
+              "name": "CLat",
               "handler": {
                "lambda": {
                 "parameter": "x",
                 "domain": {
-                 "variable": "grace.spec_tree.Ref"
-                },
-                "body": {
-                 "record": {
-                  "typeName": "grace.spec_check.Lit",
-                  "fields": [
-                   {
-                    "name": "atom",
-                    "term": {
-                     "list": [
-                      {
-                       "literal": {
-                        "string": "?"
-                       }
-                      }
-                     ]
-                    }
-                   },
-                   {
-                    "name": "positive",
-                    "term": {
-                     "literal": {
-                      "boolean": true
-                     }
-                    }
-                   }
-                  ]
-                 }
-                }
-               }
-              }
-             },
-             {
-              "name": "CNmalOf",
-              "handler": {
-               "lambda": {
-                "parameter": "x",
-                "domain": {
-                 "variable": "grace.spec_tree.Ref"
+                 "variable": "grace.spec_tree.UCmp"
                 },
                 "body": {
                  "record": {
@@ -1550,26 +1512,12 @@
               }
              },
              {
-              "name": "CMalOf",
+              "name": "CLat",
               "handler": {
                "lambda": {
                 "parameter": "x",
                 "domain": {
-                 "variable": "grace.spec_tree.Ref"
-                },
-                "body": {
-                 "list": []
-                }
-               }
-              }
-             },
-             {
-              "name": "CNmalOf",
-              "handler": {
-               "lambda": {
-                "parameter": "x",
-                "domain": {
-                 "variable": "grace.spec_tree.Ref"
+                 "variable": "grace.spec_tree.UCmp"
                 },
                 "body": {
                  "list": []
@@ -22999,12 +22947,12 @@
                                                                                           },
                                                                                           "cases": [
                                                                                            {
-                                                                                            "name": "VMember",
+                                                                                            "name": "VLat",
                                                                                             "handler": {
                                                                                              "lambda": {
                                                                                               "parameter": "x",
                                                                                               "domain": {
-                                                                                               "literal": "string"
+                                                                                               "variable": "grace.spec_tree.UVal"
                                                                                               },
                                                                                               "body": {
                                                                                                "literal": {
@@ -23046,12 +22994,12 @@
                                                                                         },
                                                                                         "cases": [
                                                                                          {
-                                                                                          "name": "VMember",
+                                                                                          "name": "VLat",
                                                                                           "handler": {
                                                                                            "lambda": {
                                                                                             "parameter": "x",
                                                                                             "domain": {
-                                                                                             "literal": "string"
+                                                                                             "variable": "grace.spec_tree.UVal"
                                                                                             },
                                                                                             "body": {
                                                                                              "literal": {
@@ -23146,28 +23094,12 @@
                                                                             }
                                                                            },
                                                                            {
-                                                                            "name": "CMalOf",
+                                                                            "name": "CLat",
                                                                             "handler": {
                                                                              "lambda": {
                                                                               "parameter": "x",
                                                                               "domain": {
-                                                                               "variable": "grace.spec_tree.Ref"
-                                                                              },
-                                                                              "body": {
-                                                                               "literal": {
-                                                                                "boolean": true
-                                                                               }
-                                                                              }
-                                                                             }
-                                                                            }
-                                                                           },
-                                                                           {
-                                                                            "name": "CNmalOf",
-                                                                            "handler": {
-                                                                             "lambda": {
-                                                                              "parameter": "x",
-                                                                              "domain": {
-                                                                               "variable": "grace.spec_tree.Ref"
+                                                                               "variable": "grace.spec_tree.UCmp"
                                                                               },
                                                                               "body": {
                                                                                "literal": {
@@ -23244,12 +23176,12 @@
                                                                                               },
                                                                                               "cases": [
                                                                                                {
-                                                                                                "name": "VMember",
+                                                                                                "name": "VLat",
                                                                                                 "handler": {
                                                                                                  "lambda": {
                                                                                                   "parameter": "x",
                                                                                                   "domain": {
-                                                                                                   "literal": "string"
+                                                                                                   "variable": "grace.spec_tree.UVal"
                                                                                                   },
                                                                                                   "body": {
                                                                                                    "literal": {
@@ -23291,12 +23223,12 @@
                                                                                             },
                                                                                             "cases": [
                                                                                              {
-                                                                                              "name": "VMember",
+                                                                                              "name": "VLat",
                                                                                               "handler": {
                                                                                                "lambda": {
                                                                                                 "parameter": "x",
                                                                                                 "domain": {
-                                                                                                 "literal": "string"
+                                                                                                 "variable": "grace.spec_tree.UVal"
                                                                                                 },
                                                                                                 "body": {
                                                                                                  "literal": {
@@ -23391,28 +23323,12 @@
                                                                                 }
                                                                                },
                                                                                {
-                                                                                "name": "CMalOf",
+                                                                                "name": "CLat",
                                                                                 "handler": {
                                                                                  "lambda": {
                                                                                   "parameter": "x",
                                                                                   "domain": {
-                                                                                   "variable": "grace.spec_tree.Ref"
-                                                                                  },
-                                                                                  "body": {
-                                                                                   "literal": {
-                                                                                    "boolean": true
-                                                                                   }
-                                                                                  }
-                                                                                 }
-                                                                                }
-                                                                               },
-                                                                               {
-                                                                                "name": "CNmalOf",
-                                                                                "handler": {
-                                                                                 "lambda": {
-                                                                                  "parameter": "x",
-                                                                                  "domain": {
-                                                                                   "variable": "grace.spec_tree.Ref"
+                                                                                   "variable": "grace.spec_tree.UCmp"
                                                                                   },
                                                                                   "body": {
                                                                                    "literal": {
@@ -23562,12 +23478,12 @@
                                                                                                             },
                                                                                                             "cases": [
                                                                                                              {
-                                                                                                              "name": "VMember",
+                                                                                                              "name": "VLat",
                                                                                                               "handler": {
                                                                                                                "lambda": {
                                                                                                                 "parameter": "x",
                                                                                                                 "domain": {
-                                                                                                                 "literal": "string"
+                                                                                                                 "variable": "grace.spec_tree.UVal"
                                                                                                                 },
                                                                                                                 "body": {
                                                                                                                  "literal": {
@@ -23609,12 +23525,12 @@
                                                                                                           },
                                                                                                           "cases": [
                                                                                                            {
-                                                                                                            "name": "VMember",
+                                                                                                            "name": "VLat",
                                                                                                             "handler": {
                                                                                                              "lambda": {
                                                                                                               "parameter": "x",
                                                                                                               "domain": {
-                                                                                                               "literal": "string"
+                                                                                                               "variable": "grace.spec_tree.UVal"
                                                                                                               },
                                                                                                               "body": {
                                                                                                                "literal": {
@@ -23709,28 +23625,12 @@
                                                                                               }
                                                                                              },
                                                                                              {
-                                                                                              "name": "CMalOf",
+                                                                                              "name": "CLat",
                                                                                               "handler": {
                                                                                                "lambda": {
                                                                                                 "parameter": "x",
                                                                                                 "domain": {
-                                                                                                 "variable": "grace.spec_tree.Ref"
-                                                                                                },
-                                                                                                "body": {
-                                                                                                 "literal": {
-                                                                                                  "boolean": true
-                                                                                                 }
-                                                                                                }
-                                                                                               }
-                                                                                              }
-                                                                                             },
-                                                                                             {
-                                                                                              "name": "CNmalOf",
-                                                                                              "handler": {
-                                                                                               "lambda": {
-                                                                                                "parameter": "x",
-                                                                                                "domain": {
-                                                                                                 "variable": "grace.spec_tree.Ref"
+                                                                                                 "variable": "grace.spec_tree.UCmp"
                                                                                                 },
                                                                                                 "body": {
                                                                                                  "literal": {
@@ -23841,12 +23741,12 @@
                                                                                               },
                                                                                               "cases": [
                                                                                                {
-                                                                                                "name": "VMember",
+                                                                                                "name": "VLat",
                                                                                                 "handler": {
                                                                                                  "lambda": {
                                                                                                   "parameter": "x",
                                                                                                   "domain": {
-                                                                                                   "literal": "string"
+                                                                                                   "variable": "grace.spec_tree.UVal"
                                                                                                   },
                                                                                                   "body": {
                                                                                                    "literal": {
@@ -23888,12 +23788,12 @@
                                                                                             },
                                                                                             "cases": [
                                                                                              {
-                                                                                              "name": "VMember",
+                                                                                              "name": "VLat",
                                                                                               "handler": {
                                                                                                "lambda": {
                                                                                                 "parameter": "x",
                                                                                                 "domain": {
-                                                                                                 "literal": "string"
+                                                                                                 "variable": "grace.spec_tree.UVal"
                                                                                                 },
                                                                                                 "body": {
                                                                                                  "literal": {
@@ -23988,28 +23888,12 @@
                                                                                 }
                                                                                },
                                                                                {
-                                                                                "name": "CMalOf",
+                                                                                "name": "CLat",
                                                                                 "handler": {
                                                                                  "lambda": {
                                                                                   "parameter": "x",
                                                                                   "domain": {
-                                                                                   "variable": "grace.spec_tree.Ref"
-                                                                                  },
-                                                                                  "body": {
-                                                                                   "literal": {
-                                                                                    "boolean": true
-                                                                                   }
-                                                                                  }
-                                                                                 }
-                                                                                }
-                                                                               },
-                                                                               {
-                                                                                "name": "CNmalOf",
-                                                                                "handler": {
-                                                                                 "lambda": {
-                                                                                  "parameter": "x",
-                                                                                  "domain": {
-                                                                                   "variable": "grace.spec_tree.Ref"
+                                                                                   "variable": "grace.spec_tree.UCmp"
                                                                                   },
                                                                                   "body": {
                                                                                    "literal": {
@@ -24159,12 +24043,12 @@
                                                                                                             },
                                                                                                             "cases": [
                                                                                                              {
-                                                                                                              "name": "VMember",
+                                                                                                              "name": "VLat",
                                                                                                               "handler": {
                                                                                                                "lambda": {
                                                                                                                 "parameter": "x",
                                                                                                                 "domain": {
-                                                                                                                 "literal": "string"
+                                                                                                                 "variable": "grace.spec_tree.UVal"
                                                                                                                 },
                                                                                                                 "body": {
                                                                                                                  "literal": {
@@ -24206,12 +24090,12 @@
                                                                                                           },
                                                                                                           "cases": [
                                                                                                            {
-                                                                                                            "name": "VMember",
+                                                                                                            "name": "VLat",
                                                                                                             "handler": {
                                                                                                              "lambda": {
                                                                                                               "parameter": "x",
                                                                                                               "domain": {
-                                                                                                               "literal": "string"
+                                                                                                               "variable": "grace.spec_tree.UVal"
                                                                                                               },
                                                                                                               "body": {
                                                                                                                "literal": {
@@ -24306,28 +24190,12 @@
                                                                                               }
                                                                                              },
                                                                                              {
-                                                                                              "name": "CMalOf",
+                                                                                              "name": "CLat",
                                                                                               "handler": {
                                                                                                "lambda": {
                                                                                                 "parameter": "x",
                                                                                                 "domain": {
-                                                                                                 "variable": "grace.spec_tree.Ref"
-                                                                                                },
-                                                                                                "body": {
-                                                                                                 "literal": {
-                                                                                                  "boolean": true
-                                                                                                 }
-                                                                                                }
-                                                                                               }
-                                                                                              }
-                                                                                             },
-                                                                                             {
-                                                                                              "name": "CNmalOf",
-                                                                                              "handler": {
-                                                                                               "lambda": {
-                                                                                                "parameter": "x",
-                                                                                                "domain": {
-                                                                                                 "variable": "grace.spec_tree.Ref"
+                                                                                                 "variable": "grace.spec_tree.UCmp"
                                                                                                 },
                                                                                                 "body": {
                                                                                                  "literal": {
@@ -24544,12 +24412,12 @@
                                                                                 },
                                                                                 "cases": [
                                                                                  {
-                                                                                  "name": "VMember",
+                                                                                  "name": "VLat",
                                                                                   "handler": {
                                                                                    "lambda": {
                                                                                     "parameter": "x",
                                                                                     "domain": {
-                                                                                     "literal": "string"
+                                                                                     "variable": "grace.spec_tree.UVal"
                                                                                     },
                                                                                     "body": {
                                                                                      "literal": {
@@ -27177,26 +27045,12 @@
                           }
                          },
                          {
-                          "name": "CMalOf",
+                          "name": "CLat",
                           "handler": {
                            "lambda": {
                             "parameter": "x",
                             "domain": {
-                             "variable": "grace.spec_tree.Ref"
-                            },
-                            "body": {
-                             "list": []
-                            }
-                           }
-                          }
-                         },
-                         {
-                          "name": "CNmalOf",
-                          "handler": {
-                           "lambda": {
-                            "parameter": "x",
-                            "domain": {
-                             "variable": "grace.spec_tree.Ref"
+                             "variable": "grace.spec_tree.UCmp"
                             },
                             "body": {
                              "list": []

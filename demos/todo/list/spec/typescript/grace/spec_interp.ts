@@ -424,9 +424,7 @@ export function cmpBad (cx: Ctx, m: $type_spec_tree.Cmp) : any {
     switch ((u as any).tag) {
       case "CmpOf" :
       return ((x: any) => $mod_core_lib_logic.or (_hoist_grace_spec_interp_cmpBad_1 (cx, x.val), _hoist_grace_spec_interp_cmpBad_2 (cx, x.val2))) ((u as any).value);
-      case "CMalOf" :
-      return ((x: any) => false) ((u as any).value);
-      case "CNmalOf" :
+      case "CLat" :
       return ((x: any) => false) ((u as any).value);
       default:
       return (() => { throw new Error('unmatched case'); }) ();
@@ -466,9 +464,7 @@ export function cmpHolds (cx: Ctx, c: $type_spec_tree.Cmp) : any {
         }
         return _hoist_l_body_1 (x.op);
       }) ()) ((u as any).value);
-      case "CMalOf" :
-      return ((x: any) => false) ((u as any).value);
-      case "CNmalOf" :
+      case "CLat" :
       return ((x: any) => false) ((u as any).value);
       default:
       return (() => { throw new Error('unmatched case'); }) ();
@@ -526,9 +522,7 @@ export function cmpSays (c: $type_spec_tree.Cmp, n: string, blank: boolean) : an
     switch ((u as any).tag) {
       case "CmpOf" :
       return ((x: any) => $mod_core_lib_logic.and (_hoist_grace_spec_interp_cmpSays_1 (n, x.val), _hoist_grace_spec_interp_cmpSays_4 (blank, x, x.op))) ((u as any).value);
-      case "CMalOf" :
-      return ((x: any) => false) ((u as any).value);
-      case "CNmalOf" :
+      case "CLat" :
       return ((x: any) => false) ((u as any).value);
       default:
       return (() => { throw new Error('unmatched case'); }) ();
@@ -1448,7 +1442,7 @@ export function operandOf (cx: Ctx, v: $type_spec_tree.Val) : any {
         (n: any) => ({
           tag : "bound",
           value : n} as any))) ((u as any).value);
-      case "VMember" :
+      case "VLat" :
       return ((x: any) => ({
         tag : "absent"} as any)) ((u as any).value);
       default:

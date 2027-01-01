@@ -221,7 +221,7 @@ Definition operandOf : forall (_ : grace.spec_interp.Ctx) , forall (_ : grace.sp
 | grace.spec_tree.Val_VStored v_ => (fun (x : grace.spec_tree.VStoredArgs) => (((match_) (((grace.spec_interp.addressed) (cx)) ((fun r_ => (vStoredArgs_r) (r_)) (x)))) ((grace.spec_interp.Operand_Absent) (tt))) (fun (s : grace.spec_interp.Stored) => (((match_) (((grace.spec_interp.cellOf) (s)) ((fun r_ => (vStoredArgs_fld) (r_)) (x)))) ((grace.spec_interp.Operand_Blank) (tt))) (fun (t : string) => (grace.spec_interp.Operand_Text) (t)))) (v_)
 | grace.spec_tree.Val_VBlank _ => (grace.spec_interp.Operand_Blank) (tt)
 | grace.spec_tree.Val_VBound v_ => (fun (b : string) => (((match_) ((((match_) (((hydra.core.lib.lists.find) (fun (i : Z) => ((grace.spec_interp.eqStr) (((hydra.core.lib.strings.concat2) ("bnd_"%string)) ((hydra.core.lib.literals.printInt32) (i)))) (b))) ((grace.spec_interp.indices) ((hydra.core.lib.lists.length) ((fun r_ => (host_bounds) (r_)) ((fun r_ => (ctx_host) (r_)) (cx))))))) (None)) (fun (i : Z) => ((hydra.core.lib.lists.at_) (((hydra.core.lib.math.sub) (i)) ((1)%Z))) ((fun r_ => (host_bounds) (r_)) ((fun r_ => (ctx_host) (r_)) (cx)))))) ((grace.spec_interp.Operand_Absent) (tt))) (fun (n : Z) => (grace.spec_interp.Operand_Bound) (n))) (v_)
-| grace.spec_tree.Val_VMember v_ => (fun (x : string) => (grace.spec_interp.Operand_Absent) (tt)) (v_)
+| grace.spec_tree.Val_VLat v_ => (fun (x : grace.spec_tree.UVal) => (grace.spec_interp.Operand_Absent) (tt)) (v_)
 end) (v).
 Definition isBlankOp : forall (_ : grace.spec_interp.Ctx) , forall (_ : grace.spec_interp.Operand) , bool := fun (cx : grace.spec_interp.Ctx) => fun (o : grace.spec_interp.Operand) => (fun x_ => match x_ with
 | grace.spec_interp.Operand_Text v_ => (fun (t : string) => ((fun r_ => (host_isBlank) (r_)) ((fun r_ => (ctx_host) (r_)) (cx))) (t)) (v_)
@@ -250,8 +250,7 @@ Definition cmpHolds : forall (_ : grace.spec_interp.Ctx) , forall (_ : grace.spe
 | grace.spec_tree.Op_OPre _ => false
 | grace.spec_tree.Op_ONpre _ => false
 end) ((fun r_ => (cmpOfArgs_op) (r_)) (x))) (v_)
-| grace.spec_tree.Cmp_CMalOf v_ => (fun (x : grace.spec_tree.Ref) => false) (v_)
-| grace.spec_tree.Cmp_CNmalOf v_ => (fun (x : grace.spec_tree.Ref) => false) (v_)
+| grace.spec_tree.Cmp_CLat v_ => (fun (x : grace.spec_tree.UCmp) => false) (v_)
 end) (c).
 Definition existsFor : forall (_ : grace.spec_interp.Ctx) , forall (_ : string) , forall (_ : grace.spec_tree.Ref) , bool := fun (cx : grace.spec_interp.Ctx) => fun (r : string) => fun (ref : grace.spec_tree.Ref) => (fun x_ => match x_ with
 | grace.spec_interp.Operand_Text v_ => (fun (t : string) => (((match_) ((((grace.spec_interp.storedFor) (cx)) (r)) (t))) (false)) (fun (s : grace.spec_interp.Stored) => true)) (v_)
@@ -322,8 +321,7 @@ end) ((fun r_ => (cmpOfArgs_val2) (r_)) (x)))
 end) ((fun r_ => (cmpOfArgs_val2) (r_)) (x)))
 | _ => false
 end) ((fun r_ => (cmpOfArgs_op) (r_)) (x)))) (v_)
-| grace.spec_tree.Cmp_CMalOf v_ => (fun (x : grace.spec_tree.Ref) => false) (v_)
-| grace.spec_tree.Cmp_CNmalOf v_ => (fun (x : grace.spec_tree.Ref) => false) (v_)
+| grace.spec_tree.Cmp_CLat v_ => (fun (x : grace.spec_tree.UCmp) => false) (v_)
 end) (c).
 Definition nameCmps : forall (_ : grace.spec_tree.Cond) , (list) (grace.spec_tree.Cmp) := fun (c : grace.spec_tree.Cond) => (fun x_ => match x_ with
 | grace.spec_tree.Cond_CCmp v_ => (fun (m : grace.spec_tree.Cmp) => (cons) (m) (nil)) (v_)
@@ -358,8 +356,7 @@ end) ((fun r_ => (cmpOfArgs_val) (r_)) (x)))) ((fun x_ => match x_ with
 | grace.spec_tree.Val_VStored v_ => (fun (x2 : grace.spec_tree.VStoredArgs) => ((grace.spec_interp.keyBad) (cx)) ((fun r_ => (vStoredArgs_r) (r_)) (x2))) (v_)
 | _ => false
 end) ((fun r_ => (cmpOfArgs_val2) (r_)) (x)))) (v_)
-| grace.spec_tree.Cmp_CMalOf v_ => (fun (x : grace.spec_tree.Ref) => false) (v_)
-| grace.spec_tree.Cmp_CNmalOf v_ => (fun (x : grace.spec_tree.Ref) => false) (v_)
+| grace.spec_tree.Cmp_CLat v_ => (fun (x : grace.spec_tree.UCmp) => false) (v_)
 end) (m).
 Definition condCmps : forall (_ : grace.spec_tree.Cond) , (list) (grace.spec_tree.Cmp) := fun (c : grace.spec_tree.Cond) => (fun x_ => match x_ with
 | grace.spec_tree.Cond_CCmp v_ => (fun (m : grace.spec_tree.Cmp) => (cons) (m) (nil)) (v_)

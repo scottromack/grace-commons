@@ -169,6 +169,47 @@ Inductive Ref : Type :=
 | Ref_RBare : forall (_ : string) , Ref
 | Ref_RCarried : forall (_ : string) , Ref.
 
+Record RolNamedArgs : Type := Build_RolNamedArgs {
+rolNamedArgs_r : string ;
+rolNamedArgs_nmd : string ;
+}.
+
+Record RolRecordedArgs : Type := Build_RolRecordedArgs {
+rolRecordedArgs_r : string ;
+rolRecordedArgs_rcd : string ;
+}.
+
+Inductive Rol : Type :=
+| Rol_RolNamed : forall (_ : grace.spec_tree.RolNamedArgs) , Rol
+| Rol_RolRecorded : forall (_ : grace.spec_tree.RolRecordedArgs) , Rol.
+
+Record UOfRoleArgs : Type := Build_UOfRoleArgs {
+uOfRoleArgs_r : string ;
+uOfRoleArgs_rol : grace.spec_tree.Rol ;
+uOfRoleArgs_fld : string ;
+}.
+
+Record UOfRoleTermArgs : Type := Build_UOfRoleTermArgs {
+uOfRoleTermArgs_r : string ;
+uOfRoleTermArgs_rol : grace.spec_tree.Rol ;
+uOfRoleTermArgs_nmv : string ;
+}.
+
+Record USuppliedArgs : Type := Build_USuppliedArgs {
+uSuppliedArgs_r : string ;
+uSuppliedArgs_fld : string ;
+}.
+
+Inductive UVal : Type :=
+| UVal_UMember : forall (_ : string) , UVal
+| UVal_UNorm : forall (_ : string) , UVal
+| UVal_UOfRole : forall (_ : grace.spec_tree.UOfRoleArgs) , UVal
+| UVal_UOfRoleTerm : forall (_ : grace.spec_tree.UOfRoleTermArgs) , UVal
+| UVal_UNow : forall (_ : unit) , UVal
+| UVal_UNamed : forall (_ : string) , UVal
+| UVal_UWord : forall (_ : string) , UVal
+| UVal_USupplied : forall (_ : grace.spec_tree.USuppliedArgs) , UVal.
+
 Record VStoredArgs : Type := Build_VStoredArgs {
 vStoredArgs_r : string ;
 vStoredArgs_fld : string ;
@@ -179,7 +220,7 @@ Inductive Val : Type :=
 | Val_VStored : forall (_ : grace.spec_tree.VStoredArgs) , Val
 | Val_VBlank : forall (_ : unit) , Val
 | Val_VBound : forall (_ : string) , Val
-| Val_VMember : forall (_ : string) , Val.
+| Val_VLat : forall (_ : grace.spec_tree.UVal) , Val.
 
 Record CmpOfArgs : Type := Build_CmpOfArgs {
 cmpOfArgs_val : grace.spec_tree.Val ;
@@ -187,10 +228,13 @@ cmpOfArgs_op : grace.spec_tree.Op ;
 cmpOfArgs_val2 : grace.spec_tree.Val ;
 }.
 
+Inductive UCmp : Type :=
+| UCmp_UMal : forall (_ : grace.spec_tree.Val) , UCmp
+| UCmp_UNmal : forall (_ : grace.spec_tree.Val) , UCmp.
+
 Inductive Cmp : Type :=
 | Cmp_CmpOf : forall (_ : grace.spec_tree.CmpOfArgs) , Cmp
-| Cmp_CMalOf : forall (_ : grace.spec_tree.Ref) , Cmp
-| Cmp_CNmalOf : forall (_ : grace.spec_tree.Ref) , Cmp.
+| Cmp_CLat : forall (_ : grace.spec_tree.UCmp) , Cmp.
 
 Inductive Conj : Type :=
 | Conj_ConjOf : forall (_ : grace.spec_tree.Cmp) , Conj.
@@ -217,6 +261,27 @@ Record COrArgs : Type := Build_COrArgs {
 cOrArgs_cmp : grace.spec_tree.Cmp ;
 cOrArgs_disj : (list) (grace.spec_tree.Disj) ;
 }.
+
+Record CgCallArgs : Type := Build_CgCallArgs {
+cgCallArgs_r : string ;
+cgCallArgs_inp : string ;
+}.
+
+Record CgCallAsArgs : Type := Build_CgCallAsArgs {
+cgCallAsArgs_r : string ;
+cgCallAsArgs_inp : string ;
+cgCallAsArgs_fld : string ;
+}.
+
+Record CgSeamArgs : Type := Build_CgSeamArgs {
+cgSeamArgs_r : string ;
+cgSeamArgs_fld : string ;
+}.
+
+Inductive Cg : Type :=
+| Cg_CgCall : forall (_ : grace.spec_tree.CgCallArgs) , Cg
+| Cg_CgSeam : forall (_ : grace.spec_tree.CgSeamArgs) , Cg
+| Cg_CgCallAs : forall (_ : grace.spec_tree.CgCallAsArgs) , Cg.
 
 Inductive Chk : Type :=
 | Chk_BIdentify : forall (_ : grace.spec_tree.BIdentifyArgs) , Chk
@@ -528,24 +593,140 @@ Inductive Hst : Type :=
 | Hst_HAllocate : forall (_ : grace.spec_tree.HAllocateArgs) , Hst
 | Hst_HNoReuse : forall (_ : grace.spec_tree.HNoReuseArgs) , Hst.
 
-Record LBoundsArgs : Type := Build_LBoundsArgs {
-lBoundsArgs_nm : grace.spec_tree.Nm ;
-lBoundsArgs_gw : (list) (grace.spec_tree.Gw) ;
+Record PExArgs : Type := Build_PExArgs {
+pExArgs_r : string ;
+pExArgs_ref : grace.spec_tree.Ref ;
 }.
 
-Record LBoundsNArgs : Type := Build_LBoundsNArgs {
-lBoundsNArgs_bd : grace.spec_tree.Bd ;
-lBoundsNArgs_bq : (list) (grace.spec_tree.Bq) ;
+Record PNoExArgs : Type := Build_PNoExArgs {
+pNoExArgs_r : string ;
+pNoExArgs_ref : grace.spec_tree.Ref ;
 }.
 
-Record LCitedArgs : Type := Build_LCitedArgs {
-lCitedArgs_nm : (list) (grace.spec_tree.Nm) ;
-lCitedArgs_nm2 : grace.spec_tree.Nm ;
+Inductive Qn : Type :=
+| Qn_QnA : forall (_ : unit) , Qn
+| Qn_QnNo : forall (_ : unit) , Qn
+| Qn_QnAnother : forall (_ : unit) , Qn.
+
+Record UCarriesArgs : Type := Build_UCarriesArgs {
+uCarriesArgs_qn : grace.spec_tree.Qn ;
+uCarriesArgs_r : string ;
+uCarriesArgs_val : grace.spec_tree.Val ;
+}.
+
+Record UCarriesFArgs : Type := Build_UCarriesFArgs {
+uCarriesFArgs_qn : grace.spec_tree.Qn ;
+uCarriesFArgs_r : string ;
+uCarriesFArgs_fld : string ;
+}.
+
+Record UFnRefusesArgs : Type := Build_UFnRefusesArgs {
+uFnRefusesArgs_nmv : string ;
+uFnRefusesArgs_val : grace.spec_tree.Val ;
+}.
+
+Record UFoundArgs : Type := Build_UFoundArgs {
+uFoundArgs_qn : grace.spec_tree.Qn ;
+uFoundArgs_nmv : string ;
+uFoundArgs_ref : grace.spec_tree.Ref ;
+}.
+
+Record UFoundForArgs : Type := Build_UFoundForArgs {
+uFoundForArgs_qn : grace.spec_tree.Qn ;
+uFoundForArgs_nmv : string ;
+uFoundForArgs_nmv2 : string ;
+}.
+
+Record UIsArgs : Type := Build_UIsArgs {
+uIsArgs_r : string ;
+uIsArgs_nmv : string ;
+}.
+
+Record UIsNotArgs : Type := Build_UIsNotArgs {
+uIsNotArgs_r : string ;
+uIsNotArgs_nmv : string ;
+}.
+
+Record UMatchesArgs : Type := Build_UMatchesArgs {
+uMatchesArgs_val : grace.spec_tree.Val ;
+uMatchesArgs_qn : grace.spec_tree.Qn ;
+uMatchesArgs_r : string ;
+uMatchesArgs_nmv : string ;
+uMatchesArgs_val2 : grace.spec_tree.Val ;
+}.
+
+Record UNamesArgs : Type := Build_UNamesArgs {
+uNamesArgs_val : grace.spec_tree.Val ;
+uNamesArgs_qn : grace.spec_tree.Qn ;
+uNamesArgs_nmv : string ;
+}.
+
+Inductive UPrt : Type :=
+| UPrt_UIs : forall (_ : grace.spec_tree.UIsArgs) , UPrt
+| UPrt_UIsNot : forall (_ : grace.spec_tree.UIsNotArgs) , UPrt
+| UPrt_UCarries : forall (_ : grace.spec_tree.UCarriesArgs) , UPrt
+| UPrt_UCarriesF : forall (_ : grace.spec_tree.UCarriesFArgs) , UPrt
+| UPrt_UFound : forall (_ : grace.spec_tree.UFoundArgs) , UPrt
+| UPrt_UFoundFor : forall (_ : grace.spec_tree.UFoundForArgs) , UPrt
+| UPrt_UNames : forall (_ : grace.spec_tree.UNamesArgs) , UPrt
+| UPrt_UFnRefuses : forall (_ : grace.spec_tree.UFnRefusesArgs) , UPrt
+| UPrt_UDbRefuses : forall (_ : unit) , UPrt
+| UPrt_UActAnswers : forall (_ : string) , UPrt
+| UPrt_UOmits : forall (_ : string) , UPrt
+| UPrt_UMatches : forall (_ : grace.spec_tree.UMatchesArgs) , UPrt.
+
+Inductive Prt : Type :=
+| Prt_PCmp : forall (_ : grace.spec_tree.Cmp) , Prt
+| Prt_PEx : forall (_ : grace.spec_tree.PExArgs) , Prt
+| Prt_PNoEx : forall (_ : grace.spec_tree.PNoExArgs) , Prt
+| Prt_PU : forall (_ : grace.spec_tree.UPrt) , Prt.
+
+Inductive PrtA : Type :=
+| PrtA_PrtAOf : forall (_ : grace.spec_tree.Prt) , PrtA.
+
+Record UAndArgs : Type := Build_UAndArgs {
+uAndArgs_prt : grace.spec_tree.Prt ;
+uAndArgs_prta : (list) (grace.spec_tree.PrtA) ;
+}.
+
+Inductive PrtO : Type :=
+| PrtO_PrtOOf : forall (_ : grace.spec_tree.Prt) , PrtO.
+
+Record UOrArgs : Type := Build_UOrArgs {
+uOrArgs_prt : grace.spec_tree.Prt ;
+uOrArgs_prto : (list) (grace.spec_tree.PrtO) ;
+}.
+
+Inductive UCnd : Type :=
+| UCnd_UOne : forall (_ : grace.spec_tree.UPrt) , UCnd
+| UCnd_UAnd : forall (_ : grace.spec_tree.UAndArgs) , UCnd
+| UCnd_UOr : forall (_ : grace.spec_tree.UOrArgs) , UCnd.
+
+Record UAnswerNoFldArgs : Type := Build_UAnswerNoFldArgs {
+uAnswerNoFldArgs_r : string ;
+uAnswerNoFldArgs_fld : string ;
+}.
+
+Record UAnswerOfArgs : Type := Build_UAnswerOfArgs {
+uAnswerOfArgs_r : string ;
+uAnswerOfArgs_rol : grace.spec_tree.Rol ;
+uAnswerOfArgs_fld : string ;
 }.
 
 Record UAssignFreshArgs : Type := Build_UAssignFreshArgs {
 uAssignFreshArgs_r : string ;
 uAssignFreshArgs_fld : string ;
+}.
+
+Record UAssignOfArgs : Type := Build_UAssignOfArgs {
+uAssignOfArgs_r : string ;
+uAssignOfArgs_rol : grace.spec_tree.Rol ;
+uAssignOfArgs_fld : string ;
+}.
+
+Record UGiveArgs : Type := Build_UGiveArgs {
+uGiveArgs_r : string ;
+uGiveArgs_uval : grace.spec_tree.UVal ;
 }.
 
 Record UGiveCarriedArgs : Type := Build_UGiveCarriedArgs {
@@ -583,6 +764,11 @@ uLeaveStandingArgs_r : string ;
 uLeaveStandingArgs_mem : string ;
 }.
 
+Record UNoAnswerFldArgs : Type := Build_UNoAnswerFldArgs {
+uNoAnswerFldArgs_r : string ;
+uNoAnswerFldArgs_fld : string ;
+}.
+
 Record UNoChangeArgs : Type := Build_UNoChangeArgs {
 uNoChangeArgs_r : string ;
 uNoChangeArgs_fld : string ;
@@ -604,9 +790,29 @@ uNoRetainBeyondArgs_r : string ;
 uNoRetainBeyondArgs_fld : string ;
 }.
 
+Record UNoRetainBeyondOfArgs : Type := Build_UNoRetainBeyondOfArgs {
+uNoRetainBeyondOfArgs_trm : string ;
+uNoRetainBeyondOfArgs_r : string ;
+uNoRetainBeyondOfArgs_rol : grace.spec_tree.Rol ;
+uNoRetainBeyondOfArgs_fld : string ;
+}.
+
 Record UNoStampArgs : Type := Build_UNoStampArgs {
 uNoStampArgs_r : string ;
 uNoStampArgs_fld : string ;
+}.
+
+Record URecAsArgs : Type := Build_URecAsArgs {
+uRecAsArgs_uval : grace.spec_tree.UVal ;
+uRecAsArgs_r : string ;
+uRecAsArgs_fld : string ;
+}.
+
+Record URecAsOfArgs : Type := Build_URecAsOfArgs {
+uRecAsOfArgs_uval : grace.spec_tree.UVal ;
+uRecAsOfArgs_r : string ;
+uRecAsOfArgs_rol : grace.spec_tree.Rol ;
+uRecAsOfArgs_fld : string ;
 }.
 
 Record URecCarriedArgs : Type := Build_URecCarriedArgs {
@@ -614,9 +820,34 @@ uRecCarriedArgs_r : string ;
 uRecCarriedArgs_fld : string ;
 }.
 
+Record URecDerivedArgs : Type := Build_URecDerivedArgs {
+uRecDerivedArgs_r : string ;
+uRecDerivedArgs_fld : string ;
+uRecDerivedArgs_inp : string ;
+}.
+
+Record URecDerivedOfArgs : Type := Build_URecDerivedOfArgs {
+uRecDerivedOfArgs_r : string ;
+uRecDerivedOfArgs_fld : string ;
+uRecDerivedOfArgs_inp : string ;
+uRecDerivedOfArgs_rol : grace.spec_tree.Rol ;
+}.
+
 Record URecFldsArgs : Type := Build_URecFldsArgs {
 uRecFldsArgs_r : string ;
 uRecFldsArgs_fae : (list) (grace.spec_tree.FaE) ;
+}.
+
+Record URecNewArgs : Type := Build_URecNewArgs {
+uRecNewArgs_r : string ;
+uRecNewArgs_rol : grace.spec_tree.Rol ;
+uRecNewArgs_uval : grace.spec_tree.UVal ;
+}.
+
+Record URecNoOnArgs : Type := Build_URecNoOnArgs {
+uRecNoOnArgs_r : string ;
+uRecNoOnArgs_fld : string ;
+uRecNoOnArgs_rol : grace.spec_tree.Rol ;
 }.
 
 Record URecNoneArgs : Type := Build_URecNoneArgs {
@@ -624,9 +855,15 @@ uRecNoneArgs_r : string ;
 uRecNoneArgs_fld : string ;
 }.
 
-Record URecNowArgs : Type := Build_URecNowArgs {
-uRecNowArgs_r : string ;
-uRecNowArgs_fld : string ;
+Record URecOnArgs : Type := Build_URecOnArgs {
+uRecOnArgs_uval : grace.spec_tree.UVal ;
+uRecOnArgs_r : string ;
+uRecOnArgs_rol : grace.spec_tree.Rol ;
+}.
+
+Record URecOneWithArgs : Type := Build_URecOneWithArgs {
+uRecOneWithArgs_r : string ;
+uRecOneWithArgs_cg : (list) (grace.spec_tree.Cg) ;
 }.
 
 Record UReplBlankArgs : Type := Build_UReplBlankArgs {
@@ -647,6 +884,12 @@ uReplBlanksArgs_r : string ;
 uReplBlanksArgs_the : (list) (grace.spec_tree.ThE) ;
 }.
 
+Record URoleStandArgs : Type := Build_URoleStandArgs {
+uRoleStandArgs_r : string ;
+uRoleStandArgs_rol : grace.spec_tree.Rol ;
+uRoleStandArgs_mem : string ;
+}.
+
 Record UStampArgs : Type := Build_UStampArgs {
 uStampArgs_r : string ;
 uStampArgs_fld : string ;
@@ -657,12 +900,26 @@ uStandArgs_r : string ;
 uStandArgs_mem : string ;
 }.
 
+Record UTakeAsArgs : Type := Build_UTakeAsArgs {
+uTakeAsArgs_inp : string ;
+uTakeAsArgs_uval : grace.spec_tree.UVal ;
+}.
+
+Record UTakeOutEveryArgs : Type := Build_UTakeOutEveryArgs {
+uTakeOutEveryArgs_rec : string ;
+uTakeOutEveryArgs_ref : grace.spec_tree.Ref ;
+}.
+
+Record UTakeOutOneArgs : Type := Build_UTakeOutOneArgs {
+uTakeOutOneArgs_rec : string ;
+uTakeOutOneArgs_ref : grace.spec_tree.Ref ;
+}.
+
 Inductive UEff : Type :=
 | UEff_ULeave : forall (_ : grace.spec_tree.ULeaveArgs) , UEff
 | UEff_UStand : forall (_ : grace.spec_tree.UStandArgs) , UEff
 | UEff_ULeaveStanding : forall (_ : grace.spec_tree.ULeaveStandingArgs) , UEff
 | UEff_UStamp : forall (_ : grace.spec_tree.UStampArgs) , UEff
-| UEff_URecNow : forall (_ : grace.spec_tree.URecNowArgs) , UEff
 | UEff_URecNone : forall (_ : grace.spec_tree.URecNoneArgs) , UEff
 | UEff_URecCarried : forall (_ : grace.spec_tree.URecCarriedArgs) , UEff
 | UEff_URecFlds : forall (_ : grace.spec_tree.URecFldsArgs) , UEff
@@ -675,9 +932,57 @@ Inductive UEff : Type :=
 | UEff_UNoChangeOther : forall (_ : grace.spec_tree.UNoChangeOtherArgs) , UEff
 | UEff_UNoRecordBeside : forall (_ : grace.spec_tree.UNoRecordBesideArgs) , UEff
 | UEff_URecTerm : forall (_ : string) , UEff
+| UEff_UTakeAs : forall (_ : grace.spec_tree.UTakeAsArgs) , UEff
+| UEff_UAnswerNone : forall (_ : string) , UEff
+| UEff_UAnswerNoFld : forall (_ : grace.spec_tree.UAnswerNoFldArgs) , UEff
+| UEff_UNoAnswer : forall (_ : string) , UEff
+| UEff_UNoAnswerFld : forall (_ : grace.spec_tree.UNoAnswerFldArgs) , UEff
+| UEff_URoleStand : forall (_ : grace.spec_tree.URoleStandArgs) , UEff
+| UEff_URecAsOf : forall (_ : grace.spec_tree.URecAsOfArgs) , UEff
+| UEff_URecOn : forall (_ : grace.spec_tree.URecOnArgs) , UEff
+| UEff_URecNoOn : forall (_ : grace.spec_tree.URecNoOnArgs) , UEff
+| UEff_URecDerivedOf : forall (_ : grace.spec_tree.URecDerivedOfArgs) , UEff
+| UEff_UAssignOf : forall (_ : grace.spec_tree.UAssignOfArgs) , UEff
+| UEff_UAnswerOf : forall (_ : grace.spec_tree.UAnswerOfArgs) , UEff
+| UEff_URecNew : forall (_ : grace.spec_tree.URecNewArgs) , UEff
+| UEff_UNoRetainBeyondOf : forall (_ : grace.spec_tree.UNoRetainBeyondOfArgs) , UEff
+| UEff_URecOne : forall (_ : string) , UEff
+| UEff_URecOneWith : forall (_ : grace.spec_tree.URecOneWithArgs) , UEff
+| UEff_UJournal : forall (_ : string) , UEff
+| UEff_UJournalEvery : forall (_ : string) , UEff
+| UEff_UTakeOutOne : forall (_ : grace.spec_tree.UTakeOutOneArgs) , UEff
+| UEff_UTakeOutEvery : forall (_ : grace.spec_tree.UTakeOutEveryArgs) , UEff
+| UEff_URecAs : forall (_ : grace.spec_tree.URecAsArgs) , UEff
+| UEff_URecDerived : forall (_ : grace.spec_tree.URecDerivedArgs) , UEff
+| UEff_UGive : forall (_ : grace.spec_tree.UGiveArgs) , UEff
 | UEff_UNoRecordField : forall (_ : unit) , UEff
 | UEff_UNoRetain : forall (_ : string) , UEff
 | UEff_UNoRetainBeyond : forall (_ : grace.spec_tree.UNoRetainBeyondArgs) , UEff.
+
+Record LBothArgs : Type := Build_LBothArgs {
+lBothArgs_ucnd : grace.spec_tree.UCnd ;
+lBothArgs_ueff : grace.spec_tree.UEff ;
+}.
+
+Record LBoundsArgs : Type := Build_LBoundsArgs {
+lBoundsArgs_nm : grace.spec_tree.Nm ;
+lBoundsArgs_gw : (list) (grace.spec_tree.Gw) ;
+}.
+
+Record LBoundsNArgs : Type := Build_LBoundsNArgs {
+lBoundsNArgs_bd : grace.spec_tree.Bd ;
+lBoundsNArgs_bq : (list) (grace.spec_tree.Bq) ;
+}.
+
+Record LCitedArgs : Type := Build_LCitedArgs {
+lCitedArgs_nm : (list) (grace.spec_tree.Nm) ;
+lCitedArgs_nm2 : grace.spec_tree.Nm ;
+}.
+
+Record LCndArgs : Type := Build_LCndArgs {
+lCndArgs_ucnd : grace.spec_tree.UCnd ;
+lCndArgs_eff : grace.spec_tree.Eff ;
+}.
 
 Record LEffArgs : Type := Build_LEffArgs {
 lEffArgs_cnd : grace.spec_tree.Cnd ;
@@ -772,6 +1077,8 @@ lValueSetsNoteArgs_gw : (list) (grace.spec_tree.Gw) ;
 }.
 
 Inductive Lat : Type :=
+| Lat_LCnd : forall (_ : grace.spec_tree.LCndArgs) , Lat
+| Lat_LBoth : forall (_ : grace.spec_tree.LBothArgs) , Lat
 | Lat_LEff : forall (_ : grace.spec_tree.LEffArgs) , Lat.
 
 Record RcCarryArgs : Type := Build_RcCarryArgs {

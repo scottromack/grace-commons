@@ -39,12 +39,12 @@ abstract GraceTyped = {
     -- the typed places
     Act ; Rec ; Fld Rec ; Actor ; Bnd ;
     -- the names an answer's arm may be made of beside a record's fields: a record said as an identifier, a value set, a name a page cites, a term it defines
-    Rsn Rec ; Vs ; Cit ; [Cit]{1} ; Trm ;
+    Rsn Rec ; Rpl Rec ; Nmd Rec ; Rcd Rec ; Rol Rec ; Vs ; Cit ; [Cit]{1} ; Trm ; Nmv ;
     Inp Act ; Rfs Act ; Pay Act ;
     Mode ; Op ;
-    Ref Mode Act ; Val Mode Act ; Cmp Mode Act ; Cond Mode Act ; Conj Mode Act ; [Conj Mode Act]{1} ; Disj Mode Act ; [Disj Mode Act]{1} ;
+    Ref Mode Act ; Val Mode Act ; UVal Mode Act ; Cmp Mode Act ; UCmp Mode Act ; Cond Mode Act ; UCnd Mode Act ; UPrt Mode Act ; Prt Mode Act ; PrtA Mode Act ; [PrtA Mode Act]{1} ; PrtO Mode Act ; [PrtO Mode Act]{1} ; Qn ; Conj Mode Act ; [Conj Mode Act]{1} ; Disj Mode Act ; [Disj Mode Act]{1} ;
     Cnd Mode Act ; Eff Mode Act ; Src Mode Act Rec ; Verb ;
-    FaE Rec ; [FaE Rec]{2} ; FaaE Rec ; [FaaE Rec]{2} ; FlE Rec ; [FlE Rec]{1} ;
+    Cg Act Rec ; [Cg Act Rec]{2} ; FaE Rec ; [FaE Rec]{2} ; FaaE Rec ; [FaaE Rec]{2} ; FlE Rec ; [FlE Rec]{1} ;
 
   fun
     -- ---------------------------------------------------------------- words and names
@@ -194,6 +194,8 @@ abstract GraceTyped = {
 
     -- a rule of one call with no meaning yet: an action, a condition or none, and one effect no run gives a meaning yet. Its effects are UEff's, each a form of its own:
     -- the interpreter does not run it, keeps_rule is false on a call of the action, and the check refuses it (form-without-a-meaning).
+    LCnd : ({m} : Mode) -> ({a} : Act) -> UCnd m a -> Eff m a -> Lat a ;   -- a condition no run gives a meaning yet, and an effect one does: IF no task EXISTS for the task id OR the task is removed THEN [Edit] MUST answer not-known.
+    LBoth : ({m} : Mode) -> ({a} : Act) -> UCnd m a -> UEff m a -> Lat a ;   -- and an effect none does
     LEff : ({m} : Mode) -> ({a} : Act) -> Cnd m a -> UEff m a -> Lat a ;   -- [Complete] MUST leave EVERY field of the task other than task state, completion instant AND completer.
     ULeave : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Oth r -> UEff m a ;   -- MUST leave EVERY field of the task other than ... (the fields the action changes)
     -- the effects read and not yet meant, the forms the two atoms say most (rule-forms.md, *The two compared, and settled*, 3 and 4): a field set (record, stand, stamp, give,
@@ -201,7 +203,6 @@ abstract GraceTyped = {
     UStand : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Mem -> UEff m a ;              -- stand the task in pending
     ULeaveStanding : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Mem -> UEff m a ;     -- leave the task standing in pending
     UStamp : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;           -- stamp completion instant from the injected now   (a field that is no instant has no tree)
-    URecNow : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;          -- record now as registration instant
     URecNone : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;         -- record no expiry instant
     URecCarried : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;      -- record a credential name the call carries
     URecFlds : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> [FaE r] -> UEff m a ;       -- record principal reference, credential type and presented id
@@ -213,7 +214,35 @@ abstract GraceTyped = {
     UNoChange : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;        -- NOT change the task id   |   NOT change a task's list id
     UNoChangeOther : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Oth r -> UEff m a ;   -- NOT change a field other than description, note and last edit instant
     UNoRecordBeside : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;  -- NOT record a field beside the verifier
-    URecTerm : ({m} : Mode) -> ({a} : Act) -> Trm -> UEff m a ;                        -- record the default expiry   (a value the page names by a Term line)
+    URecTerm : ({m} : Mode) -> ({a} : Act) -> Trm -> UEff m a ;                        -- record the default actor type   (a value the page names by a Term line and says no field of)
+    UTakeAs : ({m} : Mode) -> ({a} : Act) -> Inp a -> UVal m a -> UEff m a ;               -- take the window as the default window
+    UAnswerNone : ({m} : Mode) -> ({a} : Act) -> ({r} : Rec) -> Rpl r -> UEff m a ;                         -- answer no tasks   (none of a kind)
+    UAnswerNoFld : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;         -- answer no task ids
+    UNoAnswer : ({m} : Mode) -> ({a} : Act) -> Rec -> UEff m a ;                           -- NOT answer the task
+    UNoAnswerFld : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;         -- NOT answer a verifier
+    RolNamed : (r : Rec) -> Nmd r -> Rol r ;                                                -- the prior credential: the record a call names
+    RolRecorded : (r : Rec) -> Rcd r -> Rol r ;                                             -- the successor: the record an admitted call records
+    URoleStand : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Rol r -> Mem -> UEff m a ;     -- stand the prior credential in rotated
+    URecAsOf : ({m} : Mode) -> ({a} : Act) -> UVal m a -> (r : Rec) -> Rol r -> Fld r -> UEff m a ;   -- record now as the prior credential's rotation instant
+    URecOn : ({m} : Mode) -> ({a} : Act) -> UVal m a -> (r : Rec) -> Rol r -> UEff m a ;    -- record a supplied expiry instant on the successor
+    URecNoOn : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> Rol r -> UEff m a ;     -- record no expiry instant on the successor
+    URecDerivedOf : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> Inp a -> Rol r -> UEff m a ;   -- record the verifier derived from the new credential material as the successor's verifier
+    UAssignOf : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Rol r -> Fld r -> UEff m a ;    -- assign the successor a fresh credential id
+    UAnswerOf : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Rol r -> Fld r -> UEff m a ;    -- answer the successor's credential id
+    URecNew : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Rol r -> UVal m a -> UEff m a ;   -- record a successor credential carrying the prior credential's pair
+    UNoRetainBeyondOf : ({m} : Mode) -> ({a} : Act) -> Trm -> (r : Rec) -> Rol r -> Fld r -> UEff m a ;   -- NOT retain new credential material beyond the successor's verifier
+    URecOne : ({m} : Mode) -> ({a} : Act) -> Rec -> UEff m a ;                              -- record EXACTLY ONE task per successful call   (a record made whole)
+    URecOneWith : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> [Cg a r] -> UEff m a ;        -- record EXACTLY ONE product carrying the product id the host allocated for the call, the name of the call AND the options of the call
+    CgCall : ({a} : Act) -> (r : Rec) -> Inp a -> Cg a r ;                                  -- the name of the call
+    CgSeam : ({a} : Act) -> (r : Rec) -> Fld r -> Cg a r ;                                  -- the product id the host allocated for the call   |   the line id the seam supplies
+    CgCallAs : ({a} : Act) -> (r : Rec) -> Inp a -> Fld r -> Cg a r ;                       -- the category id of the call as parent category
+    UJournal : ({m} : Mode) -> ({a} : Act) -> Nmv -> UEff m a ;                              -- append one task events record through the atom's journal need
+    UJournalEvery : ({m} : Mode) -> ({a} : Act) -> Nmv -> UEff m a ;                        -- ... for EVERY admitted call
+    UTakeOutOne : ({m} : Mode) -> ({a} : Act) -> Rec -> Ref m a -> UEff m a ;               -- take out the due date carrying the item reference
+    UTakeOutEvery : ({m} : Mode) -> ({a} : Act) -> Rec -> Ref m a -> UEff m a ;             -- take out EVERY entry that carries the item id
+    URecAs : ({m} : Mode) -> ({a} : Act) -> UVal m a -> (r : Rec) -> Fld r -> UEff m a ;   -- record now as registration instant   |   record the default expiry as the expiry instant
+    URecDerived : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> Inp a -> UEff m a ;   -- record the verifier derived from the credential material as the verifier   (a host function's value, into its own field)
+    UGive : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> UVal m a -> UEff m a ;         -- give the task the normalized note   (the field is the value's own)
     UNoRecordField : ({m} : Mode) -> ({a} : Act) -> UEff m a ;                         -- NOT record a field
     UNoRetain : ({m} : Mode) -> ({a} : Act) -> Trm -> UEff m a ;                       -- NOT retain presented material
     UNoRetainBeyond : ({m} : Mode) -> ({a} : Act) -> Trm -> (r : Rec) -> Fld r -> UEff m a ;   -- NOT retain credential material beyond the verifier
@@ -258,18 +287,52 @@ abstract GraceTyped = {
     VStored : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> Val m a ;   -- the list's name: always with its owner, one level
     VBlank : ({m} : Mode) -> ({a} : Act) -> Val m a ;    -- blank
     VBound : ({m} : Mode) -> ({a} : Act) -> Bnd -> Val m a ;   -- the string cap
-    VMember : ({m} : Mode) -> ({a} : Act) -> Mem -> Val m a ;   -- done: a member of a value set (no run gives it a meaning yet)
+    VLat : ({m} : Mode) -> ({a} : Act) -> UVal m a -> Val m a ;   -- a value no run gives a meaning yet (UVal is its kind: the proofs look at this one constructor and never inside it)
+    UMember : ({m} : Mode) -> ({a} : Act) -> Mem -> UVal m a ;   -- done: a member of a value set
+    -- the values the two pages say and no run gives a meaning yet (rule-forms.md, the values): each is a name of the page or a host function's name over an input, and nothing of what it does
+    UNorm : ({m} : Mode) -> ({a} : Act) -> Inp a -> UVal m a ;                  -- the normalized description   (a host function over an input)
+    UOfRole : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Rol r -> Fld r -> UVal m a ;      -- the prior credential's rotation instant   |   the successor's credential id
+    UOfRoleTerm : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Rol r -> Nmv -> UVal m a ;    -- the prior credential's pair
+    UNow : ({m} : Mode) -> ({a} : Act) -> UVal m a ;                            -- now   (an instant: only a field that is an instant takes it)
+    UNamed : ({m} : Mode) -> ({a} : Act) -> Nmv -> UVal m a ;                   -- the default expiry   (a named value of the page, by its name alone)
+    UWord : ({m} : Mode) -> ({a} : Act) -> Nmv -> UVal m a ;                    -- no expiry   (a word an input may be that no value set lists)
+    USupplied : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UVal m a ;  -- a supplied expiry instant   (the input of that field, where it is not blank)
 
     -- ---------------------------------------------------------------- the condition
     OEq, ONeq, OExc, ONexc : Op ;
     OPre, ONpre : Op ;                                   -- PRECEDES, DOES NOT PRECEDE (an instant before another): no run gives it a meaning yet
     CmpOf : ({m} : Mode) -> ({a} : Act) -> Val m a -> Op -> Val m a -> Cmp m a ;
-    CMalOf, CNmalOf : ({m} : Mode) -> ({a} : Act) -> Ref m a -> Cmp m a ;      -- the task id is malformed   |   the note is not malformed (the host's answer; no run gives it a meaning yet)
+    CLat : ({m} : Mode) -> ({a} : Act) -> UCmp m a -> Cmp m a ;      -- a comparison no run gives a meaning yet (UCmp is its kind: the proofs look at this one constructor and never inside it)
+    UMal, UNmal : ({m} : Mode) -> ({a} : Act) -> Val m a -> UCmp m a ;      -- the task id is malformed   |   the note is not malformed (the host's answer)
     CCmp : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> Cond m a ;
     CAnd : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> [Conj m a] -> Cond m a ;      -- c AND c AND c
     ConjOf : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> Conj m a ;
     COr : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> [Disj m a] -> Cond m a ;       -- c OR c OR c
     DisjOf : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> Disj m a ;
+    -- a condition no run gives a meaning yet (UCnd is its kind; a rule whose condition is one is of the fifth kind, LCnd and LBoth): a part no Cond reads (UPrt), or a join of parts, flat under one
+    -- joiner, of which one is a part no Cond reads or an EXISTS (a Cond has an EXISTS only alone). A condition every part of which a Cond reads is a Cond and never a UCnd.
+    UOne : ({m} : Mode) -> ({a} : Act) -> UPrt m a -> UCnd m a ;                            -- the task is removed
+    UAnd : ({m} : Mode) -> ({a} : Act) -> Prt m a -> [PrtA m a] -> UCnd m a ;               -- p AND p AND p
+    UOr : ({m} : Mode) -> ({a} : Act) -> Prt m a -> [PrtO m a] -> UCnd m a ;                -- p OR p OR p
+    PrtAOf : ({m} : Mode) -> ({a} : Act) -> Prt m a -> PrtA m a ;
+    PrtOOf : ({m} : Mode) -> ({a} : Act) -> Prt m a -> PrtO m a ;
+    PCmp : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> Prt m a ;                              -- a comparison
+    PEx : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Ref m a -> Prt m a ;                  -- a list EXISTS for the list id
+    PNoEx : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Ref m a -> Prt m a ;                -- no list EXISTS for the list id
+    PU : ({m} : Mode) -> ({a} : Act) -> UPrt m a -> Prt m a ;                               -- a part no Cond reads
+    QnA, QnNo, QnAnother : Qn ;                                                             -- a, no, another
+    UIs : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Nmv -> UPrt m a ;                     -- the task is removed   (a named condition of one record)
+    UIsNot : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Nmv -> UPrt m a ;                  -- the consent record is not withdrawn
+    UCarries : ({m} : Mode) -> ({a} : Act) -> Qn -> (r : Rec) -> Val m a -> UPrt m a ;      -- a task carries the list id   |   no task carries the list id the call carries
+    UCarriesF : ({m} : Mode) -> ({a} : Act) -> Qn -> (r : Rec) -> Fld r -> UPrt m a ;        -- the credential carries no verifier   (a spelling of the field EQUALS blank, said of the record)
+    UFound : ({m} : Mode) -> ({a} : Act) -> Qn -> Nmv -> Ref m a -> UPrt m a ;              -- an effective-active credential EXISTS for the credential id   (a record found by a condition a Term line names)
+    UFoundFor : ({m} : Mode) -> ({a} : Act) -> Qn -> Nmv -> Nmv -> UPrt m a ;               -- an effective-active credential EXISTS for the pair
+    UNames : ({m} : Mode) -> ({a} : Act) -> Val m a -> Qn -> Nmv -> UPrt m a ;               -- the credential type names no default validity   (what a declared table names)
+    UFnRefuses : ({m} : Mode) -> ({a} : Act) -> Nmv -> Val m a -> UPrt m a ;                -- the derivation function refuses the credential material   (what a host function answers)
+    UDbRefuses : ({m} : Mode) -> ({a} : Act) -> UPrt m a ;                                  -- the database refuses the write
+    UActAnswers : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> UPrt m a ;                    -- [Read] answers a task
+    UOmits : ({m} : Mode) -> ({a} : Act) -> Inp a -> UPrt m a ;                             -- the call omits the optional window
+    UMatches : ({m} : Mode) -> ({a} : Act) -> Val m a -> Qn -> (r : Rec) -> Nmv -> Val m a -> UPrt m a ;   -- the normalized description matches no task in the active set of the list id the call carries
     CExists : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Ref m a -> Cond m a ;      -- a list EXISTS for the list id
     CNoExists : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Ref m a -> Cond m a ;    -- no list EXISTS for the list id
 

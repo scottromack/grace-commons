@@ -10588,12 +10588,12 @@
                 }
                },
                {
-                "name": "VMember",
+                "name": "VLat",
                 "handler": {
                  "lambda": {
                   "parameter": "x",
                   "domain": {
-                   "literal": "string"
+                   "variable": "grace.spec_tree.UVal"
                   },
                   "body": {
                    "inject": {
@@ -11567,28 +11567,12 @@
                 }
                },
                {
-                "name": "CMalOf",
+                "name": "CLat",
                 "handler": {
                  "lambda": {
                   "parameter": "x",
                   "domain": {
-                   "variable": "grace.spec_tree.Ref"
-                  },
-                  "body": {
-                   "literal": {
-                    "boolean": false
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "name": "CNmalOf",
-                "handler": {
-                 "lambda": {
-                  "parameter": "x",
-                  "domain": {
-                   "variable": "grace.spec_tree.Ref"
+                   "variable": "grace.spec_tree.UCmp"
                   },
                   "body": {
                    "literal": {
@@ -13885,28 +13869,12 @@
                   }
                  },
                  {
-                  "name": "CMalOf",
+                  "name": "CLat",
                   "handler": {
                    "lambda": {
                     "parameter": "x",
                     "domain": {
-                     "variable": "grace.spec_tree.Ref"
-                    },
-                    "body": {
-                     "literal": {
-                      "boolean": false
-                     }
-                    }
-                   }
-                  }
-                 },
-                 {
-                  "name": "CNmalOf",
-                  "handler": {
-                   "lambda": {
-                    "parameter": "x",
-                    "domain": {
-                     "variable": "grace.spec_tree.Ref"
+                     "variable": "grace.spec_tree.UCmp"
                     },
                     "body": {
                      "literal": {
@@ -16711,28 +16679,12 @@
                 }
                },
                {
-                "name": "CMalOf",
+                "name": "CLat",
                 "handler": {
                  "lambda": {
                   "parameter": "x",
                   "domain": {
-                   "variable": "grace.spec_tree.Ref"
-                  },
-                  "body": {
-                   "literal": {
-                    "boolean": false
-                   }
-                  }
-                 }
-                }
-               },
-               {
-                "name": "CNmalOf",
-                "handler": {
-                 "lambda": {
-                  "parameter": "x",
-                  "domain": {
-                   "variable": "grace.spec_tree.Ref"
+                   "variable": "grace.spec_tree.UCmp"
                   },
                   "body": {
                    "literal": {
