@@ -128,13 +128,13 @@ Proof.
   exists q. split; [exact Hw|]. apply stored_same_iff. exact H.
 Qed.
 
-Lemma committed_put_carries : forall sp h st c ans ws, check sp = [] -> Stores sp st ->
+Lemma committed_put_carries : forall sp h st c ans ws, check sp = [] -> NoOptional sp -> Stores sp st ->
   meaning.kept sp h st c (Outcome_Answered (Build_Answered ans ws)) = true ->
   forall p f, In (Write_Put p) (commit_writes_sp sp h st c ws) ->
     (exists x, In (Rule_PChk (Chk_BCarry x)) (spec_rules sp) /\ bCarryArgs_r x = stored_rec p /\ exists y, In (FaE_FaOf y) (bCarryArgs_fae x) /\ faOfArgs_fld y = f) ->
     exists v, cellOf p f = Some v.
 Proof.
-  intros sp h st c ans ws Hc Hs Hk p f Hp Hf.
+  intros sp h st c ans ws Hc HN Hs Hk p f Hp Hf.
   destruct (kept_facts_sp sp h st c ans ws Hc Hk) as [cx [Hr [Ef Hsw]]].
   assert (Hcw : commit_writes_sp sp h st c ws = last_writes cx ws) by (unfold commit_writes_sp; rewrite (bridge.read_call_is sp h st c); rewrite Hr; reflexivity).
   rewrite Hcw in Hp. destruct (committed_put_is_written cx ws _ p Hsw Hp) as [q [Hq [Hrq Hcq]]].
@@ -145,7 +145,7 @@ Proof.
   destruct (read_call_facts sp h st c cx Hr) as [_ [Hru _]].
   assert (Hcf : carried_in cx (stored_rec q) f).
   { destruct Hf as [x [Hx [Hxr Hy]]]. exists x. rewrite Hru. split; [exact Hx|]. split; [rewrite <- Hrq; exact Hxr|exact Hy]. }
-  destruct (puts_carry cx Hw Hcar (gives_carry_of_check sp h st c cx Hc Hr) (gives_text_of_check sp h st c cx Hc Hr Ef) (incount_of sp h st c cx Hr) q f Hq Hcf) as [v Hv].
+  destruct (puts_carry cx Hw Hcar (gives_carry_of_check sp h st c cx Hc Hr) (gives_text_of_check sp h st c cx Hc HN Hr Ef) (incount_of sp h st c cx Hr) q f Hq Hcf) as [v Hv].
   exists v. rewrite Hcq. exact Hv.
 Qed.
 
@@ -204,17 +204,17 @@ Print Assumptions kinds_kept.
 
 Definition empty_is_stores : forall sp, Stores sp [] := fun sp s f H => match H with end.
 
-Theorem stores_kept : forall sp, check sp = [] -> forall st, HistS sp st -> Stores sp st.
+Theorem stores_kept : forall sp, check sp = [] -> NoOptional sp -> forall st, HistS sp st -> Stores sp st.
 Proof.
-  intros sp Hc st H. induction H as [|st h c ans ws st' Hh IH Hk Hsub].
+  intros sp Hc HN st H. induction H as [|st h c ans ws st' Hh IH Hk Hsub].
   - exact (empty_is_stores sp).
   - intros s f Hin Hf. destruct (Hsub s Hin) as [Hold|Hput]; [exact (IH s f Hold Hf)|].
-    exact (committed_put_carries sp h st c ans ws Hc IH Hk s f Hput Hf).
+    exact (committed_put_carries sp h st c ans ws Hc HN IH Hk s f Hput Hf).
 Qed.
 Print Assumptions stores_kept.
 
 (* the corollary: a call of the spec is refused or answered after every such history *)
-Theorem answered_or_refused_after_history : forall sp, check sp = [] -> forall st, HistS sp st -> forall h c cx, read_call sp h st c = Some cx ->
+Theorem answered_or_refused_after_history : forall sp, check sp = [] -> NoOptional sp -> forall st, HistS sp st -> forall h c cx, read_call sp h st c = Some cx ->
   (exists w, run_cx cx = Outcome_Refused w) \/ (exists ans, run_cx cx = Outcome_Answered (Build_Answered ans (writesOf cx))).
-Proof. intros sp Hc st H h c cx Hr. exact (answered_or_refused sp Hc h st c cx Hr (stores_kept sp Hc st H)). Qed.
+Proof. intros sp Hc HN st H h c cx Hr. exact (answered_or_refused sp Hc HN h st c cx Hr (stores_kept sp Hc HN st H)). Qed.
 Print Assumptions answered_or_refused_after_history.

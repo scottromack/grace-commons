@@ -94,7 +94,8 @@ HEAD = ["Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZA
 
 
 def coq_input(x) -> str:
-    return "Input_NotText tt" if x is None else f"Input_Text {coq_string(x)}"
+    # null is an input that is no string, false one the call leaves out (calls.ts)
+    return "Input_NotText tt" if x is None else "Input_LeftOut tt" if x is False else f"Input_Text {coq_string(x)}"
 
 
 def coq_call(action: str, inputs: list, allocated: str) -> str:

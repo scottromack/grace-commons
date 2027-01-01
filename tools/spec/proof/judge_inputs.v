@@ -13,15 +13,15 @@ Require Import grace.spec_tree grace.spec_interp reading.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 
 (* ------------------------------------------------------------------------------------------------ the inputs a call has (Input 3) *)
-(* "Input 3: An untyped input MUST carry a string." An input that is not there is an input that is no string: the call has exactly the inputs the
-   action's signature has, each the one the call carries in its place, or no string where the call carries none (and the inputs beyond the signature
-   are no input of the action). *)
+(* "Input 3: An untyped input MUST carry a string." An input the call does not carry is not an input that is no string: it is an input LEFT OUT, and
+   a value left out is blank (GRACE-lang Term blank). The call has exactly the inputs the action's signature has, each the one the call carries in its
+   place, or left out where the call carries none (and the inputs beyond the signature are no input of the action). *)
 Fixpoint inputs_have (signature : list (list string)) (carried : list Input) : list Input :=
   match signature with
   | [] => []
   | _ :: more => match carried with
                  | i :: rest => i :: inputs_have more rest
-                 | [] => Input_NotText tt :: inputs_have more []
+                 | [] => Input_LeftOut tt :: inputs_have more []
                  end
   end.
 
@@ -50,9 +50,9 @@ Proof.
   rewrite <- (range_aux_filter m 1). apply List.filter_ext. intros a. rewrite gtZ_spec. f_equal. f_equal. lia.
 Qed.
 
-(* the input the call carries in place k, no string where it carries none *)
+(* the input the call carries in place k, left out where it carries none *)
 Definition carried_at (ins : list Input) (k : Z) : Input :=
-  match hydra.core.lib.lists.at_ (k - 1) ins with Some i => i | None => Input_NotText tt end.
+  match hydra.core.lib.lists.at_ (k - 1) ins with Some i => i | None => Input_LeftOut tt end.
 
 Lemma carried_shift : forall ins k, 1 <= k -> carried_at ins (k + 1) = carried_at (List.tl ins) k.
 Proof.
@@ -70,7 +70,7 @@ Proof.
   rewrite (carried_shift ins k Hk). f_equal. replace (k + 1 + 1) with ((k + 1) + 1) by lia. apply (IH ins (k + 1)). lia.
 Qed.
 
-Lemma carried_head : forall ins, carried_at ins 1 = match ins with i :: _ => i | [] => Input_NotText tt end.
+Lemma carried_head : forall ins, carried_at ins 1 = match ins with i :: _ => i | [] => Input_LeftOut tt end.
 Proof. intros [|i r]; reflexivity. Qed.
 
 Lemma inputs_have_count : forall signature ins,
@@ -187,6 +187,7 @@ Definition over_cap_m (cx : Ctx) (n : string) (t : string) : bool :=
 Definition bad_input_m (cx : Ctx) (n : string) (i : Input) : bool :=
   match i with
   | Input_NotText _ => true
+  | Input_LeftOut _ => false      (* an input left out is not malformed (Input 1); it is blank *)
   | Input_Text t => host_isMalformed (ctx_host cx) t || over_cap_m cx n t
   end.
 
@@ -227,7 +228,7 @@ Qed.
 (* Input 1, Input 3: an input that is bad is the interpreter's `inputBad`, the input being the one the constant names *)
 Lemma inputBad_eq : forall cx n i, inputOf cx n = Some i -> inputBad cx n i = bad_input_m cx n i.
 Proof.
-  intros cx n [t|u] Hin; unfold inputBad, bad_input_m; [|reflexivity].
+  intros cx n [t|u|u] Hin; unfold inputBad, bad_input_m; [|reflexivity|reflexivity].
   unfold hydra.core.lib.logic.or. rewrite (overCap_eq cx n t Hin). reflexivity.
 Qed.
 Print Assumptions inputBad_eq.
@@ -241,15 +242,23 @@ Print Assumptions inputBad_eq.
      - malformed by the host's judgment, with no rule naming another answer (Input 10; a rule that names an answer for a malformed input is no rule
        of the contract's: the interpreter takes the host's judgment of malformed to be refused outright), or
      - over the page's one cap, with no rule naming an answer for the input over its cap (Input 10), or
-     - blank, with no rule naming an answer for the input blank (Input 8). *)
-Definition refuses_input_m (cx : Ctx) (n : string) (i : Input) : bool :=
+     - blank or left out, with no rule naming an answer for the input blank (Input 8), unless the signature marks the input optional: "A required
+       input left blank answers invalid-request" speaks of the required inputs alone (Input 8), so an optional input blank or left out is no refusal.
+   An input left out is blank (GRACE-lang Term blank): it is no string that is malformed (Input 1), and it is refused as a blank one is. `o` says the
+   signature marks the input optional (`optional_at`). *)
+Definition refuses_input_m (cx : Ctx) (o : bool) (n : string) (i : Input) : bool :=
   match i with
   | Input_NotText _ => true
+  | Input_LeftOut _ => negb o && negb (answer_named cx n true)
   | Input_Text t =>
       host_isMalformed (ctx_host cx) t ||
       (page_cap_exceeded cx t && negb (answer_named cx n false)) ||
-      (host_isBlank (ctx_host cx) t && negb (answer_named cx n true))
+      (host_isBlank (ctx_host cx) t && negb o && negb (answer_named cx n true))
   end.
+
+(* the signature marks the k-th input optional (`optional`, the mark MkSnakeOpt, kept in the action's declaration) *)
+Definition optional_at (cx : Ctx) (k : Z) : bool :=
+  match hydra.core.lib.lists.at_ (k - 1) (actDecl_opts (ctx_act cx)) with Some o => o | None => false end.
 
 (* the constant the k-th input of the action is named by *)
 Definition input_const (cx : Ctx) (k : Z) : string := "inp_" ++ actDecl_no (ctx_act cx) ++ "_" ++ hydra.core.lib.literals.printInt32 k.
@@ -262,7 +271,7 @@ Fixpoint any_from (f : Z -> Input -> bool) (k : Z) (ins : list Input) : bool :=
   end.
 
 Definition contract_refuses_m (cx : Ctx) : bool :=
-  any_from (fun k i => refuses_input_m cx (input_const cx k) i) 1 (ctx_inputs cx).
+  any_from (fun k i => refuses_input_m cx (optional_at cx k) (input_const cx k) i) 1 (ctx_inputs cx).
 
 Lemma any_b_zip : forall (f g : Z -> Input -> bool) ins k, (forall k i, f k i = g k i) ->
   any_b (hydra.core.lib.lists.zipWith f (count_from k (List.length ins)) ins) = any_from g k ins.
@@ -275,32 +284,68 @@ Qed.
 Lemma append_nil_s : forall s : string, (s ++ "")%string = s.
 Proof. induction s as [|c s IH]; simpl; [reflexivity|]; rewrite IH; reflexivity. Qed.
 
+Lemma optionalAt_eq : forall cx k, optionalAt cx k = optional_at cx k.
+Proof. intros cx k. unfold optionalAt, optional_at. reflexivity. Qed.
+
+Lemma input_const_concat : forall cx k, hydra.core.lib.strings.concat ["inp_"; actDecl_no (ctx_act cx); "_"; hydra.core.lib.literals.printInt32 k] = input_const cx k.
+Proof.
+  intros cx k. unfold input_const, hydra.core.lib.strings.concat. simpl. rewrite ?append_assoc_s. simpl. rewrite ?append_nil_s. reflexivity.
+Qed.
+
 Lemma contractRefuses_eq : forall cx, contractRefuses cx = contract_refuses_m cx.
 Proof.
   intros cx. unfold contractRefuses, contract_refuses_m. unfold hydra.core.lib.lists.length. rewrite indices_count.
   change (hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.or a b) false) with any_b.
-  apply any_b_zip. intros k [t|u]; [|reflexivity].
-  unfold refuses_input_m, input_const, hydra.core.lib.logic.or, hydra.core.lib.logic.and, hydra.core.lib.logic.not, page_cap_exceeded, oneBound.
-  rewrite !named_eq.
-  assert (E : hydra.core.lib.strings.concat ["inp_"; actDecl_no (ctx_act cx); "_"; hydra.core.lib.literals.printInt32 k]
-              = ("inp_" ++ actDecl_no (ctx_act cx) ++ "_" ++ hydra.core.lib.literals.printInt32 k)%string).
-  { unfold hydra.core.lib.strings.concat. simpl. rewrite ?append_assoc_s. simpl. rewrite ?append_nil_s. reflexivity. }
-  unfold hydra.core.lib.lists.cons_, hydra.core.lib.optionals.match_. rewrite E.
-  assert (Hn : (eqZ (hydra.core.lib.lists.length (decls_bounds (ctx_decls cx))) 1) = Nat.eqb (List.length (decls_bounds (ctx_decls cx))) 1).
-  { unfold eqZ, isZero, hydra.core.lib.math.sub, hydra.core.lib.math.div, hydra.core.lib.optionals.isNone, hydra.core.lib.lists.length.
-    destruct (Nat.eqb (List.length (decls_bounds (ctx_decls cx))) 1) eqn:E1.
-    - apply Nat.eqb_eq in E1. rewrite E1. reflexivity.
-    - destruct (Z.of_nat (List.length (decls_bounds (ctx_decls cx))) - 1) eqn:E2; [|reflexivity|reflexivity].
-      exfalso. apply Nat.eqb_neq in E1. lia. }
-  rewrite Hn. unfold hydra.core.lib.lists.head.
-  generalize (answer_named cx ("inp_" ++ actDecl_no (ctx_act cx) ++ "_" ++ hydra.core.lib.literals.printInt32 k) false) as a1.
-  generalize (answer_named cx ("inp_" ++ actDecl_no (ctx_act cx) ++ "_" ++ hydra.core.lib.literals.printInt32 k) true) as a2.
-  intros a1 a2. unfold length_of.
-  destruct (host_bounds (ctx_host cx)) as [|cap bs]; cbn; [|rewrite gtZ_spec];
-    destruct (host_isMalformed (ctx_host cx) t), (Nat.eqb (List.length (decls_bounds (ctx_decls cx))) 1), a1, a2, (host_isBlank (ctx_host cx) t); try reflexivity;
-    destruct (Z.gtb (host_length (ctx_host cx) t) cap); reflexivity.
+  apply any_b_zip. intros k i.
+  destruct i as [t|u|u]; [| reflexivity |].
+  - unfold refuses_input_m, input_const, hydra.core.lib.logic.or, hydra.core.lib.logic.and, hydra.core.lib.logic.not, page_cap_exceeded, oneBound.
+    rewrite optionalAt_eq, !named_eq.
+    assert (E : hydra.core.lib.strings.concat ["inp_"; actDecl_no (ctx_act cx); "_"; hydra.core.lib.literals.printInt32 k]
+                = ("inp_" ++ actDecl_no (ctx_act cx) ++ "_" ++ hydra.core.lib.literals.printInt32 k)%string).
+    { unfold hydra.core.lib.strings.concat. simpl. rewrite ?append_assoc_s. simpl. rewrite ?append_nil_s. reflexivity. }
+    unfold hydra.core.lib.lists.cons_, hydra.core.lib.optionals.match_. rewrite E.
+    assert (Hn : (eqZ (hydra.core.lib.lists.length (decls_bounds (ctx_decls cx))) 1) = Nat.eqb (List.length (decls_bounds (ctx_decls cx))) 1).
+    { unfold eqZ, isZero, hydra.core.lib.math.sub, hydra.core.lib.math.div, hydra.core.lib.optionals.isNone, hydra.core.lib.lists.length.
+      destruct (Nat.eqb (List.length (decls_bounds (ctx_decls cx))) 1) eqn:E1.
+      - apply Nat.eqb_eq in E1. rewrite E1. reflexivity.
+      - destruct (Z.of_nat (List.length (decls_bounds (ctx_decls cx))) - 1) eqn:E2; [|reflexivity|reflexivity].
+        exfalso. apply Nat.eqb_neq in E1. lia. }
+    rewrite Hn. unfold hydra.core.lib.lists.head.
+    generalize (answer_named cx ("inp_" ++ actDecl_no (ctx_act cx) ++ "_" ++ hydra.core.lib.literals.printInt32 k) false) as a1.
+    generalize (answer_named cx ("inp_" ++ actDecl_no (ctx_act cx) ++ "_" ++ hydra.core.lib.literals.printInt32 k) true) as a2.
+    intros a1 a2. unfold length_of.
+    destruct (host_bounds (ctx_host cx)) as [|cap bs]; cbn; [|rewrite gtZ_spec];
+      destruct (host_isMalformed (ctx_host cx) t), (Nat.eqb (List.length (decls_bounds (ctx_decls cx))) 1), a1, a2, (host_isBlank (ctx_host cx) t), (optional_at cx k); try reflexivity;
+      destruct (Z.gtb (host_length (ctx_host cx) t) cap); reflexivity.
+  - (* an input left out is blank: refused unless the signature marks it optional or a rule names an answer for a blank one (Input 8) *)
+    unfold refuses_input_m, hydra.core.lib.logic.and, hydra.core.lib.logic.not.
+    unfold hydra.core.lib.lists.cons_. rewrite optionalAt_eq, input_const_concat, named_eq.
+    fold (input_const cx k). destruct (optional_at cx k), (answer_named cx (input_const cx k) true); reflexivity.
 Qed.
 Print Assumptions contractRefuses_eq.
+
+(* What the second reading says of an input left out, and of the mark `optional` (Input 3, Input 8): a place the call carries nothing in is left out; a
+   left-out input is not bad (Input 1 speaks of an input that is malformed or over its cap); it is refused as a blank one is, unless the signature marks
+   it optional or a rule names an answer for a blank input; and an optional input that is blank, left out or a text the host calls blank, is no refusal. *)
+Lemma inputs_have_left_out : forall signature, inputs_have signature [] = List.map (fun _ => Input_LeftOut tt) signature.
+Proof. induction signature as [|w more IH]; simpl; [reflexivity|]. rewrite IH. reflexivity. Qed.
+
+Lemma left_out_not_bad : forall cx n u, bad_input_m cx n (Input_LeftOut u) = false.
+Proof. reflexivity. Qed.
+
+Lemma left_out_refused_unless_named : forall cx n u, refuses_input_m cx false n (Input_LeftOut u) = negb (answer_named cx n true).
+Proof. reflexivity. Qed.
+
+Lemma optional_left_out_not_refused : forall cx n u, refuses_input_m cx true n (Input_LeftOut u) = false.
+Proof. reflexivity. Qed.
+
+Lemma optional_blank_not_refused : forall cx n t, host_isMalformed (ctx_host cx) t = false -> page_cap_exceeded cx t = false ->
+  refuses_input_m cx true n (Input_Text t) = false.
+Proof. intros cx n t Hm Hc. unfold refuses_input_m. rewrite Hm, Hc. simpl. destruct (host_isBlank (ctx_host cx) t); reflexivity. Qed.
+
+Lemma required_blank_refused_unless_named : forall cx n t, host_isMalformed (ctx_host cx) t = false -> page_cap_exceeded cx t = false -> host_isBlank (ctx_host cx) t = true ->
+  refuses_input_m cx false n (Input_Text t) = negb (answer_named cx n true).
+Proof. intros cx n t Hm Hc Hb. unfold refuses_input_m. rewrite Hm, Hc, Hb. reflexivity. Qed.
 
 
 (* ------------------------------------------------------------------------------------------------ the input a record's key is spelled as *)

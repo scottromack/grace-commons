@@ -31,6 +31,6 @@ for (const c of cases) {
   const host: any = { isBlank: (s: string) => s === "", isMalformed: (s: string) => s.startsWith("!"), length: (s: string) => [...s].length, bounds: c.bounds };
   const store = c.store.map((s: any) => ({ rec: s.rec, cells: s.cells.map(([name, value]: string[]) => ({ name, value })) }));
   answers[c.name] = c.calls.map((k: any) =>
-    render((I as any).interpret(sp, host, { action: k.action, inputs: k.inputs.map((x: string | null) => (x === null ? { tag: "notText" } : { tag: "text", value: x })), allocated: k.allocated }, store)));
+    render((I as any).interpret(sp, host, { action: k.action, inputs: k.inputs.map((x: string | null | false) => (x === null ? { tag: "notText" } : x === false ? { tag: "leftOut" } : { tag: "text", value: x })), allocated: k.allocated }, store)));
 }
 console.log(JSON.stringify({ problems: out, answers, ms: checkMs }));

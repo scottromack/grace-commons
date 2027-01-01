@@ -449,6 +449,7 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
 
 
 NOT = None            # an input that is no string
+LEFT = False          # an input the call leaves out: blank (GRACE-lang Term blank)
 STORE = [{"rec": "rec_1", "cells": [["fld_1_1", "L1"], ["fld_1_2", "a"], ["fld_1_3", "u"]]}]
 RENAME, DELETE, READ, MAKE = "act_2", "act_3", "act_4", "act_1"
 
@@ -509,9 +510,44 @@ def answers(term: dict) -> list[dict]:
         (RENAME, [NOT, ""], "refused invalid-name"), (RENAME, ["L1", ""], "refused invalid-name"), (RENAME, [NOT, "b"], "refused invalid-request"),
         (RENAME, ["L2", "u"], "refused unknown-list"), (RENAME, ["L1", "u"], "refused invalid-name"), (RENAME, ["L1", "b"], f"answered member ok [{put('L1', 'b', 'u')}]")])
     # X: a call with fewer inputs than the signature has one that is no string; one with more has them no more
+    # (an input the call leaves out is blank, GRACE-lang Term blank: the page's rule on a blank input answers it, Operation 1 to 3)
     case("a call with fewer inputs than its signature", lambda v: None, [
-        (MAKE, ["x"], "refused invalid-request"), (MAKE, [], "refused invalid-request"), (RENAME, ["L1"], "refused invalid-request"),
+        (MAKE, ["x"], "refused invalid-author"), (MAKE, [], "refused invalid-name"), (RENAME, ["L1"], "refused invalid-name"),
+        (RENAME, [], "refused invalid-id"), (DELETE, [], "refused invalid-id"),
         (MAKE, ["x", "y", "z"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x,fld_1_3=y)]")])
+    # an input left out, and one that is no string, beside each other: the first is blank, the second is refused whatever the page says of a blank
+    case("an input left out is blank and one that is no string is not", lambda v: None, [
+        (MAKE, [LEFT, "y"], "refused invalid-name"), (MAKE, ["x", LEFT], "refused invalid-author"), (MAKE, [LEFT, LEFT], "refused invalid-name"),
+        (MAKE, [NOT, "y"], "refused invalid-request"), (MAKE, [LEFT, NOT], "refused invalid-request"),
+        (RENAME, [LEFT, "b"], "refused invalid-id"), (RENAME, ["L1", LEFT], "refused invalid-name"), (RENAME, [LEFT, LEFT], "refused invalid-id"),
+        (DELETE, [LEFT], "refused invalid-id"), (DELETE, [NOT], "refused invalid-request"), (READ, [LEFT], "answered member none []"), (READ, [NOT], "answered member none []"),
+        (RENAME, ["L1", ""], "refused invalid-name"), (MAKE, ["x", "y"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x,fld_1_3=y)]")])
+
+    # an input marked optional: the signature keeps the mark, and a blank or left-out one is no refusal (Input 8 speaks of the others alone); no field is recorded of it (Input 18)
+    def optional_author(v):
+        op = ops_of(v)[0]
+        sigc_of(op)["snake2"][1]["tag"] = "MkSnakeOpt"
+        sigr = op["sig"]["value"]["sigr"]["value"]
+        sigr.pop(2)                                              # invalid-author leaves the refuses line with the rule that named it (Operation 3)
+        rs(v)[:] = [x for x in rs(v) if not (refuses(x, "rfs_1_3"))]
+        for x in rs(v):
+            if refuses(x) and x["value"]["value"]["a"] == MAKE and eff_of(x)["value"] == "rfs_1_4":
+                eff_of(x)["value"] = "rfs_1_3"
+    case("an input marked optional", optional_author, [
+        (MAKE, ["x", LEFT], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x)]"), (MAKE, ["x", ""], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x)]"),
+        (MAKE, ["x", "y"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x,fld_1_3=y)]"), (MAKE, ["x", NOT], "refused invalid-request"),
+        (MAKE, ["x", "!y"], "refused invalid-request"), (MAKE, [LEFT, "y"], "refused invalid-name"), (MAKE, ["x"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x)]")])
+
+    # a field the record lacks is blank, where the record stands: a rule of Rename on the list's author answers for a list that has none
+    def author_blank(v):
+        refusals(v, [3, 2, 0, 1, 4])
+        i = next(i for i, x in enumerate(rs(v)) if refuses(x, "rfs_2_2"))
+        rs(v)[i]["value"]["value"]["cnd"] = V("Cnd", "CIf", or_cond(blank_name, cmp_(stored("fld_1_3"), "OEq", V("Val", "VBlank"))))
+    case("a field the record lacks is blank", author_blank, [
+        (RENAME, ["L1", "b"], "refused invalid-name"), (RENAME, ["L2", "b"], "refused unknown-list"), (RENAME, [NOT, "b"], "refused invalid-request")],
+         store=[{"rec": "rec_1", "cells": [["fld_1_1", "L1"], ["fld_1_2", "a"]]}])
+    out.append({**out[-1], "name": "a field the record has is not blank", "store": STORE, "calls": [
+        {"action": RENAME, "inputs": ["L1", "b"], "allocated": "N1", "expect": f"answered member ok [{put('L1', 'b', 'u')}]"}]})
     # a record that lacks the field a rule replaces is put with the field
     case("a record lacking the field a rule replaces", lambda v: None, [(RENAME, ["L1", "b"], "answered member ok [put rec_1(fld_1_1=L1,fld_1_3=u,fld_1_2=b)]")],
          store=[{"rec": "rec_1", "cells": [["fld_1_1", "L1"], ["fld_1_3", "u"]]}])
