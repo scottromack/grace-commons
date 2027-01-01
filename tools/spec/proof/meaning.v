@@ -19,6 +19,9 @@
    read, and its outcome is what it hands over to be written. That the database fails (Read 1, Read 9), or that no id is left to allocate
    (Input 17), is the runner's (step 3 of the plan): `storage-failure` and `state-unavailable` are answered by no outcome of a build here. That the
    database COMMITS the writes of an admitted call (Term admitted call) is the runner's too: a build hands the writes over and cannot commit them.
+   A refused call hands over no write: that is right for an atom that keeps no record of a protocol, as List, Credential and Task keep none. The
+   contract's Read 4 and Read 3 (grace-commons 51f13f50) except a record the action's protocol has already had acknowledged under Database 3, and an
+   atom that runs such a protocol (Durable Intent is one) is outside this meaning: what a refusal keeps of it is not said here.
 
    A place in the tree is a declaration's number: `rfs_2_3` is the third refusal on the refuses line of the second action, `pay_4_1`
    the first answer of the fourth, `rec_1` the first Term records line, `fld_1_2` its second field. The words come from the spec's

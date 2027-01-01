@@ -17,8 +17,10 @@ concrete GraceTypedEng of GraceTyped = {
     Stm = { rule : Str ; find : Str ; says : Says } ;
     Act, Rec, Actor, Bnd = Str ;
     Rsn, Vs, Cit, [Cit], Trm = Str ;
-    Fld = { sg : Str ; pl : Str ; sn : Str ; alone : Alone } ;
-    Inp, Rfs, Pay, Mode, Ref, Val, Op, Cmp, Cond, Conj, [Conj], Disj, [Disj] = Str ;
+    Fld = { sg : Str ; pl : Str ; sn : Str ; alone : Alone ; bare : Alone } ;
+    Inp, Rfs, Pay, Mode, Op, Cmp, Cond, Conj, [Conj], Disj, [Disj] = Str ;
+    -- a reference and a value: as they stand, and as they lead a comparison (`IF principal reference EQUALS blank`: an input may lose its article there, an older spelling)
+    Ref, Val = { s : Str ; l : Str } ;
     Cnd, Eff, Src = Str ;
     Verb = { s : Str ; k : Kind } ;
     FaE, [FaE], FaaE, [FaaE], FlE, [FlE] = Str ;
@@ -31,9 +33,14 @@ concrete GraceTypedEng of GraceTyped = {
     -- A field may be said with no record beside it (a signature's answer, a rule that takes, allocates or reuses one) only where it
     -- is the field of the record that an Identity line identifies by it alone. A record that holds it as a reference says it
     -- with its owner and nowhere else (mkRefFld), so the phrase that says it bare has no tree for that field and one for the other's.
-    mkFld : Str -> Str -> Str -> { sg : Str ; pl : Str ; sn : Str ; alone : Alone } = \init, last, snake -> { sg = init ++ last ; pl = init ++ (last + "s") ; sn = snake ; alone = Said } ;
-    mkRefFld : Str -> Str -> Str -> { sg : Str ; pl : Str ; sn : Str ; alone : Alone } = \init, last, snake -> { sg = init ++ last ; pl = init ++ (last + "s") ; sn = snake ; alone = NotSaid } ;
-    bareOnly : { sg : Str ; pl : Str ; sn : Str ; alone : Alone } -> Str -> Str = \f, s -> case f.alone of { Said => s ; NotSaid => variants {} } ;
+    mkFld : Str -> Str -> Str -> { sg : Str ; pl : Str ; sn : Str ; alone : Alone ; bare : Alone } = \init, last, snake -> { sg = init ++ last ; pl = init ++ (last + "s") ; sn = snake ; alone = Said ; bare = Said } ;
+    mkRefFld : Str -> Str -> Str -> { sg : Str ; pl : Str ; sn : Str ; alone : Alone ; bare : Alone } = \init, last, snake -> { sg = init ++ last ; pl = init ++ (last + "s") ; sn = snake ; alone = NotSaid ; bare = Said } ;
+    -- a field's name said with no owner beside it (`the task state`, an older spelling of `the task's state`): only where no input of an action is said in those words,
+    -- and no second record holds a field of them, for else the phrase has two trees (mkFldN and mkRefFldN are the two, for a field that is said with its owner alone)
+    mkFldN : Str -> Str -> Str -> { sg : Str ; pl : Str ; sn : Str ; alone : Alone ; bare : Alone } = \init, last, snake -> { sg = init ++ last ; pl = init ++ (last + "s") ; sn = snake ; alone = Said ; bare = NotSaid } ;
+    mkRefFldN : Str -> Str -> Str -> { sg : Str ; pl : Str ; sn : Str ; alone : Alone ; bare : Alone } = \init, last, snake -> { sg = init ++ last ; pl = init ++ (last + "s") ; sn = snake ; alone = NotSaid ; bare = NotSaid } ;
+    ownerless : { sg : Str ; pl : Str ; sn : Str ; alone : Alone ; bare : Alone } -> Str = \f -> case f.bare of { Said => "the" ++ f.sg ; NotSaid => variants {} } ;
+    bareOnly : { sg : Str ; pl : Str ; sn : Str ; alone : Alone ; bare : Alone } -> Str -> Str = \f, s -> case f.alone of { Said => s ; NotSaid => variants {} } ;
     -- a stored field said with its owner, and the list of the fields an answer carries
     owned : Str -> Str -> Str = \r, f -> "the" ++ r ++ "'s" ++ f ;
     and2 : Str -> Str -> Str = \x, y -> x ++ "AND" ++ y ;
@@ -231,10 +238,11 @@ concrete GraceTypedEng of GraceTyped = {
     VGive = { s = "give" ; k = Gives } ;
     VReplace = { s = "replace" ; k = Replaces } ;
     SHost m a r = "the" ++ "host" ++ "allocated" ++ "for" ++ "the" ++ "call" ;
-    SVal m a r v = v ;
+    SVal m a r v = v.s ;
 
     BIdentify ac r f = ac ++ "MUST" ++ "identify" ++ "a" ++ r ++ "by" ++ variants { owned r f.sg ; "the" ++ f.sg } ;    -- the record's own field, or the field with no owner said
     BCarry r fa = "EVERY" ++ r ++ "MUST" ++ "carry" ++ fa ;
+    BMayCarry r f = "a" ++ r ++ "MAY" ++ "carry" ++ variants { f.sg ; "a" ++ f.sg ; "an" ++ f.sg } ;      -- the field, with the article of the page (`a credential name`, `an expiry instant`) or without (`note`)
     BNoTake a r f ac = bareOnly f (a ++ "MUST" ++ "NOT" ++ "take" ++ "a" ++ f.sg ++ "from" ++ ac) ;
 
     HAllocate ac r f a = bareOnly f (ac ++ "MUST" ++ "allocate" ++ "the" ++ f.sg ++ "for" ++ a ++ "at" ++ "the" ++ "atom" ++ "'s" ++ "seam") ;
@@ -259,19 +267,24 @@ concrete GraceTypedEng of GraceTyped = {
     -- ---------------------------------------------------------------- the references
     Bare = "" ;
     Carried = "" ;
-    RBare a i = "the" ++ i ;
-    RCarried a i = "the" ++ i ++ "the" ++ "call" ++ "carries" ;
+    RBare a i = { s = "the" ++ i ; l = variants { "the" ++ i ; i } } ;
+    RCarried a i = { s = "the" ++ i ++ "the" ++ "call" ++ "carries" ; l = "the" ++ i ++ "the" ++ "call" ++ "carries" } ;
     VRef m a x = x ;
-    VStored m a r f = owned r f.sg ;
-    VBlank m a = "blank" ;
-    VBound m a b = "the" ++ b ;
+    VStored m a r f = let t : Str = variants { owned r f.sg ; ownerless f } in { s = t ; l = t } ;      -- the field with its owner, or an older spelling: the field said with no owner (the task state)
+    VBlank m a = { s = "blank" ; l = "blank" } ;
+    VBound m a b = { s = "the" ++ b ; l = "the" ++ b } ;
+    VMember m a w = { s = w ; l = w } ;
 
     -- ---------------------------------------------------------------- the condition
     OEq = "EQUALS" ;
     ONeq = "DOES" ++ "NOT" ++ "EQUAL" ;
     OExc = "EXCEEDS" ;
     ONexc = "DOES" ++ "NOT" ++ "EXCEED" ;
-    CmpOf m a x o y = x ++ o ++ y ;
+    OPre = "PRECEDES" ;
+    ONpre = "DOES" ++ "NOT" ++ "PRECEDE" ;
+    CmpOf m a x o y = x.l ++ o ++ y.s ;
+    CMalOf m a x = x.l ++ "is" ++ "malformed" ;
+    CNmalOf m a x = x.l ++ "is" ++ "not" ++ "malformed" ;
     CCmp m a c = c ;
     CAnd m a c t = c ++ "AND" ++ t ;
     ConjOf m a c = c ;
@@ -281,8 +294,8 @@ concrete GraceTypedEng of GraceTyped = {
     DisjOf m a c = c ;
     BaseDisj m a x = x ;
     ConsDisj m a x xs = x ++ "OR" ++ xs ;
-    CExists m a r x = "a" ++ r ++ "EXISTS" ++ "for" ++ x ;
-    CNoExists m a r x = "no" ++ r ++ "EXISTS" ++ "for" ++ x ;
+    CExists m a r x = "a" ++ r ++ "EXISTS" ++ "for" ++ x.s ;
+    CNoExists m a r x = "no" ++ r ++ "EXISTS" ++ "for" ++ x.s ;
 
     -- ---------------------------------------------------------------- lists of fields
     FaOf r f = f.sg ;

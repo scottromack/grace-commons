@@ -125,6 +125,11 @@ bIdentifyArgs_r : string ;
 bIdentifyArgs_fld : string ;
 }.
 
+Record BMayCarryArgs : Type := Build_BMayCarryArgs {
+bMayCarryArgs_r : string ;
+bMayCarryArgs_fld : string ;
+}.
+
 Record BNoTakeArgs : Type := Build_BNoTakeArgs {
 bNoTakeArgs_a : string ;
 bNoTakeArgs_r : string ;
@@ -156,7 +161,9 @@ Inductive Op : Type :=
 | Op_OEq : forall (_ : unit) , Op
 | Op_ONeq : forall (_ : unit) , Op
 | Op_OExc : forall (_ : unit) , Op
-| Op_ONexc : forall (_ : unit) , Op.
+| Op_ONexc : forall (_ : unit) , Op
+| Op_OPre : forall (_ : unit) , Op
+| Op_ONpre : forall (_ : unit) , Op.
 
 Inductive Ref : Type :=
 | Ref_RBare : forall (_ : string) , Ref
@@ -171,7 +178,8 @@ Inductive Val : Type :=
 | Val_VRef : forall (_ : grace.spec_tree.Ref) , Val
 | Val_VStored : forall (_ : grace.spec_tree.VStoredArgs) , Val
 | Val_VBlank : forall (_ : unit) , Val
-| Val_VBound : forall (_ : string) , Val.
+| Val_VBound : forall (_ : string) , Val
+| Val_VMember : forall (_ : string) , Val.
 
 Record CmpOfArgs : Type := Build_CmpOfArgs {
 cmpOfArgs_val : grace.spec_tree.Val ;
@@ -180,7 +188,9 @@ cmpOfArgs_val2 : grace.spec_tree.Val ;
 }.
 
 Inductive Cmp : Type :=
-| Cmp_CmpOf : forall (_ : grace.spec_tree.CmpOfArgs) , Cmp.
+| Cmp_CmpOf : forall (_ : grace.spec_tree.CmpOfArgs) , Cmp
+| Cmp_CMalOf : forall (_ : grace.spec_tree.Ref) , Cmp
+| Cmp_CNmalOf : forall (_ : grace.spec_tree.Ref) , Cmp.
 
 Inductive Conj : Type :=
 | Conj_ConjOf : forall (_ : grace.spec_tree.Cmp) , Conj.
@@ -211,6 +221,7 @@ cOrArgs_disj : (list) (grace.spec_tree.Disj) ;
 Inductive Chk : Type :=
 | Chk_BIdentify : forall (_ : grace.spec_tree.BIdentifyArgs) , Chk
 | Chk_BCarry : forall (_ : grace.spec_tree.BCarryArgs) , Chk
+| Chk_BMayCarry : forall (_ : grace.spec_tree.BMayCarryArgs) , Chk
 | Chk_BNoTake : forall (_ : grace.spec_tree.BNoTakeArgs) , Chk.
 
 Inductive Nc : Type :=

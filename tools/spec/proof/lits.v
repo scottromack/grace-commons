@@ -79,17 +79,21 @@ Qed.
 Lemma showVal_operand : forall cx v w A B, (showVal v ++ A = showVal w ++ B)%list -> operandOf cx v = operandOf cx w /\ A = B.
 Proof.
   intros cx v w A B H.
-  destruct v as [r|x|u|b]; destruct w as [r'|x'|u'|b']; unfold showVal in H; simpl in H; try discriminate H.
+  destruct v as [r|x|u|b|m]; destruct w as [r'|x'|u'|b'|m']; unfold showVal in H; simpl in H; try discriminate H.
   - injection H as H1 H. split; [|exact H]. simpl. unfold refOperand. rewrite H1. reflexivity.
   - injection H as H1 H2 H. split; [|exact H]. simpl. rewrite H1, H2. reflexivity.
   - injection H as H. split; [reflexivity|exact H].
   - injection H as H1 H. split; [|exact H]. simpl. rewrite H1. reflexivity.
+  - injection H as H. split; [reflexivity|exact H].
 Qed.
 
-Definition opname (o : Op) : string := match o with Op_OEq _ => "eq" | Op_ONeq _ => "eq" | Op_OExc _ => "exc" | Op_ONexc _ => "exc" end.
-Definition opsign (o : Op) : bool := match o with Op_OEq _ => true | Op_ONeq _ => false | Op_OExc _ => true | Op_ONexc _ => false end.
+Definition opname (o : Op) : string := match o with Op_OEq _ => "eq" | Op_ONeq _ => "eq" | Op_OExc _ => "exc" | Op_ONexc _ => "exc" | Op_OPre _ => "?" | Op_ONpre _ => "?" end.
+Definition opsign (o : Op) : bool := match o with Op_OEq _ => true | Op_ONeq _ => false | Op_OExc _ => true | Op_ONexc _ => false | Op_OPre _ => true | Op_ONpre _ => true end.
 Lemma litOfCmp_cmp : forall v op v2, litOfCmp (Cmp_CmpOf (Build_CmpOfArgs v op v2)) = Build_Lit (opname op :: showVal v ++ showVal v2)%list (opsign op).
 Proof. intros v op v2. destruct op; reflexivity. Qed.
+(* a comparison no run gives a meaning yet is a literal of its own: the one word `?`, true (it is never true of a call: cmp_holds_m gives it false) *)
+Lemma litOfCmp_mal : forall y, litOfCmp (Cmp_CMalOf y) = Build_Lit ["?"] true. Proof. reflexivity. Qed.
+Lemma litOfCmp_nmal : forall y, litOfCmp (Cmp_CNmalOf y) = Build_Lit ["?"] true. Proof. reflexivity. Qed.
 Lemma src_lit_ex : forall r ref p, src_lit (SEx r ref p) = Build_Lit ["E"; r; refName ref] p.
 Proof. intros. reflexivity. Qed.
 
@@ -112,13 +116,24 @@ Lemma src_excl : forall cx s1 s2,
 Proof.
   intros cx s1 s2 A P T1 T2.
   destruct s1 as [m|r ref p]; destruct s2 as [m'|r' ref' p'].
-  - destruct m as [[v op v2]]; destruct m' as [[w op' w2]].
-    cbn [src_lit] in A, P. destruct (cmp_atom_inj cx _ _ _ _ _ _ A) as [Hn [E3 E4]].
-    rewrite !litOfCmp_cmp in P. cbn [lit_positive] in P. cbn [src_true cmpHolds cmpOfArgs_val cmpOfArgs_op cmpOfArgs_val2] in T1, T2.
-    destruct op as [u|u|u|u]; destruct op' as [u'|u'|u'|u']; simpl in Hn, P; try (exfalso; apply P; reflexivity); try discriminate Hn;
-      (rewrite E3, E4 in T1; unfold hydra.core.lib.logic.not in T1, T2; first [exact (bool_contra _ T1 T2) | exact (bool_contra _ T2 T1)]).
-  - destruct m as [[v op v2]]. cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
-  - destruct m' as [[v op v2]]. cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
+  - destruct m as [[v op v2]|y|y]; destruct m' as [[w op' w2]|y'|y'].
+    + cbn [src_lit] in A, P. destruct (cmp_atom_inj cx _ _ _ _ _ _ A) as [Hn [E3 E4]].
+      rewrite !litOfCmp_cmp in P. cbn [lit_positive] in P. cbn [src_true cmpHolds cmpOfArgs_val cmpOfArgs_op cmpOfArgs_val2] in T1, T2.
+      destruct op as [u|u|u|u|u|u]; destruct op' as [u'|u'|u'|u'|u'|u']; simpl in Hn, P; try (exfalso; apply P; reflexivity); try discriminate Hn;
+        (rewrite E3, E4 in T1; unfold hydra.core.lib.logic.not in T1, T2; first [exact (bool_contra _ T1 T2) | exact (bool_contra _ T2 T1)]).
+    (* a comparison no run gives a meaning yet is never true (cmp_holds_m: false), so it is not one of two true literals *)
+    + simpl in T2. discriminate T2.
+    + simpl in T2. discriminate T2.
+    + simpl in T1. discriminate T1.
+    + simpl in T1. discriminate T1.
+    + simpl in T1. discriminate T1.
+    + simpl in T1. discriminate T1.
+    + simpl in T1. discriminate T1.
+    + simpl in T1. discriminate T1.
+  - destruct m as [[v op v2]|y|y]; [| simpl in T1; discriminate T1 | simpl in T1; discriminate T1].
+    cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
+  - destruct m' as [[v op v2]|y|y]; [| simpl in T2; discriminate T2 | simpl in T2; discriminate T2].
+    cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
   - cbn [src_lit lit_atom lit_positive] in A, P. injection A as E1 E2. subst r'.
     assert (Ee : existsFor cx r ref = existsFor cx r ref').
     { unfold existsFor, refOperand. rewrite E2. reflexivity. }

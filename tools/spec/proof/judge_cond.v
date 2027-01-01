@@ -39,7 +39,11 @@ Definition cmp_holds_m (cx : Ctx) (c : Cmp) : bool :=
       | Op_ONeq _ => negb (equal_m cx l r)
       | Op_OExc _ => exceeds_m cx l r
       | Op_ONexc _ => negb (exceeds_m cx l r)
+      | Op_OPre _ => false      (* the operators, comparisons and values no run gives a meaning yet (interpreter.py NEW_OPS, NEW_CMPS, NEW_VALS): false, *)
+      | Op_ONpre _ => false     (* never true and never `_`, and the check refuses a spec that has one (form-without-a-meaning) *)
       end
+  | Cmp_CMalOf _ => false
+  | Cmp_CNmalOf _ => false
   end.
 
 (* GRACE lang, EXISTS / NO ... EXISTS: a record of kind r exists for the id the call carries where that input is a text and the database holds a
@@ -70,7 +74,7 @@ Definition cond_holds_m (cx : Ctx) (c : Cond) : bool :=
 Inductive Reads : Type := ReadsRecord (r : string) | ReadsId (ref : Ref).
 
 Definition side_reads (v : Val) : list Reads := match v with Val_VStored x => [ReadsRecord (vStoredArgs_r x)] | _ => [] end.
-Definition cmp_reads (c : Cmp) : list Reads := match c with Cmp_CmpOf x => side_reads (cmpOfArgs_val x) ++ side_reads (cmpOfArgs_val2 x) end.
+Definition cmp_reads (c : Cmp) : list Reads := match c with Cmp_CmpOf x => side_reads (cmpOfArgs_val x) ++ side_reads (cmpOfArgs_val2 x) | Cmp_CMalOf _ => [] | Cmp_CNmalOf _ => [] end.
 Definition cond_reads (c : Cond) : list Reads :=
   match c with
   | Cond_CCmp m => cmp_reads m
@@ -121,7 +125,7 @@ Qed.
 
 Lemma cmpHolds_eq : forall cx c, cmpHolds cx c = cmp_holds_m cx c.
 Proof.
-  intros cx [x]. unfold cmpHolds, cmp_holds_m. destruct (cmpOfArgs_op x); simpl; rewrite ?sameOp_eq, ?exceedsOp_eq; reflexivity.
+  intros cx [x| | ]; [| reflexivity | reflexivity]. unfold cmpHolds, cmp_holds_m. destruct (cmpOfArgs_op x); simpl; rewrite ?sameOp_eq, ?exceedsOp_eq; reflexivity.
 Qed.
 
 Lemma existsFor_eq : forall cx r ref, existsFor cx r ref = record_exists_m cx r ref.
@@ -165,11 +169,11 @@ Lemma refBad_read : forall cx ref, refBad cx ref = read_is_bad cx (inputBad cx) 
 Proof. intros cx ref. unfold refBad, read_is_bad. destruct (inputOf cx (refName ref)); reflexivity. Qed.
 
 Lemma side_bad : forall cx v, (match v with Val_VStored x2 => keyBad cx (vStoredArgs_r x2) | _ => false end) = existsb (read_is_bad cx (inputBad cx)) (side_reads v).
-Proof. intros cx [r|x|b|n]; simpl; try reflexivity. rewrite keyBad_read. simpl. rewrite orb_false_r. reflexivity. Qed.
+Proof. intros cx [r|x|b|n|w]; simpl; try reflexivity. rewrite keyBad_read. simpl. rewrite orb_false_r. reflexivity. Qed.
 
 Lemma cmpBad_eq : forall cx m, cmpBad cx m = existsb (read_is_bad cx (inputBad cx)) (cmp_reads m).
 Proof.
-  intros cx [x]. unfold cmpBad, cmp_reads. rewrite existsb_app, <- !side_bad. unfold hydra.core.lib.logic.or. reflexivity.
+  intros cx [x| | ]; [| reflexivity | reflexivity]. unfold cmpBad, cmp_reads. rewrite existsb_app, <- !side_bad. unfold hydra.core.lib.logic.or. reflexivity.
 Qed.
 
 Lemma flat_map_map : forall {A B C} (f : B -> list C) (g : A -> B) xs, flat_map f (List.map g xs) = flat_map (fun x => f (g x)) xs.

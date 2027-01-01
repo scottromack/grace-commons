@@ -15,14 +15,29 @@ Lemma src_cover : forall cx s1 s2,
 Proof.
   intros cx s1 s2 A P.
   destruct s1 as [m|r ref p]; destruct s2 as [m'|r' ref' p'].
-  - destruct m as [[v op v2]]; destruct m' as [[w op' w2]].
-    cbn [src_lit] in A, P. destruct (cmp_atom_inj cx _ _ _ _ _ _ A) as [Hn [E3 E4]].
-    rewrite !litOfCmp_cmp in P. cbn [lit_positive] in P. cbn [src_true cmpHolds cmpOfArgs_val cmpOfArgs_op cmpOfArgs_val2].
-    destruct op as [u|u|u|u]; destruct op' as [u'|u'|u'|u']; simpl in Hn, P; try (exfalso; apply P; reflexivity); try discriminate Hn;
-      (rewrite E3, E4; unfold hydra.core.lib.logic.not;
-       match goal with |- context [sameOp ?a ?b ?d] => destruct (sameOp a b d) | |- context [exceedsOp ?a ?b ?d] => destruct (exceedsOp a b d) end; simpl; auto).
-  - destruct m as [[v op v2]]. cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
-  - destruct m' as [[v op v2]]. cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
+  - destruct m as [[v op v2]|y|y]; destruct m' as [[w op' w2]|y'|y'].
+    + cbn [src_lit] in A, P. destruct (cmp_atom_inj cx _ _ _ _ _ _ A) as [Hn [E3 E4]].
+      rewrite !litOfCmp_cmp in P. cbn [lit_positive] in P. cbn [src_true cmpHolds cmpOfArgs_val cmpOfArgs_op cmpOfArgs_val2].
+      destruct op as [u|u|u|u|u|u]; destruct op' as [u'|u'|u'|u'|u'|u']; simpl in Hn, P; try (exfalso; apply P; reflexivity); try discriminate Hn;
+        (rewrite E3, E4; unfold hydra.core.lib.logic.not;
+         match goal with |- context [sameOp ?a ?b ?d] => destruct (sameOp a b d) | |- context [exceedsOp ?a ?b ?d] => destruct (exceedsOp a b d) end; simpl; auto).
+    (* a comparison no run gives a meaning yet has the sign true, so of two literals of one atom and opposite signs neither is one of them *)
+    + cbn [src_lit lit_atom lit_positive] in A, P. rewrite litOfCmp_cmp, ?litOfCmp_mal, ?litOfCmp_nmal in A, P. cbn [lit_atom lit_positive] in A, P.
+      destruct op; simpl in A, P; first [exfalso; apply P; reflexivity | discriminate A].
+    + cbn [src_lit lit_atom lit_positive] in A, P. rewrite litOfCmp_cmp, ?litOfCmp_mal, ?litOfCmp_nmal in A, P. cbn [lit_atom lit_positive] in A, P.
+      destruct op; simpl in A, P; first [exfalso; apply P; reflexivity | discriminate A].
+    + cbn [src_lit lit_atom lit_positive] in A, P. rewrite litOfCmp_cmp, ?litOfCmp_mal, ?litOfCmp_nmal in A, P. cbn [lit_atom lit_positive] in A, P.
+      destruct op'; simpl in A, P; first [exfalso; apply P; reflexivity | discriminate A | symmetry in A; discriminate A].
+    + cbn [src_lit lit_positive] in P. rewrite ?litOfCmp_mal, ?litOfCmp_nmal in P. cbn [lit_positive] in P. exfalso. apply P. reflexivity.
+    + cbn [src_lit lit_positive] in P. rewrite ?litOfCmp_mal, ?litOfCmp_nmal in P. cbn [lit_positive] in P. exfalso. apply P. reflexivity.
+    + cbn [src_lit lit_atom lit_positive] in A, P. rewrite litOfCmp_cmp, ?litOfCmp_mal, ?litOfCmp_nmal in A, P. cbn [lit_atom lit_positive] in A, P.
+      destruct op'; simpl in A, P; first [exfalso; apply P; reflexivity | discriminate A | symmetry in A; discriminate A].
+    + cbn [src_lit lit_positive] in P. rewrite ?litOfCmp_mal, ?litOfCmp_nmal in P. cbn [lit_positive] in P. exfalso. apply P. reflexivity.
+    + cbn [src_lit lit_positive] in P. rewrite ?litOfCmp_mal, ?litOfCmp_nmal in P. cbn [lit_positive] in P. exfalso. apply P. reflexivity.
+  - destruct m as [[v op v2]|y|y]; [| cbn [src_lit lit_atom] in A; rewrite litOfCmp_mal in A; cbn [lit_atom] in A; discriminate A | cbn [src_lit lit_atom] in A; rewrite litOfCmp_nmal in A; cbn [lit_atom] in A; discriminate A].
+    cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
+  - destruct m' as [[v op v2]|y|y]; [| cbn [src_lit lit_atom] in A; rewrite litOfCmp_mal in A; cbn [lit_atom] in A; discriminate A | cbn [src_lit lit_atom] in A; rewrite litOfCmp_nmal in A; cbn [lit_atom] in A; discriminate A].
+    cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
   - cbn [src_lit lit_atom lit_positive] in A, P. injection A as E1 E2. subst r'.
     assert (Ee : existsFor cx r ref = existsFor cx r ref').
     { unfold existsFor, refOperand. rewrite E2. reflexivity. }

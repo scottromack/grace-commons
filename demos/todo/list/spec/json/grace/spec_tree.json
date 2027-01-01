@@ -4299,6 +4299,49 @@
   },
   {
    "type": {
+    "name": "grace.spec_tree.BMayCarryArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of BMayCarry, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
     "name": "grace.spec_tree.BNoTakeArgs",
     "body": {
      "variables": [],
@@ -4371,6 +4414,12 @@
           "name": "BCarry",
           "type": {
            "variable": "grace.spec_tree.BCarryArgs"
+          }
+         },
+         {
+          "name": "BMayCarry",
+          "type": {
+           "variable": "grace.spec_tree.BMayCarryArgs"
           }
          },
          {
@@ -5091,6 +5140,14 @@
          {
           "name": "ONexc",
           "type": "unit"
+         },
+         {
+          "name": "OPre",
+          "type": "unit"
+         },
+         {
+          "name": "ONpre",
+          "type": "unit"
          }
         ]
        },
@@ -5230,6 +5287,12 @@
           "type": {
            "literal": "string"
           }
+         },
+         {
+          "name": "VMember",
+          "type": {
+           "literal": "string"
+          }
          }
         ]
        },
@@ -5315,6 +5378,18 @@
           "name": "CmpOf",
           "type": {
            "variable": "grace.spec_tree.CmpOfArgs"
+          }
+         },
+         {
+          "name": "CMalOf",
+          "type": {
+           "variable": "grace.spec_tree.Ref"
+          }
+         },
+         {
+          "name": "CNmalOf",
+          "type": {
+           "variable": "grace.spec_tree.Ref"
           }
          }
         ]

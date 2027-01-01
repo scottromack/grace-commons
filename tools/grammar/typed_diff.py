@@ -67,8 +67,8 @@ def constant_keys(keep: Path, label: str) -> dict[str, str]:
         kind[m.group(1)] = (m.group(2), m.group(3))
     said: dict[str, str] = {}
     for m in re.finditer(r"^\s+(\w+) = (.*) ;$", (keep / "GraceTypedLexEng.gf").read_text(encoding="utf-8"), re.M):
-        head = re.match(r"([a-z]\w*)\s*\(", m.group(2))
-        rhs = m.group(2)
+        rhs = re.sub(r"^mk(Ref)?FldN ", r"mk\1Fld ", m.group(2))        # a field said with no owner (mkFldN) is the lexicon's own reading of the page's inputs, not a thing the field's declaration says
+        head = re.match(r"([a-z]\w*)\s*\(", rhs)
         fld = re.match(r"mkFld (\(.*?\) \"[^\"]*\") \(.*\)$", rhs)      # a field's own words are its heading's; how a signature spells it (the last part) is the field entry's to say
         if fld:
             rhs = fld.group(1)

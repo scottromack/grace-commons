@@ -115,6 +115,13 @@ def own_or_declaration(row: dict, failed_lines: list[dict]) -> str:
     return "declaration" if near & held else "own"
 
 
+def left_to_others(row: dict) -> bool:
+    """A rule left to others (step 7 of the unit `spec-first: every rule of Credential and Task has one tree, or is named`): a Non-goal, a Composition note,
+    and a Capability requirement that declares a setting (`The deployment MAY declare the string cap ...`). They say what others do, not what the atom does."""
+    fam = row.get("family")
+    return fam in ("Non-goal", "Composition note") or (fam == "Capability requirement" and bool(re.search(r"\bdeclare\b", row["text"])))
+
+
 def signatures(lines: dict) -> tuple[int, int]:
     """(actions whose signature lines each have a tree that prints back, actions with a signature)."""
     by_entry: dict[str, list[dict]] = collections.defaultdict(list)
@@ -132,7 +139,9 @@ def count(page: Path) -> dict:
         return {**out, "stops": rep["stops"], "detail": rep.get("detail", "")}
     lines = rep["lines"]
     failed_lines = lines["failed"]
-    rows = rep["rows"]
+    every = rep["rows"]
+    left = [r for r in every if left_to_others(r)]
+    rows = [r for r in every if not left_to_others(r)]          # the share is of the rest: what the page says of the atom, not of others
     c = collections.Counter(verdict_of(r) for r in rows)
     none_rows = [r for r in rows if verdict_of(r) == "none"]
     split = collections.Counter(own_or_declaration(r, failed_lines) for r in none_rows)
@@ -140,7 +149,7 @@ def count(page: Path) -> dict:
                                                                                        ("two" if r["trees"] > 1 else "none"))
                              for r in lines["rows"])
     sig_ok, sig_all = signatures(lines)
-    return {**out, "rules": len(rows), "one": c["one"], "none": c["none"], "two": c["two"], "unprinted": c["unprinted"],
+    return {**out, "rules": len(rows), "left": len(left), "left_typed": sum(1 for r in left if verdict_of(r) in ("one", "unprinted")), "one": c["one"], "none": c["none"], "two": c["two"], "unprinted": c["unprinted"],
             "own": split["own"], "decl": split["declaration"],
             "lines": len(lines["rows"]), "l_one": lc["one"], "l_none": lc["none"], "l_two": lc["two"],
             "l_unprinted": lc["unprinted"], "sig_ok": sig_ok, "sig_all": sig_all,
@@ -152,23 +161,23 @@ def count(page: Path) -> dict:
 
 
 def table(results: list[dict]) -> list[str]:
-    head = ("| atom | rules | one tree | none | two | none: the rule's own | none: its declaration's | lines | one tree | none | two "
+    head = ("| atom | rules of the atom | one tree | none | two | none: the rule's own | none: its declaration's | left to others | lines | one tree | none | two "
             "| signatures typed |")
-    out = [head, "|" + "---|" * 12]
+    out = [head, "|" + "---|" * 13]
     tot = collections.Counter()
     for r in results:
         if "stops" in r:
-            out.append(f"| {r['atom']} | the tool stops: {r['stops'][:70]} | | | | | | | | | | |")
+            out.append(f"| {r['atom']} | the tool stops: {r['stops'][:70]} | | | | | | | | | | | |")
             tot["stops"] += 1
             continue
         out.append(f"| {r['atom']} | {r['rules']} | {r['one'] + r['unprinted']} | {r['none']} | {r['two']} | {r['own']} | {r['decl']} "
-                   f"| {r['lines']} | {r['l_one'] + r['l_unprinted']} | {r['l_none']} | {r['l_two']} | {r['sig_ok']} of {r['sig_all']} |")
-        for k in ("rules", "one", "unprinted", "none", "two", "own", "decl", "lines", "l_one", "l_unprinted", "l_none", "l_two",
+                   f"| {r['left']} | {r['lines']} | {r['l_one'] + r['l_unprinted']} | {r['l_none']} | {r['l_two']} | {r['sig_ok']} of {r['sig_all']} |")
+        for k in ("rules", "left", "one", "unprinted", "none", "two", "own", "decl", "lines", "l_one", "l_unprinted", "l_none", "l_two",
                   "sig_ok", "sig_all", "older", "paragraph"):
             tot[k] += r[k]
         tot["atoms"] += 1
     out.append(f"| **{tot['atoms']} atoms counted** | {tot['rules']} | {tot['one'] + tot['unprinted']} | {tot['none']} | {tot['two']} "
-               f"| {tot['own']} | {tot['decl']} | {tot['lines']} | {tot['l_one'] + tot['l_unprinted']} | {tot['l_none']} | {tot['l_two']} "
+               f"| {tot['own']} | {tot['decl']} | {tot['left']} | {tot['lines']} | {tot['l_one'] + tot['l_unprinted']} | {tot['l_none']} | {tot['l_two']} "
                f"| {tot['sig_ok']} of {tot['sig_all']} |")
     out += ["", f"Read as an older spelling of a form (the same tree, counted apart): {tot['older']} lines or entries. "
                 f"Entries whose `Kind:` line follows a paragraph, passed over and not read: {tot['paragraph']}."]
