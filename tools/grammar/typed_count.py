@@ -117,9 +117,10 @@ def own_or_declaration(row: dict, failed_lines: list[dict]) -> str:
 
 def left_to_others(row: dict) -> bool:
     """A rule left to others (step 7 of the unit `spec-first: every rule of Credential and Task has one tree, or is named`): a Non-goal, a Composition note,
-    and a Capability requirement that declares a setting (`The deployment MAY declare the string cap ...`). They say what others do, not what the atom does."""
+    a Capability requirement that declares a setting (`The deployment MAY declare the string cap ...`), and (unit `spec-first: the effects of Credential and Task are read`,
+    step 5) an External check, which speaks of what the atom does not keep. They say what others do, not what the atom does."""
     fam = row.get("family")
-    return fam in ("Non-goal", "Composition note") or (fam == "Capability requirement" and bool(re.search(r"\bdeclare\b", row["text"])))
+    return fam in ("Non-goal", "Composition note", "External check") or (fam == "Capability requirement" and bool(re.search(r"\bdeclare\b", row["text"])))
 
 
 def signatures(lines: dict) -> tuple[int, int]:

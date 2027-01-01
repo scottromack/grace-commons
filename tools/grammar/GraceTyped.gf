@@ -35,7 +35,7 @@ abstract GraceTyped = {
     -- the entry: its heading, its form lines, an action's signature, a member's name
     Entry ; Hd ; ELn ; [ELn]{1} ; Sig ; SigC ; SigA ; SigR ; Mem ;
     -- the rule, in the four places of step-1.md item 5
-    Rule ; Run ; Chk ; Hst ; Hist ; Stm ;
+    Rule ; Run ; Chk ; Hst ; Hist ; Stm ; Lat Act ; UEff Mode Act ; Oth Rec ; ThE Rec ; [ThE Rec]{2} ;
     -- the typed places
     Act ; Rec ; Fld Rec ; Actor ; Bnd ;
     -- the names an answer's arm may be made of beside a record's fields: a record said as an identifier, a value set, a name a page cites, a term it defines
@@ -174,6 +174,7 @@ abstract GraceTyped = {
     PChk : Chk -> Rule ;                                 -- checked against the declarations
     PHst : Hst -> Rule ;                                 -- a host rule, a hypothesis by name
     PHist : Hist -> Rule ;                               -- a statement over every history
+    PLat : (a : Act) -> Lat a -> Rule ;                  -- a rule of one call that no run gives a meaning yet (the fifth kind: it stands beside the rules that run, and the check refuses a spec that says one)
 
     -- a rule of one call (run): an action, a condition or none, and one effect (rule-forms.md, *The two compared, and settled*, 2 and 5).
     -- The effects are the language's verbs (GRACE-lang Term effect verbs): answer a refusal or a payload, set a field (its verb a place of the form:
@@ -190,6 +191,36 @@ abstract GraceTyped = {
     VGive, VReplace : Verb ;                                             -- the verb of a set: its sense is GRACE-lang Term effect verbs'
     SHost : ({m} : Mode) -> ({a} : Act) -> ({r} : Rec) -> Src m a r ;      -- the host allocated for the call (give the list the list id the host allocated for the call)
     SVal : ({m} : Mode) -> ({a} : Act) -> ({r} : Rec) -> Val m a -> Src m a r ;           -- a value: an input, a stored field, blank, a bound
+
+    -- a rule of one call with no meaning yet: an action, a condition or none, and one effect no run gives a meaning yet. Its effects are UEff's, each a form of its own:
+    -- the interpreter does not run it, keeps_rule is false on a call of the action, and the check refuses it (form-without-a-meaning).
+    LEff : ({m} : Mode) -> ({a} : Act) -> Cnd m a -> UEff m a -> Lat a ;   -- [Complete] MUST leave EVERY field of the task other than task state, completion instant AND completer.
+    ULeave : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Oth r -> UEff m a ;   -- MUST leave EVERY field of the task other than ... (the fields the action changes)
+    -- the effects read and not yet meant, the forms the two atoms say most (rule-forms.md, *The two compared, and settled*, 3 and 4): a field set (record, stand, stamp, give,
+    -- assign, replace: the verb is the word the sentence opens with, and a form names what it prints), and a field left as it was
+    UStand : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Mem -> UEff m a ;              -- stand the task in pending
+    ULeaveStanding : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Mem -> UEff m a ;     -- leave the task standing in pending
+    UStamp : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;           -- stamp completion instant from the injected now   (a field that is no instant has no tree)
+    URecNow : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;          -- record now as registration instant
+    URecNone : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;         -- record no expiry instant
+    URecCarried : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;      -- record a credential name the call carries
+    URecFlds : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> [FaE r] -> UEff m a ;       -- record principal reference, credential type and presented id
+    UGiveCarried : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;     -- give the task the list id the call carries
+    UAssignFresh : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;     -- assign a fresh credential id
+    UReplBlank : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;       -- replace the removal instant with blank
+    UReplBlanks : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> [ThE r] -> UEff m a ;    -- replace the completion instant AND the completer with blank
+    UNoStamp : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;         -- NOT stamp last edit instant
+    UNoChange : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;        -- NOT change the task id   |   NOT change a task's list id
+    UNoChangeOther : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Oth r -> UEff m a ;   -- NOT change a field other than description, note and last edit instant
+    UNoRecordBeside : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;  -- NOT record a field beside the verifier
+    URecTerm : ({m} : Mode) -> ({a} : Act) -> Trm -> UEff m a ;                        -- record the default expiry   (a value the page names by a Term line)
+    UNoRecordField : ({m} : Mode) -> ({a} : Act) -> UEff m a ;                         -- NOT record a field
+    UNoRetain : ({m} : Mode) -> ({a} : Act) -> Trm -> UEff m a ;                       -- NOT retain presented material
+    UNoRetainBeyond : ({m} : Mode) -> ({a} : Act) -> Trm -> (r : Rec) -> Fld r -> UEff m a ;   -- NOT retain credential material beyond the verifier
+    ThOf : (r : Rec) -> Fld r -> ThE r ;                 -- the completer: one field of a list said each with its article
+    OthOne : (r : Rec) -> Fld r -> Oth r ;               -- other than removal instant
+    OthAnd : (r : Rec) -> [FaE r] -> Oth r ;             -- other than description, note and last edit instant (the older spelling of the list, with `and`)
+    OthMany : (r : Rec) -> [FaaE r] -> Oth r ;           -- other than task state, completion instant AND completer
 
     -- a rule checked against the declarations
     BIdentify : Actor -> (r : Rec) -> Fld r -> Chk ;     -- The atom MUST identify a list by the list's list id.

@@ -137,6 +137,7 @@ Definition newFormPoints : forall (_ : grace.spec_interp.Decls) , forall (_ : st
 | grace.spec_tree.Chk_BMayCarry v_ => (fun (x : grace.spec_tree.BMayCarryArgs) => (cons) ((grace.spec_check.Build_Problem) ("form-without-a-meaning"%string) (act) ((cons) (n) (nil))) (nil)) (v_)
 | _ => nil
 end) (c)) (v_)
+| grace.spec_tree.Rule_PLat v_ => (fun (l : grace.spec_tree.PLatArgs) => (((hydra.core.lib.logic.ifElse) (((grace.spec_interp.eqStr) ((fun r_ => (pLatArgs_a) (r_)) (l))) (act))) ((cons) ((grace.spec_check.Build_Problem) ("form-without-a-meaning"%string) (act) ((cons) (n) (nil))) (nil))) (nil)) (v_)
 | grace.spec_tree.Rule_PRun v_ => (fun (u : grace.spec_tree.Run) => (fun x_ => match x_ with
 | grace.spec_tree.Run_RDo v_ => (fun (x : grace.spec_tree.RDoArgs) => (((hydra.core.lib.logic.ifElse) (((hydra.core.lib.logic.and) (((grace.spec_interp.eqStr) ((fun r_ => (rDoArgs_a) (r_)) (x))) (act))) (((hydra.core.lib.logic.or) ((fun x_ => match x_ with
 | grace.spec_tree.Cnd_CIf v_ => (fun (c : grace.spec_tree.Cond) => (fun x_ => match x_ with
@@ -222,12 +223,18 @@ end) (c)) (v_)
 | _ => false
 end) ((fun r_ => (rDoArgs_cnd) (r_)) (x)))) ((fun x_ => match x_ with
 | grace.spec_tree.Eff_ESet v_ => (fun (y : grace.spec_tree.ESetArgs) => (fun x_ => match x_ with
+| grace.spec_tree.Verb_VGive _ => (fun x_ => match x_ with
+| grace.spec_tree.Src_SVal v_ => (fun (v : grace.spec_tree.Val) => true) (v_)
+| _ => false
+end) ((fun r_ => (eSetArgs_src) (r_)) (y))
+| grace.spec_tree.Verb_VReplace _ => (fun x_ => match x_ with
+| grace.spec_tree.Src_SHost _ => true
 | grace.spec_tree.Src_SVal v_ => (fun (v : grace.spec_tree.Val) => (fun x_ => match x_ with
 | grace.spec_tree.Val_VMember v_ => (fun (x2 : string) => true) (v_)
 | _ => false
 end) (v)) (v_)
-| _ => false
-end) ((fun r_ => (eSetArgs_src) (r_)) (y))) (v_)
+end) ((fun r_ => (eSetArgs_src) (r_)) (y))
+end) ((fun r_ => (eSetArgs_verb) (r_)) (y))) (v_)
 | _ => false
 end) ((fun r_ => (rDoArgs_eff) (r_)) (x)))))) ((cons) ((grace.spec_check.Build_Problem) ("form-without-a-meaning"%string) (act) ((cons) (n) (nil))) (nil))) (nil)) (v_)
 end) (u)) (v_)

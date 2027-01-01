@@ -163,7 +163,7 @@ Lemma answer_at_place : forall cx p, In p (answer_rules cx) -> fst p = true ->
     rDoArgs_eff x = Eff_EAnswer q /\ snd p = q.
 Proof.
   intros cx p H Hf. unfold answer_rules in H. destruct (flat_map_nth _ _ _ H) as [i [ru [Hn Hin]]].
-  unfold answer_rule_of in Hin. destruct ru as [u|u|u|u]; try (destruct Hin; fail). destruct u as [x]. destruct (rDoArgs_eff x) as [w|q|y|r|w] eqn:Ee; try (destruct Hin; fail).
+  unfold answer_rule_of in Hin. destruct ru as [u|u|u|u|u]; try (destruct Hin; fail). destruct u as [x]. destruct (rDoArgs_eff x) as [w|q|y|r|w] eqn:Ee; try (destruct Hin; fail).
   destruct (on_action cx (rDoArgs_a x)) eqn:Ha; [|destruct Hin]. destruct Hin as [Hin|[]]. exists i, (Run_RDo x), x, q. subst p. simpl in Hf |- *.
   split; [exact Hn|]. split; [reflexivity|]. split; [simpl; rewrite Ee; reflexivity|]. split; [exact Ha|]. split; [simpl; rewrite Ee; exact Hf|]. split; [exact Ee|]. reflexivity.
 Qed.

@@ -190,7 +190,7 @@ Lemma bind_actionRules : forall (cx : Ctx) {B} (f : RDoArgs -> list B),
   List.flat_map (fun ru => match ru with Rule_PRun (Run_RDo x) => if String.eqb (rDoArgs_a x) (actDecl_name (ctx_act cx)) then f x else [] | _ => [] end) (ctx_rules cx).
 Proof.
   intros cx B f. unfold actionRules, hydra.core.lib.lists.bind. rewrite flat_map_flat. apply flat_map_ext. intros ru.
-  destruct ru as [u|u|u|u]; try reflexivity. destruct u as [x]. cbn. rewrite eqStr_spec.
+  destruct ru as [u|u|u|u|u]; try reflexivity. destruct u as [x]. cbn. rewrite eqStr_spec.
   destruct (String.eqb (rDoArgs_a x) (actDecl_name (ctx_act cx))); simpl; [rewrite app_nil_r|]; reflexivity.
 Qed.
 
@@ -204,6 +204,6 @@ Lemma bind_refusalRules : forall (cx : Ctx) {B} (f : RDoArgs -> list B),
                            | Rule_PRun (Run_RDo x) => if String.eqb (rDoArgs_a x) (actDecl_name (ctx_act cx)) then match rDoArgs_eff x with Eff_ERefuse _ => f x | _ => [] end else []
                            | _ => [] end) (ctx_rules cx).
 Proof.
-  intros cx B f. unfold refusalRules. rewrite bind_filter, bind_actionRules. apply flat_map_ext. intros ru. destruct ru as [u|u|u|u]; try reflexivity. destruct u as [x].
+  intros cx B f. unfold refusalRules. rewrite bind_filter, bind_actionRules. apply flat_map_ext. intros ru. destruct ru as [u|u|u|u|u]; try reflexivity. destruct u as [x].
   destruct (String.eqb (rDoArgs_a x) (actDecl_name (ctx_act cx))); [|reflexivity]. unfold refusalWord. destruct (rDoArgs_eff x); reflexivity.
 Qed.

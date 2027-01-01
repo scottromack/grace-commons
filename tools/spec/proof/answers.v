@@ -21,7 +21,7 @@ Lemma head_answers : forall (cx : Ctx) (rs : list Rule),
 Proof.
   intros cx. induction rs as [|r rs IH]; [reflexivity|].
   unfold hydra.core.lib.lists.bind in *. simpl List.flat_map.
-  destruct r as [u|u|u|u]; try exact IH.
+  destruct r as [u|u|u|u|u]; try exact IH.
   destruct u as [x]. unfold answer_rule_of. unfold on_action. rewrite eqStr_spec.
   destruct (rDoArgs_eff x) as [w|p|y|r|u0] eqn:E; destruct (String.eqb (rDoArgs_a x) (actDecl_name (ctx_act cx))) eqn:Ha;
     destruct (cndHolds cx (rDoArgs_cnd x)) eqn:Hc; simpl; rewrite ?E, ?Hc, ?Ha; simpl; first [exact IH | reflexivity].
@@ -138,7 +138,7 @@ Lemma answer_rule_in : forall cx ru, In ru (ctx_rules cx) ->
                              | _ => True end
   | _ => True end.
 Proof.
-  intros cx ru H. unfold answer_rules. destruct ru as [u|u|u|u]; try exact I. destruct u as [x]. destruct (rDoArgs_eff x) eqn:E; try exact I.
+  intros cx ru H. unfold answer_rules. destruct ru as [u|u|u|u|u]; try exact I. destruct u as [x]. destruct (rDoArgs_eff x) eqn:E; try exact I.
   intros Ha. apply in_flat_map. exists (Rule_PRun (Run_RDo x)). split; [exact H|]. unfold answer_rule_of. rewrite E, Ha. left. reflexivity.
 Qed.
 
@@ -148,7 +148,7 @@ Lemma answer_rule_origin : forall cx q, In q (answer_rules cx) ->
     (exists x p, ru = Rule_PRun (Run_RDo x) /\ rDoArgs_eff x = Eff_EAnswer p /\ on_action cx (rDoArgs_a x) = true /\ q = (cndHolds cx (rDoArgs_cnd x), p)).
 Proof.
   intros cx q H. unfold answer_rules in H. apply in_flat_map in H. destruct H as [ru [Hru H]]. exists ru. split; [exact Hru|].
-  unfold answer_rule_of in H. destruct ru as [u|u|u|u]; try (destruct H; fail). destruct u as [x]. destruct (rDoArgs_eff x) as [w|p|y|r|u0] eqn:E; try (destruct H; fail).
+  unfold answer_rule_of in H. destruct ru as [u|u|u|u|u]; try (destruct H; fail). destruct u as [x]. destruct (rDoArgs_eff x) as [w|p|y|r|u0] eqn:E; try (destruct H; fail).
   destruct (on_action cx (rDoArgs_a x)) eqn:Ha; [|destruct H]. destruct H as [H|[]]. exists x, p. split; [reflexivity|]. split; [exact E|]. split; [exact Ha|]. symmetry. exact H.
 Qed.
 
@@ -171,7 +171,7 @@ Qed.
 Theorem answers_kept : forall cx, Hpay cx -> WfAnswers cx -> forall ru, In ru (ctx_rules cx) -> is_answer_rule ru = true -> keeps_rule cx ru (oI cx) = true.
 Proof.
   intros cx Hp Hw ru Hru Ha. pose proof (answer_rule_in cx ru Hru) as Hin.
-  destruct ru as [u|u|u|u]; try discriminate. destruct u as [x]. simpl in Ha |- *. destruct (rDoArgs_eff x) eqn:E; try discriminate; simpl in Hin.
+  destruct ru as [u|u|u|u|u]; try discriminate. destruct u as [x]. simpl in Ha |- *. destruct (rDoArgs_eff x) eqn:E; try discriminate; simpl in Hin.
   apply keeps_answer_I; [exact Hp|exact Hw|]. intros H Hc. rewrite <- Hc. exact (Hin H).
 Qed.
 Print Assumptions answers_kept.

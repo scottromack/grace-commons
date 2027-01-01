@@ -34,7 +34,7 @@ Qed.
 Lemma kept_is_i : forall sp, WfSpec sp -> forall h st c o, meaning.kept sp h st c o = true -> meaning_i.kept sp h st c o = true.
 Proof.
   intros sp Wf h st c o Hk. rewrite bridge.kept_is. rewrite Hk.
-  destruct (meaning_i.read_call sp h st c) as [cx|] eqn:Er; [|reflexivity]. destruct (Wf h st c cx Er) as [_ [_ [_ Wcv]]].
+  destruct (meaning_i.read_call sp h st c) as [cx|] eqn:Er; [|reflexivity]. destruct (Wf h st c cx Er) as [_ [_ [_ [Wcv _]]]].
   rewrite (answers_only_derived sp h st c o cx Er Wcv Hk). reflexivity.
 Qed.
 
@@ -50,7 +50,7 @@ Lemma call_outcome_i : forall sp, WfSpec sp -> forall h st c o, meaning_i.kept s
 Proof.
   intros sp Wf h st c o Hk. unfold same_outcome.
   destruct (read_call sp h st c) as [cx|] eqn:Er.
-  - rewrite (interpret_some sp h c st cx Er). pose proof (Wf h st c cx Er) as W. destruct W as [Wr [Ww [Wa Wcv]]].
+  - rewrite (interpret_some sp h c st cx Er). pose proof (Wf h st c cx Er) as W. destruct W as [Wr [Ww [Wa [Wcv Wm]]]].
     destruct (kept_parts sp h st c _ cx Er Hk) as [Hrules Hlines]. destruct (lines_parts _ _ Hlines) as [Hrl [Hwn Hao]].
     destruct o as [w|a|u].
     + unfold run_cx. rewrite (refused_agree cx w Hrl). apply eqb_reflx_str.

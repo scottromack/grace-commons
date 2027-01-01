@@ -409,7 +409,21 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     make_("a field of a record the action gives is replaced", lambda v: rs(v).append(run("RReplace", a="act_1", r="rec_1", f="fld_1_2", val=ref("inp_1_1"))),
           [("replace-new-record", "act_1"), ("input-unrecorded", "act_1"), ("give-and-name", "act_1")])
     make_("a field every record carries is given to a record the action does not give",
-          lambda v: rs(v).append(do("act_2", e_set("VGive", "rec_1", "fld_1_3", V("Src", "SVal", ref("inp_2_2"))))), [("give-held-field", "act_2")])
+          lambda v: rs(v).append(do("act_2", e_set("VGive", "rec_1", "fld_1_3", V("Src", "SVal", ref("inp_2_2"))))), [("give-held-field", "act_2"), ("form-without-a-meaning", "act_2")])
+    # unit `spec-first: a rule with no meaning yet stands beside the rules that run, and no page can say one unheard`, step 2: a give of a value and a replace with what the host allocates
+    make_("a value is given to a field of the record the action makes: a form no run gives a meaning",
+          lambda v: rs(v).append(do("act_1", e_set("VGive", "rec_1", "fld_1_2", V("Src", "SVal", ref("inp_1_1"))))), [("form-without-a-meaning", "act_1")])
+    make_("a record's name is replaced with what the host allocates: a form no run gives a meaning",
+          lambda v: rs(v).append(do("act_2", e_set("VReplace", "rec_1", "fld_1_2", V("Src", "SHost")))),
+          [("form-without-a-meaning", "act_2"), ("nowrite-over-effect", "act_2"), ("two-writes-one-field", "act_2")])   # beside the rule Rename has: a second write of the name, and the rule that says NOT write
+
+    # step 3: the fifth kind, a rule of one call no run gives a meaning yet, refused by its action
+    leave = lambda a, oth: V("Rule", "PLat", R("PLatArgs", a=a, lat=V("Lat", "LEff", R("LEffArgs", cnd=V("Cnd", "CNone"), ueff=V("UEff", "ULeave", R("ULeaveArgs", r="rec_1", oth=oth))))))
+    make_("an action leaves every field of a record but one: a rule of the fifth kind, no run gives it a meaning",
+          lambda v: rs(v).append(leave("act_2", V("Oth", "OthOne", R("OthOneArgs", r="rec_1", fld="fld_1_2")))), [("form-without-a-meaning", "act_2")])
+    make_("an action leaves every field of a record but several: a rule of the fifth kind, no run gives it a meaning",
+          lambda v: rs(v).append(leave("act_3", V("Oth", "OthMany", R("OthManyArgs", r="rec_1", faae=[V("FaaE", "FaaOf", R("FaaOfArgs", r="rec_1", fld="fld_1_2")), V("FaaE", "FaaOf", R("FaaOfArgs", r="rec_1", fld="fld_1_3"))])))),
+          [("form-without-a-meaning", "act_3")])
 
     # unit `spec-first: a declaration is said once, first on List, Credential and Task`: a line or an entry the interpreter has no reading of
     def untied(v):   # AH: the Term records line says two records, and no Type entry's Projection is the second's name: its fields are nowhere

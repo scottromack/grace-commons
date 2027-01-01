@@ -52,19 +52,19 @@ Proof. vm_compute. reflexivity. Qed.
 
 Lemma eff_rule_off : forall cx r, keep_eff r = false -> eff_rule cx r = [].
 Proof.
-  intros cx [u|u|u|u] H; try reflexivity. destruct u as [x]. unfold eff_rule. destruct (on_action cx (rDoArgs_a x)); [|reflexivity]. unfold eff_do.
+  intros cx [u|u|u|u|u] H; try reflexivity. destruct u as [x]. unfold eff_rule. destruct (on_action cx (rDoArgs_a x)); [|reflexivity]. unfold eff_do.
   destruct (cndHolds cx (rDoArgs_cnd x)); [|reflexivity]. unfold keep_eff in H. revert H. destruct (rDoArgs_eff x) as [w|p|y|r0|w]; intros H; try reflexivity; try discriminate H.
   destruct y as [v r0 f sr]. destruct v as [v|v], sr as [sr|sr]; try reflexivity; discriminate H.
 Qed.
 Lemma step_rule_off : forall cx r, keep_repl r = false -> step_rule cx r = [].
 Proof.
-  intros cx [u|u|u|u] H; try reflexivity. destruct u as [x]. unfold step_rule. destruct (on_action cx (rDoArgs_a x)); [|reflexivity].
+  intros cx [u|u|u|u|u] H; try reflexivity. destruct u as [x]. unfold step_rule. destruct (on_action cx (rDoArgs_a x)); [|reflexivity].
   destruct (cndHolds cx (rDoArgs_cnd x)); [|reflexivity]. unfold keep_repl in H. revert H. destruct (rDoArgs_eff x) as [w|p|y|r0|w]; intros H; try reflexivity.
   destruct y as [v r0 f sr]. destruct v as [v|v], sr as [sr|sr]; try reflexivity; discriminate H.
 Qed.
 Lemma pair_rule_off : forall cx r0 r, keep_repl r = false -> pair_rule cx r0 r = [].
 Proof.
-  intros cx r0 [u|u|u|u] H; try reflexivity. destruct u as [x]. unfold pair_rule. unfold keep_repl in H. revert H. destruct (rDoArgs_eff x) as [w|p|y|r|w]; intros H; try reflexivity.
+  intros cx r0 [u|u|u|u|u] H; try reflexivity. destruct u as [x]. unfold pair_rule. unfold keep_repl in H. revert H. destruct (rDoArgs_eff x) as [w|p|y|r|w]; intros H; try reflexivity.
   destruct y as [v r f sr]. destruct v as [v|v], sr as [sr|sr]; try reflexivity; discriminate H.
 Qed.
 
@@ -704,7 +704,7 @@ Proof.
                (List.flat_map (fun r => match r with Rule_PChk (Chk_BCarry x) => [(bCarryArgs_r x, List.map (fun e => match e with FaE_FaOf y => faOfArgs_fld y end) (bCarryArgs_fae x))] | _ => [] end) rules))
     by (rewrite Hcr; left; reflexivity).
   apply in_flat_map in H. destruct H as [ru [Hru Hin]].
-  destruct ru as [a|a|a|a]; simpl in Hin; try contradiction. destruct a; simpl in Hin; try contradiction.
+  destruct ru as [a|a|a|a|a]; simpl in Hin; try contradiction. destruct a; simpl in Hin; try contradiction.
   destruct Hin as [E|[]]. injection E as E1 E2. exists b. split; [exact Hru|]. split; [exact E1|].
   assert (Hm : In f (List.map (fun e => match e with FaE_FaOf y => faOfArgs_fld y end) (bCarryArgs_fae b))) by (rewrite E2; exact Hf).
   apply in_map_iff in Hm. destruct Hm as [e [He Hine]]. destruct e as [y]. exists y. split; [exact Hine|exact He].
