@@ -29,10 +29,18 @@
 // that draws a date; the toast faded in, held 6 seconds (paused while the pointer is on it or the person's own focus is
 // in it), faded out, closed at its X, and an older one taken away by a newer; the list a person opens kept in a cookie
 // for the next load (one open at a time is the browser's own `<details name>`); an empty New task… sending nothing.
+// No answer (Dropped Connection; the settings table's reply window, which the page hands over in its `reply-window`
+// meta): a call that gets no answer inside the window is given up by the platform, `AbortSignal.timeout`, with no timer
+// of ours, and comes to fx:error as a call that met no answer, as one that could not leave the page does at once. Its
+// message is the page's own template (`no-answer`: the words, and on a page that has a read the line "Tap Check again
+// when you are back." and Check again), put beside the control that made the call. A late reply is never shown. On a
+// page that has a read the page is then unconfirmed: every other control that makes a call stays off (Unconfirmed 1)
+// until Check again's call answers the page's records, when the messages go and the controls come on (Unconfirmed 3);
+// where it meets no answer too, or answers without the records, the message stays and Check again takes a tap
+// (Unconfirmed 5). A page that has no read has none of this: its controls come on at once.
 (() => {
-  // the no answer message: what happened, and that the outcome is not known (the to-do app's copy words, Dropped
-  // Connection's example, but its Check again, which this page does not offer yet)
-  const NO_ANSWER = "No connection. That may not have gone through. Your words are still here.";
+  const windowMs = () => 1000 * Number(document.querySelector("meta[name=reply-window]")?.content);
+  let unconfirmed = false;
   const calls = () => document.querySelectorAll("[fx-action] button, [fx-action] input, button[fx-action]");
   const takes = (c) => c && c !== document.body && c.isConnected && !c.disabled && !c.closest("[inert]");
   let held = "";
@@ -47,6 +55,8 @@
   // the whole transition (measured, 318 ms of 793). The same update closes them, before the new state is drawn.
   document.addEventListener("fx:config", (e) => {
     const cfg = e.detail.cfg, run = cfg.transition;
+    cfg.signal = AbortSignal.timeout(windowMs());
+    cfg.checkAgain = e.target.matches?.("[data-check-again]") ?? false;
     if (typeof run !== "function") return;
     cfg.transition = (update) => run(() => { const out = update(); closed.forEach((id) => document.getElementById(id)?.removeAttribute("open")); return out; });
   });
@@ -68,8 +78,19 @@
     (takes(h) ? h : document.querySelector("[autofocus]"))?.focus();
   };
   document.addEventListener("fx:finally", () => {
-    document.querySelectorAll("[data-guarded]").forEach((c) => { c.disabled = false; delete c.dataset.guarded; });
+    // while the page is unconfirmed every control but Check again stays off, held apart from the ones a call turned off
+    document.querySelectorAll("[data-guarded]").forEach((c) => {
+      delete c.dataset.guarded;
+      if (unconfirmed && !c.matches("[data-check-again]")) c.dataset.held = ""; else c.disabled = false;
+    });
     refocus();
+  });
+  // Check again's reply that carries the page's records ends it; one that does not is no answer of the read, the
+  // message stays and nothing is drawn
+  document.addEventListener("fx:after", (e) => {
+    const cfg = e.detail.cfg;
+    if (cfg.checkAgain && !e.defaultPrevented && !(cfg.response.ok && / data-records[=\s>]/.test(cfg.text ?? ""))
+        && !cfg.response.headers.get("FX-Location")) e.preventDefault();
   });
   // fixi swaps after fx:finally; a swap that replaced the control (an add's reply) or took it away (a delete's X, an
   // Undo) leaves focus nowhere, so again. A reply that marks a control autofocus inside what it redrew (an added task's
@@ -77,6 +98,10 @@
   // person has put focus somewhere else meanwhile.
   document.addEventListener("fx:swapped", (e) => {
     closed.forEach((id) => document.getElementById(id)?.removeAttribute("open"));
+    if (e.detail.cfg.checkAgain) {
+      unconfirmed = false;
+      document.querySelectorAll("[data-held]").forEach((c) => { c.disabled = false; delete c.dataset.held; });
+    }
     dates(); toasts(); sharing(); confirms();
     const t = e.detail.cfg.target, piece = t.isConnected ? t : document.getElementById(t.id);
     const a = piece?.matches("[autofocus]") ? piece : piece?.querySelector("[autofocus]");
@@ -84,8 +109,15 @@
     if (takes(a) && !moved) a.focus(); else refocus();
   });
   document.addEventListener("fx:error", (e) => {
-    const status = e.target.closest("section")?.querySelector("[role=status]");
-    if (status) { status.textContent = NO_ANSWER; status.className = status.className.replace("sr-only", "text-destructive"); }
+    const no = document.getElementById("no-answer");
+    if (e.detail.cfg.checkAgain) return; // Check again met no answer: the message stands and it takes a tap
+    // beside the control that made the call, else at the top of the page's main region
+    const status = e.target.closest("section")?.querySelector("[role=status]") ?? document.querySelector("main [role=status]");
+    if (status && no) {
+      status.replaceChildren(no.content.cloneNode(true));
+      status.className = status.className.replace("sr-only", "text-destructive");
+    }
+    if (no?.content.querySelector("[data-check-again]")) unconfirmed = true;
   });
   document.addEventListener("click", (e) => {
     // a tap on a list's name edits it in place, and opens or closes nothing: the arrow does that
