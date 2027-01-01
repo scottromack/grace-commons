@@ -269,7 +269,7 @@ def owed_calls(page: Path) -> tuple[dict, dict, list[str]]:
     Follow-up 8 (unit `build: Shared Todo's owed calls are printed from the bond lines`, step 1 of the join's design).
     - ends: for each `<instance> <action>` an offer names under ends, where the deleted parent keys are (the action's
       input of the offer's key, or its answer where it answers the keys) and the on end calls of each need the offer
-      serves that names an on end action, in the order the page lists the atom instances (Key 3, Term owed call).
+      serves that names an on end action, in the order the page lists the atom instances (Key 3, Bond 28).
     - follows: for each `<instance> <action>` a follow-up offer names under after, the answer it names under answering,
       the fields of that answer by place, and each need's runs call: the referential integrity checks of the keys it
       takes (Key 22, through the `calls` read of the offer that serves the runs atom's key need on that key), and the
@@ -1546,6 +1546,18 @@ def row_key_checks(sl: dict, name: str, row_moves: list[dict]) -> tuple[list[dic
                     k = key_check(lx, n, o, inst)
                     if isinstance(k, str):
                         raise Unprinted(f"the {name} row: {k}")
+                    # Bond 25: a key check stands after every earlier call of the row that changes whether a record of the
+                    # offering atom carries the key. This one stands ahead of the row's first call (the value is the call's
+                    # own), so an earlier call of the row that ends such a record, an action the offer names under ends,
+                    # has no form that prints it: the build stops, naming the row, until a page needs it
+                    if not answers_in(v):
+                        ended = [q for q in row_moves[:row_moves.index(m)] if q["kind"] == "call" and q["atom"] == o["instance"]
+                                 and q["action"] in (o["fields"].get("ends") or ())]
+                        if ended:
+                            raise Unprinted(f"the {name} row: {sl['R'].possessive(m['atom'])} {m['action']} takes a key at its "
+                                            f"{i}, and {sl['R'].possessive(ended[0]['atom'])} {ended[0]['action']}, an earlier call of "
+                                            f"the row, ends a record of {o['instance']}: Bond 25 stands the key check after that call, "
+                                            f"and no form prints it there")
                     arg = ("filter", [(k["filter"], v)]) if "filter" in k else v
                     if (k["atom"], j(v)) in made or (k["atom"], k["action"], j([arg])) in made_reads \
                             or (k["atom"], k["action"], j(v)) in done:

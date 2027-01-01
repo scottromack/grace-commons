@@ -1211,6 +1211,22 @@ def main() -> int:
     except LA.Unprinted as e:
         check("a rule that names a scope the row does not grant to the keeper stops the print",
               "App check 74" in str(e) and "`owner`" in str(e), str(e))
+    # Bond 25 (unit `bonds: the order of an app's calls, in six rules`, step 2): a key check stands after every earlier call of
+    # the row that changes whether a record of the offering atom carries the key. row_key_checks puts the check of a value the
+    # call carries ahead of the row's first call, so a planted row that ends a list (List's Delete List, an action the list
+    # offer names under ends) and then takes the list id stops the print, naming the row; no row of Shared Todo is one
+    pl = lambda place, atom, action, args: {"kind": "call", "place": place, "atom": atom, "action": action, "args": args,
+                                            "see": False, "each": None, "when": None, "rule": "the planted row"}
+    add_args = [("input", "list id"), ("input", "description"), ("input", "note")]
+    kept, _ = LA.row_key_checks(stl, "planted", [pl(0, "Task", "Add", add_args)])
+    check("a row that takes a list id and ends no list has the key check ahead of its first call, as before",
+          [(m.get("atom"), m.get("action")) for m in kept if m["kind"] == "call"] == [("List", "Read List"), ("Task", "Add")], kept)
+    try:
+        LA.row_key_checks(stl, "planted", [pl(0, "List", "Delete List", [("input", "list id")]), pl(1, "Task", "Add", add_args)])
+        check("a row that ends a list and then takes its id stops the print, naming the row and Bond 25", False, "")
+    except LA.Unprinted as e:
+        check("a row that ends a list and then takes its id stops the print, naming the row and Bond 25",
+              "the planted row" in str(e) and "Bond 25" in str(e) and "List's Delete List" in str(e), str(e))
     # read invitations' answer joins two reads (unit `build: the join prints a read whose answer joins two reads`): the
     # pending invitations Invitation's Read answers, those whose effective status is pending (Term pending invitation) and
     # whose invitee reference no email Profile's Read Profile answers for a person on the list (App check 62), the
