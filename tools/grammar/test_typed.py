@@ -1167,6 +1167,94 @@ class LeaveRule(unittest.TestCase):
         self.assertFalse(got["trees"][0].startswith("PRun"))
 
 
+class EffectForms(unittest.TestCase):
+    """The unit `spec-first: the effects of Credential and Task are read`, step 4: the effects the two pages say are one tree of the fifth kind each (a field set by a verb,
+    a field left as it was), and a field of another record, a name no line declares and a stamp of a field that is no instant have no tree."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix="typed-effects-")
+        cls.pgf, cls.rep = {}, {}
+        for name in ("task", "credential", "compensating-workflow"):
+            d = Path(cls.tmp) / name
+            d.mkdir()
+            cls.rep[name] = typed.typed(ROOT / "library" / "atoms" / f"{name}.idd", d)
+            cls.pgf[name] = d / "GraceTypedLex.pgf"
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def trees(self, atom, sentence):
+        return typed.parse_sentences(self.pgf[atom], [sentence])[sentence]
+
+    def said(self, atom, sentence):
+        got = self.trees(atom, sentence)
+        self.assertEqual(len(got["trees"]), 1, (sentence, got))
+        self.assertTrue(got["trees"][0].startswith("PLat"), got["trees"][0])
+
+    def refused(self, atom, sentence):
+        got = self.trees(atom, sentence)
+        self.assertEqual(got["trees"], [], f"parsed: {got['trees']}")
+        self.assertTrue(got["error"], "no reason was given")
+
+    def test_a_field_set_is_read_by_each_verb(self):
+        self.said("task", "[Complete] MUST stamp completion instant from the injected now.")
+        self.said("task", "[Add] MUST stand the task in pending.")
+        self.said("task", "[Add] MUST give the task the list id the call carries.")
+        self.said("task", "[Reopen] MUST replace the removal instant with blank.")
+        self.said("task", "[Reopen] MUST replace the completion instant AND the completer with blank.")
+        self.said("credential", "[Register] MUST record now as registration instant.")
+        self.said("credential", "[Register] MUST record principal reference, credential type and presented id.")
+        self.said("credential", "[Register] MUST record a credential name the call carries.")
+        self.said("credential", "[Register] MUST record no expiry instant.")
+        self.said("credential", "[Register] MUST record the default expiry.")
+        self.said("credential", "[Register] MUST assign a fresh credential id.")
+
+    def test_a_field_left_as_it_was_is_read(self):
+        self.said("task", "[Edit] MUST leave the task standing in pending.")
+        self.said("task", "[Edit] MUST NOT stamp last edit instant.")
+        self.said("task", "[Edit] MUST NOT change the task id.")
+        self.said("task", "[Restore] MUST NOT change a task's list id.")
+        self.said("task", "[Edit] MUST NOT change a field other than description, note and last edit instant.")
+        self.said("credential", "[Verify] MUST NOT record a field beside the verifier.")
+        self.said("credential", "[Read] MUST NOT record a field.")
+        self.said("credential", "[Verify] MUST NOT retain presented material.")
+        self.said("credential", "[Register] MUST NOT retain credential material beyond the verifier.")
+
+    def test_several_actions_named_in_one_rule_are_that_rule_once_for_each(self):
+        rows = {r["label"]: r for r in self.rep["task"]["rows"]}
+        self.assertEqual([p["verdict"] for p in rows["Invariant 9.1"]["parts"]], ["one tree"] * 5)
+
+    def test_a_stamp_of_a_field_that_is_no_instant_has_no_tree(self):
+        self.refused("task", "[Complete] MUST stamp completer from the injected now.")
+        self.refused("task", "[Complete] MUST NOT stamp description.")
+        self.refused("credential", "[Register] MUST record now as credential type.")
+
+    def test_a_name_no_line_declares_has_no_tree(self):
+        self.refused("task", "[Add] MUST stand the task in nothing.")
+        self.refused("task", "[Add] MUST stand the note in pending.")
+        self.refused("credential", "[Register] MUST record the nothing.")
+
+    def test_a_field_of_another_record_has_no_tree(self):
+        self.refused("compensating-workflow", "[Abort Saga] MUST give the saga the step number the call carries.")
+        self.refused("compensating-workflow", "[Abort Saga] MUST replace the saga's step number with blank.")
+
+    def test_an_input_of_another_action_is_no_word_of_an_effect(self):
+        self.refused("credential", "[Register] MUST record a reason the call carries.")        # reason is Revoke's input and no field
+
+    def test_no_effect_of_the_two_pages_has_two_trees(self):
+        for atom in ("task", "credential"):
+            ambiguous = [r["label"] for r in self.rep[atom]["rows"] for p in r["parts"] if p["verdict"] == "ambiguous"]
+            self.assertEqual(ambiguous, [], atom)
+
+    def test_the_rules_the_unit_reads_have_one_tree_of_the_fifth_kind(self):
+        rows = {(a, r["label"]): r for a in ("task", "credential") for r in self.rep[a]["rows"]}
+        for key in (("task", "Operation 2"), ("task", "Operation 17"), ("task", "Operation 65"), ("task", "Operation 66"), ("task", "Operation 73"), ("task", "Operation 38"),
+                    ("task", "Operation 91"), ("task", "Operation 84"), ("credential", "Operation 15"), ("credential", "Operation 14"), ("credential", "Operation 9")):
+            self.assertTrue(all(p["verdict"] == "one tree" and p.get("prints back") and p.get("place") == "PLat" for p in rows[key]["parts"]), key)
+
+
 class LongestName(unittest.TestCase):
     """The unit `spec-first: what an action answers has one form for each thing`, step 8: a record whose name begins a field's (Compensating Workflow's `step`
     and `step number`) reads as the longer name where the field is said, and as the record where the record is. The page is Compensating Workflow's own, put

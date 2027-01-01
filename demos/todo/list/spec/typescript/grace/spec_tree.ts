@@ -858,9 +858,154 @@ export interface ULeaveArgs {
 
 
 /**
+ * The arguments of UStand, in the order the grammar gives them
+ */
+export interface UStandArgs {
+  readonly r: string;
+  readonly mem: string;
+}
+
+
+/**
+ * The arguments of ULeaveStanding, in the order the grammar gives them
+ */
+export interface ULeaveStandingArgs {
+  readonly r: string;
+  readonly mem: string;
+}
+
+
+/**
+ * The arguments of UStamp, in the order the grammar gives them
+ */
+export interface UStampArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of URecNow, in the order the grammar gives them
+ */
+export interface URecNowArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of URecNone, in the order the grammar gives them
+ */
+export interface URecNoneArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of URecCarried, in the order the grammar gives them
+ */
+export interface URecCarriedArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of URecFlds, in the order the grammar gives them
+ */
+export interface URecFldsArgs {
+  readonly r: string;
+  readonly fae: ReadonlyArray<FaE>;
+}
+
+
+/**
+ * The arguments of UGiveCarried, in the order the grammar gives them
+ */
+export interface UGiveCarriedArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of UAssignFresh, in the order the grammar gives them
+ */
+export interface UAssignFreshArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of UReplBlank, in the order the grammar gives them
+ */
+export interface UReplBlankArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of UReplBlanks, in the order the grammar gives them
+ */
+export interface UReplBlanksArgs {
+  readonly r: string;
+  readonly the: ReadonlyArray<ThE>;
+}
+
+
+/**
+ * The arguments of UNoStamp, in the order the grammar gives them
+ */
+export interface UNoStampArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of UNoChange, in the order the grammar gives them
+ */
+export interface UNoChangeArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of UNoChangeOther, in the order the grammar gives them
+ */
+export interface UNoChangeOtherArgs {
+  readonly r: string;
+  readonly oth: Oth;
+}
+
+
+/**
+ * The arguments of UNoRecordBeside, in the order the grammar gives them
+ */
+export interface UNoRecordBesideArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of UNoRetainBeyond, in the order the grammar gives them
+ */
+export interface UNoRetainBeyondArgs {
+  readonly trm: string;
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
  * A UEff of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type UEff = { readonly tag: "ULeave"; readonly value: ULeaveArgs };
+export type UEff = { readonly tag: "ULeave"; readonly value: ULeaveArgs } | { readonly tag: "UStand"; readonly value: UStandArgs } | { readonly tag: "ULeaveStanding"; readonly value: ULeaveStandingArgs } | { readonly tag: "UStamp"; readonly value: UStampArgs } | { readonly tag: "URecNow"; readonly value: URecNowArgs } | { readonly tag: "URecNone"; readonly value: URecNoneArgs } | { readonly tag: "URecCarried"; readonly value: URecCarriedArgs } | { readonly tag: "URecFlds"; readonly value: URecFldsArgs } | { readonly tag: "UGiveCarried"; readonly value: UGiveCarriedArgs } | { readonly tag: "UAssignFresh"; readonly value: UAssignFreshArgs } | { readonly tag: "UReplBlank"; readonly value: UReplBlankArgs } | { readonly tag: "UReplBlanks"; readonly value: UReplBlanksArgs } | { readonly tag: "UNoStamp"; readonly value: UNoStampArgs } | { readonly tag: "UNoChange"; readonly value: UNoChangeArgs } | { readonly tag: "UNoChangeOther"; readonly value: UNoChangeOtherArgs } | { readonly tag: "UNoRecordBeside"; readonly value: UNoRecordBesideArgs } | { readonly tag: "URecTerm"; readonly value: string } | { readonly tag: "UNoRecordField" } | { readonly tag: "UNoRetain"; readonly value: string } | { readonly tag: "UNoRetainBeyond"; readonly value: UNoRetainBeyondArgs };
 
 
 /**
@@ -869,6 +1014,15 @@ export type UEff = { readonly tag: "ULeave"; readonly value: ULeaveArgs };
 export interface OthOneArgs {
   readonly r: string;
   readonly fld: string;
+}
+
+
+/**
+ * The arguments of OthAnd, in the order the grammar gives them
+ */
+export interface OthAndArgs {
+  readonly r: string;
+  readonly fae: ReadonlyArray<FaE>;
 }
 
 
@@ -884,7 +1038,22 @@ export interface OthManyArgs {
 /**
  * A Oth of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type Oth = { readonly tag: "OthOne"; readonly value: OthOneArgs } | { readonly tag: "OthMany"; readonly value: OthManyArgs };
+export type Oth = { readonly tag: "OthOne"; readonly value: OthOneArgs } | { readonly tag: "OthAnd"; readonly value: OthAndArgs } | { readonly tag: "OthMany"; readonly value: OthManyArgs };
+
+
+/**
+ * The arguments of ThOf, in the order the grammar gives them
+ */
+export interface ThOfArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * A ThE of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type ThE = { readonly tag: "ThOf"; readonly value: ThOfArgs };
 
 
 /**

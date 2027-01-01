@@ -15,11 +15,11 @@ concrete GraceTypedEng of GraceTyped = {
     Entry, Hd, ELn, [ELn], Sig, SigC, SigA, SigR, Mem = Str ;
     Rule, Run, Chk, Hst, Hist = Str ;
     Lat = { c : Str ; e : Str } ;
-    UEff, Oth = Str ;
+    UEff, Oth, ThE, [ThE] = Str ;
     Stm = { rule : Str ; find : Str ; says : Says } ;
     Act, Rec, Actor, Bnd = Str ;
     Rsn, Vs, Cit, [Cit], Trm = Str ;
-    Fld = { sg : Str ; pl : Str ; sn : Str ; alone : Alone ; bare : Alone } ;
+    Fld = FldR ;
     Inp, Rfs, Pay, Mode, Op, Cmp, Cond, Conj, [Conj], Disj, [Disj] = Str ;
     -- a reference and a value: as they stand, and as they lead a comparison (`IF principal reference EQUALS blank`: an input may lose its article there, an older spelling)
     Ref, Val = { s : Str ; l : Str } ;
@@ -30,19 +30,23 @@ concrete GraceTypedEng of GraceTyped = {
     Nj, [Nj], Ft, Fy, Fl, Fo, Fw, Na, [Na], ArC, [ArC] = Str ;
 
   oper
+    FldR : Type = { sg : Str ; pl : Str ; sn : Str ; alone : Alone ; bare : Alone ; inst : Alone } ;
+    -- a field that is an instant (its last word): a stamp and a record of now are of such a field and of no other
+    isInst : Str -> Alone = \w -> case w of { "instant" => Said ; _ => NotSaid } ;
+    instOnly : FldR -> Str -> Str = \f, s -> case f.inst of { Said => s ; NotSaid => variants {} } ;
     -- a field's two numbers: the plural is the last word with an s ("whose names differ"), and it is said here once
     -- sn is the same field said as a signature's input is (list_id)
     -- A field may be said with no record beside it (a signature's answer, a rule that takes, allocates or reuses one) only where it
     -- is the field of the record that an Identity line identifies by it alone. A record that holds it as a reference says it
     -- with its owner and nowhere else (mkRefFld), so the phrase that says it bare has no tree for that field and one for the other's.
-    mkFld : Str -> Str -> Str -> { sg : Str ; pl : Str ; sn : Str ; alone : Alone ; bare : Alone } = \init, last, snake -> { sg = init ++ last ; pl = init ++ (last + "s") ; sn = snake ; alone = Said ; bare = Said } ;
-    mkRefFld : Str -> Str -> Str -> { sg : Str ; pl : Str ; sn : Str ; alone : Alone ; bare : Alone } = \init, last, snake -> { sg = init ++ last ; pl = init ++ (last + "s") ; sn = snake ; alone = NotSaid ; bare = Said } ;
+    mkFld : Str -> Str -> Str -> FldR = \init, last, snake -> { sg = init ++ last ; pl = init ++ (last + "s") ; sn = snake ; alone = Said ; bare = Said ; inst = isInst last } ;
+    mkRefFld : Str -> Str -> Str -> FldR = \init, last, snake -> { sg = init ++ last ; pl = init ++ (last + "s") ; sn = snake ; alone = NotSaid ; bare = Said ; inst = isInst last } ;
     -- a field's name said with no owner beside it (`the task state`, an older spelling of `the task's state`): only where no input of an action is said in those words,
     -- and no second record holds a field of them, for else the phrase has two trees (mkFldN and mkRefFldN are the two, for a field that is said with its owner alone)
-    mkFldN : Str -> Str -> Str -> { sg : Str ; pl : Str ; sn : Str ; alone : Alone ; bare : Alone } = \init, last, snake -> { sg = init ++ last ; pl = init ++ (last + "s") ; sn = snake ; alone = Said ; bare = NotSaid } ;
-    mkRefFldN : Str -> Str -> Str -> { sg : Str ; pl : Str ; sn : Str ; alone : Alone ; bare : Alone } = \init, last, snake -> { sg = init ++ last ; pl = init ++ (last + "s") ; sn = snake ; alone = NotSaid ; bare = NotSaid } ;
-    ownerless : { sg : Str ; pl : Str ; sn : Str ; alone : Alone ; bare : Alone } -> Str = \f -> case f.bare of { Said => "the" ++ f.sg ; NotSaid => variants {} } ;
-    bareOnly : { sg : Str ; pl : Str ; sn : Str ; alone : Alone ; bare : Alone } -> Str -> Str = \f, s -> case f.alone of { Said => s ; NotSaid => variants {} } ;
+    mkFldN : Str -> Str -> Str -> FldR = \init, last, snake -> { sg = init ++ last ; pl = init ++ (last + "s") ; sn = snake ; alone = Said ; bare = NotSaid ; inst = isInst last } ;
+    mkRefFldN : Str -> Str -> Str -> FldR = \init, last, snake -> { sg = init ++ last ; pl = init ++ (last + "s") ; sn = snake ; alone = NotSaid ; bare = NotSaid ; inst = isInst last } ;
+    ownerless : FldR -> Str = \f -> case f.bare of { Said => "the" ++ f.sg ; NotSaid => variants {} } ;
+    bareOnly : FldR -> Str -> Str = \f, s -> case f.alone of { Said => s ; NotSaid => variants {} } ;
     -- a stored field said with its owner, and the list of the fields an answer carries
     owned : Str -> Str -> Str = \r, f -> "the" ++ r ++ "'s" ++ f ;
     and2 : Str -> Str -> Str = \x, y -> x ++ "AND" ++ y ;
@@ -234,7 +238,30 @@ concrete GraceTypedEng of GraceTyped = {
     PLat a l = l.c ++ a ++ "MUST" ++ l.e ;
     LEff m a c u = { c = c ; e = u } ;
     ULeave m a r o = "leave" ++ "EVERY" ++ "field" ++ "of" ++ "the" ++ r ++ "other" ++ "than" ++ o ;
+    UStand m a r s = "stand" ++ "the" ++ r ++ "in" ++ s ;
+    ULeaveStanding m a r s = "leave" ++ "the" ++ r ++ "standing" ++ "in" ++ s ;
+    UStamp m a r f = instOnly f (bareOnly f ("stamp" ++ f.sg ++ "from" ++ "the" ++ "injected" ++ "now")) ;
+    URecNow m a r f = instOnly f (bareOnly f ("record" ++ "now" ++ "as" ++ f.sg)) ;
+    URecNone m a r f = bareOnly f ("record" ++ "no" ++ f.sg) ;
+    URecCarried m a r f = bareOnly f ("record" ++ variants { "a" ; "an" } ++ f.sg ++ "the" ++ "call" ++ "carries") ;
+    URecFlds m a r fa = "record" ++ fa ;
+    UGiveCarried m a r f = "give" ++ "the" ++ r ++ "the" ++ f.sg ++ "the" ++ "call" ++ "carries" ;
+    UAssignFresh m a r f = bareOnly f ("assign" ++ variants { "a" ; "an" } ++ "fresh" ++ f.sg) ;
+    UReplBlank m a r f = "replace" ++ variants { "the" ++ f.sg ; owned r f.sg } ++ "with" ++ "blank" ;
+    UReplBlanks m a r ts = "replace" ++ ts ++ "with" ++ "blank" ;
+    UNoStamp m a r f = instOnly f (bareOnly f ("NOT" ++ "stamp" ++ f.sg)) ;
+    UNoChange m a r f = "NOT" ++ "change" ++ variants { "the" ++ f.sg ; "a" ++ r ++ "'s" ++ f.sg } ;
+    UNoChangeOther m a r o = "NOT" ++ "change" ++ "a" ++ "field" ++ "other" ++ "than" ++ o ;
+    UNoRecordBeside m a r f = "NOT" ++ "record" ++ "a" ++ "field" ++ "beside" ++ "the" ++ f.sg ;
+    URecTerm m a t = "record" ++ "the" ++ t ;
+    UNoRecordField m a = "NOT" ++ "record" ++ "a" ++ "field" ;
+    UNoRetain m a t = "NOT" ++ "retain" ++ t ;
+    UNoRetainBeyond m a t r f = "NOT" ++ "retain" ++ t ++ "beyond" ++ "the" ++ f.sg ;
+    ThOf r f = "the" ++ f.sg ;
+    BaseThE r a b = a ++ "AND" ++ b ;
+    ConsThE r a as = a ++ "," ++ as ;
     OthOne r f = f.sg ;
+    OthAnd r fa = fa ;
     OthMany r fa = fa ;
     CNone m a = "" ;
     CIf m a c = "IF" ++ c ++ "THEN" ;

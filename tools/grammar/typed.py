@@ -50,7 +50,7 @@ PLACES = OrderedDict([
     ("PLat", "a rule of one call no run gives a meaning yet"),
 ])
 # the fifth list (step-1.md, *The fifth list*): the families of rules that stand outside the 31
-LEFT_TO_OTHERS = ("Non-goal", "Capability requirement", "Composition note")
+LEFT_TO_OTHERS = ("Non-goal", "Capability requirement", "Composition note", "External check")
 
 PUNCT = set("(),:;|_—¶.=")
 NONE = "none"
@@ -803,12 +803,12 @@ def write_lexicon(lx: Lexicon, out: Path) -> Path:
 
 # ------------------------------------------------------------------------------------------------ the rules
 CITE = re.compile(r"^(?P<body>.*?)\s*\((?P<cite>[^()]*\d[^()]*)\)\s*\.$")
-SUBJECT_MANY = re.compile(r"(\[[^\]\n]+\])((?:\s+and\s+\[[^\]\n]+\])+)(?=\s+MUST)")
+SUBJECT_MANY = re.compile(r"(\[[^\]\n]+\])((?:\s*,\s*\[[^\]\n]+\])*(?:\s+and\s+\[[^\]\n]+\])+)(?=\s+MUST)")
 
 
 def prepare(text: str) -> tuple[list[tuple[str, str]], str]:
     """The sentences to parse for one rule and the citation cut from its end. A rule addressed to two actions
-    gives one sentence for each (step 5: `[A] and [B] MUST ...` is two rules, each typed against its own action).
+    gives one sentence for each (step 5: `[A] and [B] MUST ...` is two rules, each typed against its own action; so is `[A], [B] and [C] MUST ...`, three).
     A citation is cut at the end, in parentheses with a number in it (step 11 allows the cut)."""
     cite = ""
     m = CITE.match(text.strip())
