@@ -24345,26 +24345,20 @@
                                                              "application": {
                                                               "function": {
                                                                "cases": {
-                                                                "typeName": "grace.spec_tree.Src",
-                                                                "default": {
-                                                                 "literal": {
-                                                                  "boolean": false
-                                                                 }
-                                                                },
+                                                                "typeName": "grace.spec_tree.Verb",
+                                                                "default": null,
                                                                 "cases": [
                                                                  {
-                                                                  "name": "SVal",
+                                                                  "name": "VGive",
                                                                   "handler": {
                                                                    "lambda": {
-                                                                    "parameter": "v",
-                                                                    "domain": {
-                                                                     "variable": "grace.spec_tree.Val"
-                                                                    },
+                                                                    "parameter": "w",
+                                                                    "domain": "unit",
                                                                     "body": {
                                                                      "application": {
                                                                       "function": {
                                                                        "cases": {
-                                                                        "typeName": "grace.spec_tree.Val",
+                                                                        "typeName": "grace.spec_tree.Src",
                                                                         "default": {
                                                                          "literal": {
                                                                           "boolean": false
@@ -24372,12 +24366,12 @@
                                                                         },
                                                                         "cases": [
                                                                          {
-                                                                          "name": "VMember",
+                                                                          "name": "SVal",
                                                                           "handler": {
                                                                            "lambda": {
-                                                                            "parameter": "x",
+                                                                            "parameter": "v",
                                                                             "domain": {
-                                                                             "literal": "string"
+                                                                             "variable": "grace.spec_tree.Val"
                                                                             },
                                                                             "body": {
                                                                              "literal": {
@@ -24391,7 +24385,115 @@
                                                                        }
                                                                       },
                                                                       "argument": {
-                                                                       "variable": "v"
+                                                                       "application": {
+                                                                        "function": {
+                                                                         "project": {
+                                                                          "typeName": "grace.spec_tree.ESetArgs",
+                                                                          "fieldName": "src"
+                                                                         }
+                                                                        },
+                                                                        "argument": {
+                                                                         "variable": "y"
+                                                                        }
+                                                                       }
+                                                                      }
+                                                                     }
+                                                                    }
+                                                                   }
+                                                                  }
+                                                                 },
+                                                                 {
+                                                                  "name": "VReplace",
+                                                                  "handler": {
+                                                                   "lambda": {
+                                                                    "parameter": "w",
+                                                                    "domain": "unit",
+                                                                    "body": {
+                                                                     "application": {
+                                                                      "function": {
+                                                                       "cases": {
+                                                                        "typeName": "grace.spec_tree.Src",
+                                                                        "default": {
+                                                                         "literal": {
+                                                                          "boolean": false
+                                                                         }
+                                                                        },
+                                                                        "cases": [
+                                                                         {
+                                                                          "name": "SHost",
+                                                                          "handler": {
+                                                                           "lambda": {
+                                                                            "parameter": "h",
+                                                                            "domain": "unit",
+                                                                            "body": {
+                                                                             "literal": {
+                                                                              "boolean": true
+                                                                             }
+                                                                            }
+                                                                           }
+                                                                          }
+                                                                         },
+                                                                         {
+                                                                          "name": "SVal",
+                                                                          "handler": {
+                                                                           "lambda": {
+                                                                            "parameter": "v",
+                                                                            "domain": {
+                                                                             "variable": "grace.spec_tree.Val"
+                                                                            },
+                                                                            "body": {
+                                                                             "application": {
+                                                                              "function": {
+                                                                               "cases": {
+                                                                                "typeName": "grace.spec_tree.Val",
+                                                                                "default": {
+                                                                                 "literal": {
+                                                                                  "boolean": false
+                                                                                 }
+                                                                                },
+                                                                                "cases": [
+                                                                                 {
+                                                                                  "name": "VMember",
+                                                                                  "handler": {
+                                                                                   "lambda": {
+                                                                                    "parameter": "x",
+                                                                                    "domain": {
+                                                                                     "literal": "string"
+                                                                                    },
+                                                                                    "body": {
+                                                                                     "literal": {
+                                                                                      "boolean": true
+                                                                                     }
+                                                                                    }
+                                                                                   }
+                                                                                  }
+                                                                                 }
+                                                                                ]
+                                                                               }
+                                                                              },
+                                                                              "argument": {
+                                                                               "variable": "v"
+                                                                              }
+                                                                             }
+                                                                            }
+                                                                           }
+                                                                          }
+                                                                         }
+                                                                        ]
+                                                                       }
+                                                                      },
+                                                                      "argument": {
+                                                                       "application": {
+                                                                        "function": {
+                                                                         "project": {
+                                                                          "typeName": "grace.spec_tree.ESetArgs",
+                                                                          "fieldName": "src"
+                                                                         }
+                                                                        },
+                                                                        "argument": {
+                                                                         "variable": "y"
+                                                                        }
+                                                                       }
                                                                       }
                                                                      }
                                                                     }
@@ -24406,7 +24508,7 @@
                                                                 "function": {
                                                                  "project": {
                                                                   "typeName": "grace.spec_tree.ESetArgs",
-                                                                  "fieldName": "src"
+                                                                  "fieldName": "verb"
                                                                  }
                                                                 },
                                                                 "argument": {
@@ -24568,7 +24670,7 @@
          },
          "value": {
           "literal": {
-           "string": "point 32: a rule of one call says no operator, comparison or value some run gives no meaning yet"
+           "string": "point 32: a rule of one call says no operator, comparison or value some run gives no meaning yet, and none gives a value to a field or a replace by what the host allocates"
           }
          }
         }

@@ -1208,7 +1208,7 @@ export function litOfCmp (c: $type_spec_tree.Cmp) : any {
 }
 
 /**
- * point 32: a rule of one call says no operator, comparison or value some run gives no meaning yet
+ * point 32: a rule of one call says no operator, comparison or value some run gives no meaning yet, and none gives a value to a field or a replace by what the host allocates
  */
 export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: ReadonlyArray<$type_spec_tree.Rule>) : any {
   function _hoist_grace_spec_check_newFormPoints_1 (act: string, n: number, v1: $type_spec_tree.Chk) : any {
@@ -1518,7 +1518,17 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
       }
     }) (v1);
   }
-  function _hoist_grace_spec_check_newFormPoints_26 (v1: $type_spec_tree.Val) : boolean {
+  function _hoist_grace_spec_check_newFormPoints_26 (v1: $type_spec_tree.Src) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "SVal" :
+        return ((v: any) => true) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_27 (v1: $type_spec_tree.Val) : boolean {
     return ((u) => {
       switch ((u as any).tag) {
         case "VMember" :
@@ -1528,34 +1538,48 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
       }
     }) (v1);
   }
-  function _hoist_grace_spec_check_newFormPoints_27 (v1: $type_spec_tree.Src) : any {
+  function _hoist_grace_spec_check_newFormPoints_28 (v1: $type_spec_tree.Src) : any {
     return ((u) => {
       switch ((u as any).tag) {
+        case "SHost" :
+        return ((h: any) => true) ((u as any).value);
         case "SVal" :
-        return ((v: any) => _hoist_grace_spec_check_newFormPoints_26 (v)) ((u as any).value);
+        return ((v: any) => _hoist_grace_spec_check_newFormPoints_27 (v)) ((u as any).value);
         default:
         return false;
       }
     }) (v1);
   }
-  function _hoist_grace_spec_check_newFormPoints_28 (v1: $type_spec_tree.Eff) : any {
+  function _hoist_grace_spec_check_newFormPoints_29 (y: $type_spec_tree.ESetArgs, v1: $type_spec_tree.Verb) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VGive" :
+        return ((w: any) => _hoist_grace_spec_check_newFormPoints_26 (y.src)) ((u as any).value);
+        case "VReplace" :
+        return ((w: any) => _hoist_grace_spec_check_newFormPoints_28 (y.src)) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_30 (v1: $type_spec_tree.Eff) : any {
     return ((u) => {
       switch ((u as any).tag) {
         case "ESet" :
-        return ((y: any) => _hoist_grace_spec_check_newFormPoints_27 (y.src)) ((u as any).value);
+        return ((y: any) => _hoist_grace_spec_check_newFormPoints_29 (y, y.verb)) ((u as any).value);
         default:
         return false;
       }
     }) (v1);
   }
-  function _hoist_grace_spec_check_newFormPoints_29 (act: string, n: number, v1: $type_spec_tree.Run) : any {
+  function _hoist_grace_spec_check_newFormPoints_31 (act: string, n: number, v1: $type_spec_tree.Run) : any {
     return ((u) => {
       switch ((u as any).tag) {
         case "RDo" :
         return ((x: any) => $mod_core_lib_logic.ifElse (
           $mod_core_lib_logic.and (
             $mod_spec_interp.eqStr (x.a, act),
-            $mod_core_lib_logic.or (_hoist_grace_spec_check_newFormPoints_25 (x.cnd), _hoist_grace_spec_check_newFormPoints_28 (x.eff))),
+            $mod_core_lib_logic.or (_hoist_grace_spec_check_newFormPoints_25 (x.cnd), _hoist_grace_spec_check_newFormPoints_30 (x.eff))),
           () => [{
             point : "form-without-a-meaning",
             action : act,
@@ -1566,13 +1590,13 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
       }
     }) (v1);
   }
-  function _hoist_grace_spec_check_newFormPoints_30 (act: string, n: number, v1: $type_spec_tree.Rule) : any {
+  function _hoist_grace_spec_check_newFormPoints_32 (act: string, n: number, v1: $type_spec_tree.Rule) : any {
     return ((u) => {
       switch ((u as any).tag) {
         case "PChk" :
         return ((c: any) => _hoist_grace_spec_check_newFormPoints_1 (act, n, c)) ((u as any).value);
         case "PRun" :
-        return ((u: any) => _hoist_grace_spec_check_newFormPoints_29 (act, n, u)) ((u as any).value);
+        return ((u: any) => _hoist_grace_spec_check_newFormPoints_31 (act, n, u)) ((u as any).value);
         default:
         return ([] as any);
       }
@@ -1580,7 +1604,7 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
   }
   return $mod_core_lib_lists.bind (
     $mod_core_lib_lists.zipWith (
-      (n: any, r: any) => _hoist_grace_spec_check_newFormPoints_30 (act, n, r),
+      (n: any, r: any) => _hoist_grace_spec_check_newFormPoints_32 (act, n, r),
       $mod_spec_interp.indices ($mod_core_lib_lists.length (rs)),
       rs),
     (x: any) => x);

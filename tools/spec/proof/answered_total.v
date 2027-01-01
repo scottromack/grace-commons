@@ -1100,7 +1100,7 @@ Theorem answered_or_refused : forall sp, check sp = [] -> forall h st c cx, read
   (exists w, run_cx cx = Outcome_Refused w) \/ (exists ans, run_cx cx = Outcome_Answered (Build_Answered ans (writesOf cx))).
 Proof.
   intros sp Hc h st c cx Hr Hs. unfold run_cx. destruct (refusalOf cx) as [w|] eqn:Ef; [left; exists w; reflexivity|]. right.
-  destruct (wf_of_check sp Hc h st c cx Hr) as [_ [Hw [_ Hcov]]].
+  destruct (wf_of_check sp Hc h st c cx Hr) as [_ [Hw [_ [Hcov _]]]].
   assert (Hcar : Carrying cx).
   { intros s f Hin Hcf. destruct (read_call_facts sp h st c cx Hr) as [_ [Hru _]]. rewrite (read_call_store sp h st c cx Hr) in Hin. apply (Hs s f Hin).
     destruct Hcf as [x [Hx [Hxr Hy]]]. rewrite Hru in Hx. exists x. auto. }

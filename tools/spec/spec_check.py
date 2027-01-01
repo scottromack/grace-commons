@@ -556,10 +556,14 @@ def chk_defs() -> list[dict]:
                       ite(and_(eqs(tget("RDoArgs", "a", V("x")), act),
                                or_(tcases("Cnd", tget("RDoArgs", "cnd", V("x")), [("CIf", "c", TT("Cond"), cond_new(V("c")))], default=FALSE),
                                    tcases("Eff", tget("RDoArgs", "eff", V("x")), [("ESet", "y", TT("ESetArgs"),
-                                       tcases("Src", tget("ESetArgs", "src", V("y")), [("SVal", "v", TT("Val"), val_new(V("v")))], default=FALSE))], default=FALSE))),
+                                       tcases("Verb", tget("ESetArgs", "verb", V("y")), [
+                                           # a give of a value and a replace with what the host allocates: two of the four ways a verb and a source meet, and no run gives either a meaning
+                                           ("VGive", "w", UNIT, tcases("Src", tget("ESetArgs", "src", V("y")), [("SVal", "v", TT("Val"), TRUE)], default=FALSE)),
+                                           ("VReplace", "w", UNIT, tcases("Src", tget("ESetArgs", "src", V("y")), [("SHost", "h", UNIT, TRUE), ("SVal", "v", TT("Val"), val_new(V("v")))], default=FALSE))]))],
+                                       default=FALSE))),
                           lst(crec("Problem", point=lit("form-without-a-meaning"), action=act, at=lst(V("n")))),
                           lst()))]))], default=lst())),
-                  "point 32: a rule of one call says no operator, comparison or value some run gives no meaning yet"))
+                  "point 32: a rule of one call says no operator, comparison or value some run gives no meaning yet, and none gives a value to a field or a replace by what the host allocates"))
     # a rule of one call is an action, a condition or none, and one effect (rule-forms.md, *The two compared, and settled*, 2): a refusal needs a condition
     out.append(CF("refusalCondPoints", [("ds", TYI("Decls")), ("act", S), ("rs", L(TT("Rule")))], L(TYC("Problem")),
                   over(tcases("Rule", V("r"), [("PRun", "u", TT("Run"), tcases("Run", V("u"), [("RDo", "x", TT("RDoArgs"),

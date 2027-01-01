@@ -222,12 +222,18 @@ end) (c)) (v_)
 | _ => false
 end) ((fun r_ => (rDoArgs_cnd) (r_)) (x)))) ((fun x_ => match x_ with
 | grace.spec_tree.Eff_ESet v_ => (fun (y : grace.spec_tree.ESetArgs) => (fun x_ => match x_ with
+| grace.spec_tree.Verb_VGive _ => (fun x_ => match x_ with
+| grace.spec_tree.Src_SVal v_ => (fun (v : grace.spec_tree.Val) => true) (v_)
+| _ => false
+end) ((fun r_ => (eSetArgs_src) (r_)) (y))
+| grace.spec_tree.Verb_VReplace _ => (fun x_ => match x_ with
+| grace.spec_tree.Src_SHost _ => true
 | grace.spec_tree.Src_SVal v_ => (fun (v : grace.spec_tree.Val) => (fun x_ => match x_ with
 | grace.spec_tree.Val_VMember v_ => (fun (x2 : string) => true) (v_)
 | _ => false
 end) (v)) (v_)
-| _ => false
-end) ((fun r_ => (eSetArgs_src) (r_)) (y))) (v_)
+end) ((fun r_ => (eSetArgs_src) (r_)) (y))
+end) ((fun r_ => (eSetArgs_verb) (r_)) (y))) (v_)
 | _ => false
 end) ((fun r_ => (rDoArgs_eff) (r_)) (x)))))) ((cons) ((grace.spec_check.Build_Problem) ("form-without-a-meaning"%string) (act) ((cons) (n) (nil))) (nil))) (nil)) (v_)
 end) (u)) (v_)

@@ -164,6 +164,8 @@ Proof.
   - destruct y as [v r f sr]. destruct v as [v|v], sr as [sr|sr]; try reflexivity.
     + rewrite holds_k_is. apply keeps_give_is.
     + rewrite holds_k_is. reflexivity.
+    + rewrite holds_k_is. reflexivity.
+    + rewrite holds_k_is. reflexivity.
   - rewrite holds_k_is. reflexivity.
   - rewrite holds_k_is. reflexivity.
 Qed.
