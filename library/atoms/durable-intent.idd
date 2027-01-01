@@ -158,7 +158,7 @@ Term credential check: passed | failed — the deployment's credential mechanism
 
 Term actor reference: actor_ref — the acting actor the caller names with a credential, which the credential check validates at the seam before the record is appended (Term attested append, Term credential check).
 
-Opens one invocation of the act: acquires the critical section, writes the intent record — where the caller's credential is verified — and returns the pair the adopter carries through the commit to [Close]. The order of step 1's rules is no order of work (GRACE-lang Timing 13): open step 1.6 places the read of open invocations before an acquire, not before step 1's refusals, so an unbound kind is refused with no read and no acquire (open step 1.9), and where a read's answer, journal-unavailable for a failed read included (open step 1.8, open step 3.13b), meets another refusal, [Open]'s refuses line decides which answers (Execution Contract Refusal 1, Read 1).
+Opens one invocation of the act: acquires the critical section, writes the intent record — where the caller's credential is verified — and returns the pair the adopter carries through the commit to [Close]. The order of step 1's rules is no order of work (GRACE-lang Timing 13): open step 1.6 places the read of open invocations before an acquire, not before step 1's refusals, so a call that open step 1.2, open step 1.9 or open step 1.10 refuses is refused with no read and no acquire, a failed read lands journal-unavailable (open step 1.8, open step 3.13b; Execution Contract Read 1 gives way to the answer those steps name), and where a read's answer meets another refusal, [Open]'s refuses line decides which answers (Execution Contract Refusal 1).
 
 Steps:
 
@@ -166,13 +166,13 @@ Steps:
 
    ```
    open step 1.1: [Open] MUST validate act key, actor reference and credential as not blank per Primitive policies, and no other input as not blank: intent data is written as given, blank included (open step 4.3).
-   open step 1.2: IF caller kind EQUALS service THEN [Open] MUST land invalid-request.
+   open step 1.2: IF caller kind EQUALS service THEN [Open] MUST land invalid-request with no read and no acquire.
    open step 1.5: A step-1 refusal MUST write nothing.
    open step 1.6: [Open] MUST NOT acquire the critical section BEFORE reading open invocations at `(kind, act key)` from the journal.
    open step 1.7: IF the read of open step 1.6 shows an open intent open step 3.5 or open step 3.7 refuses THEN [Open] MUST land `act-in-flight(invocation id)` carrying the invocation id open step 3.5 or open step 3.7 carries, with no acquire.
    open step 1.8: IF the read of open step 1.6 fails THEN [Open] MUST land journal-unavailable.
    open step 1.9: IF kind IS NOT IN the bindings table THEN [Open] MUST land invalid-request with no read and no acquire.
-   open step 1.10: IF act key EQUALS blank OR actor reference EQUALS blank OR credential EQUALS blank THEN [Open] MUST land invalid-request.
+   open step 1.10: IF act key EQUALS blank OR actor reference EQUALS blank OR credential EQUALS blank THEN [Open] MUST land invalid-request with no read and no acquire.
    open step 1.11: [Open] MUST NOT read open invocations (open step 1.6) BEFORE making the read of the latest checkpoint of the seal need.
    open step 1.12: IF the read of the latest checkpoint of open step 1.11 answers no answer THEN [Open] MUST land journal-unavailable with no read, no acquire and nothing written.
    ```
@@ -496,7 +496,7 @@ read invocation 21: IF the read of read invocation 20 answers no answer THEN [Re
   ```
   Invariant 6.1: IF outcome envelope EQUALS the true maximum THEN an act MUST NOT commit with an outcome record or an `<kind>.escalated` record the substrate's max payload size could refuse.
   ```
-  *Rests on:* Primitive policy 13a, which holds every closing the sweep or [Resolve] writes after any start to the settings of that start (Execution Contract Logic confinement 17), so an intent opened earlier still fits; the adopter's caps under reference length cap. outcome envelope's truth is an externally-clearable check.
+  *Rests on:* Primitive policy 13a, which holds every closing the sweep or [Resolve] writes after any start to the settings of that start (Execution Contract Logic confinement 17), so an intent opened earlier still fits; the adopter's caps under reference length cap. The outcome envelope's truth is cleared by External check 7.
 
 
 ## When something happens
@@ -945,8 +945,8 @@ Term terms: (named expressions, each declared where it is used) credential check
 ```
 status: doing
 formal: pending — no model; the proof of record is Rocq against the generated code; the rewrite changed the pattern's rules on 2026-12-25 (bindings table 1 said as a setting in the one form, with its bound; the seal's read placed in [Open], [Close], [Refuse] and [Read Invocation], and the start condition invocation completion bound 1 said), so its proofs are generated again in the rewrite's last stage
-last gate: 2027-01-01 — Final Critique 40, a delta round, frozen at f7721af0 — foundational count 1, not clean
-foundational: 2027-01-01 — Final Critique 40 — [Refuse]'s refusal record carries a reason and a constituent code no rule caps and Term largest record leaves it out, and no rule said what [Refuse] answers when the append of refuse step 3.1 answers invalid-payload, so one build landed recording-failure(refusal) and another storage-failure (Execution Contract Read 9), a code [Refuse]'s refuses line does not list (refuse step 3.1, Primitive policy 13a, Term largest record)
+last gate: 2027-01-01 — Final Critique 41, a delta round, frozen at 847eac65 — foundational count 1, not clean
+foundational: 2027-01-01 — Final Critique 41 — open step 1.6 orders the read of open invocations before the acquire only, so a call that step 1 refuses as invalid-request (a service caller, a blank act key, actor reference or credential) was answered invalid-request by a build that refused before any read and journal-unavailable by one that read first and found the read failing (Execution Contract Read 2), the paragraph's claim that the refuses line decides carrying no force (open step 1.2, open step 1.10, open step 1.9)
 retired labels: 12
 open: none
 ```
