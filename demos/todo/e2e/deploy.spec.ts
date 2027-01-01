@@ -166,6 +166,53 @@ test("a full disk, a dirty tree and a word that is not the name each stop before
   expect(wouldDo()).toEqual(before);
 });
 
+test("the stand-in refuses what fly refuses in a flag: --wait-timeout 60 is no duration, and a flag fly does not have is an error", () => {
+  // the stop of 2027-01-01 (`Error: invalid argument "60" for "-w, --wait-timeout" flag: must be a duration like "30s" or "5m"`): the stand-in took any word
+  const fly = (...args: string[]) => spawnSync("bash", [join(todo, "e2e/stand-in-fly/fly"), ...args], { encoding: "utf8", env: { ...process.env, FLY_STAND_DIR: s.fly } });
+  reset();
+  const bad = fly("machine", "stop", "m1", "-a", "grace-todo-staging", "--wait-timeout", "60");
+  expect(bad.status).toBe(1);
+  expect(bad.stderr).toContain('invalid argument "60" for "-w, --wait-timeout" flag: must be a duration like "30s" or "5m"');
+  for (const good of ["60s", "5m", "1m30s"]) expect(fly("machine", "stop", "m1", "-a", "grace-todo-staging", "--wait-timeout", good).status, good).toBe(0);
+  expect(fly("machine", "stop", "m1", "-a", "grace-todo-staging", "-w", "5m").status).toBe(0);
+  expect(fly("machine", "stop", "m1", "--no-such-flag").stderr).toContain("unknown flag: --no-such-flag");
+  expect(fly("machine", "update", "m1", "-a", "grace-todo-staging", "--autostart=maybe").stderr).toContain('invalid argument "maybe" for "--autostart" flag');
+  expect(fly("machine", "update", "m1", "-a", "grace-todo-staging", "--autostart", "false").status).toBe(1);   // a boolean flag takes its value after `=` only
+  expect(fly("machine", "update", "m1", "-a", "grace-todo-staging", "--autostart=false", "--skip-start", "--yes").status).toBe(0);
+  reset();
+});
+
+test("a machine that will not stop stops the run before anything is carried, and the report says what it read of the machines, not that they are stopped", async () => {
+  test.setTimeout(240_000);
+  reset();
+  const before = wouldDo();
+  const r = deploy({ FLY_STAND_STOP_FAIL: "1" });
+  writeFileSync(join(todo, "e2e/.run/deploy-stop-failed-run.txt"), r.all);
+  expect(r.status).not.toBe(0);
+  expect(r.err).toMatch(/could not stop machine m1 of grace-todo-staging/);
+  // what it says: the machines were not all stopped, nothing was carried, and what `fly machine list` answered just now
+  expect(r.err).toMatch(/Done before it stopped:\s+- nothing: no machine was stopped and nothing was carried/);
+  expect(r.err).toMatch(/the machines were not all stopped, and nothing was carried or deployed/);
+  expect(r.err).toMatch(/What it read of grace-todo-staging's machines just now:\s+machine m1: started, autostart true/);
+  expect(r.err).toContain("(none: as read just now no machine is stopped and none has autostart off)");
+  // what it does not say: that the machines are stopped, when none was
+  expect(r.err).not.toMatch(/still stopped|are stopped/);
+  expect(r.err).not.toMatch(/carried the credentials|cannot sign in on the old build/);
+  expect(machines()).toEqual([{ id: "m1", state: "started", config: { services: [{ autostart: true }] } }]);
+  const verbs = calls().map((c) => c.split(" ").slice(0, 2).join(" "));
+  expect(verbs).not.toContain("deploy -c");
+  expect(verbs.filter((v) => v === "machine update")).toEqual([]);
+  expect(alive(Number(readFileSync(join(s.fly, "proxy.pid"), "utf8")))).toBe(false);
+  expect(wouldDo()).toEqual(before);
+  // where fly does not answer the list when the report reads it (the third list: the first two are the script's own): it says that, and not what state they are in
+  reset();
+  const dark = deploy({ FLY_STAND_STOP_FAIL: "1", FLY_STAND_LIST_FAIL_AFTER: "2" });
+  expect(dark.status).not.toBe(0);
+  expect(dark.err).toMatch(/fly did not answer the list of grace-todo-staging's machines, so what state they are in is not known/);
+  expect(dark.err).not.toMatch(/still stopped|are stopped/);
+  expect(wouldDo()).toEqual(before);
+});
+
 test("a whole run carries the store and places the lists, copies outside every repository, and deploys; a second run changes nothing before its deploy", async ({ page }) => {
   test.setTimeout(280_000);
   reset();

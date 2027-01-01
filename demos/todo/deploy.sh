@@ -18,7 +18,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 umask 077
 
 proxy_pid=""
-stage="before"          # before: nothing changed; stopped: the machines are stopped; carried: the credentials and the actor types are carried; deployed: the new build is up
+stage="before"          # before: nothing changed; stopping: the machines are being stopped (some may be, some not: read again on a stop); stopped: the machines are stopped; carried: the credentials and the actor types are carried; deployed: the new build is up
 did=()                  # what was done, in order, said plainly
 failed_say=""
 say() { printf '%s\n' "$*"; }
@@ -34,9 +34,29 @@ machines() {   # one line for each machine of the app: id, state, autostart (tru
     }'
 }
 
-restart_words() {
-  local line
-  while read -r line; do [ -n "$line" ] && say "  fly machine update ${line%% *} -a $app --autostart=true --yes"; done < <(machines 2>/dev/null || true)
+read_machines() {   # what `fly machine list` answers now, read again at the stop and never taken from what was done; read_ok says whether fly answered
+  read_ok=""; read_lines=""
+  if read_lines="$(machines 2>/dev/null)" && [ -n "$read_lines" ]; then read_ok=1; fi
+}
+
+machines_now() {   # the machines as read just now, one line each, or that fly would not say
+  read_machines
+  if [ -n "$read_ok" ]; then
+    local id state autostart
+    while read -r id state autostart; do say "  machine $id: $state, autostart $autostart" >&2; done <<<"$read_lines"
+  else
+    say "  fly did not answer the list of $app's machines, so what state they are in is not known (fly machine list -a $app)." >&2
+  fi
+}
+
+restart_words() {   # for each machine read as stopped or with autostart off (read_machines ran first): the command that starts it again
+  local id state autostart any=""
+  [ -n "$read_ok" ] || return 0
+  while read -r id state autostart; do
+    [ -n "$id" ] || continue
+    if [ "$state" = "stopped" ] || [ "$autostart" = "false" ]; then say "  fly machine update $id -a $app --autostart=true --yes"; any=1; fi
+  done <<<"$read_lines"
+  [ -n "$any" ] || say "  (none: as read just now no machine is stopped and none has autostart off)"
 }
 
 report() {   # on a stop after the machines were stopped: what was done and what was not
@@ -46,14 +66,25 @@ report() {   # on a stop after the machines were stopped: what was done and what
   fi
   say "" >&2
   say "Done before it stopped:" >&2
-  if [ "${#did[@]}" -gt 0 ]; then for d in "${did[@]}"; do say "  - $d" >&2; done; fi
-  if [ "$stage" = "stopped" ]; then
-    say "Not done: the credentials and the actor types were not carried and the new build was not deployed; $app is still the old build and its machines are still stopped." >&2
+  if [ "${#did[@]}" -gt 0 ]; then for d in "${did[@]}"; do say "  - $d" >&2; done; else say "  - nothing: no machine was stopped and nothing was carried" >&2; fi
+  if [ "$stage" = "stopping" ]; then
+    say "Not done: the machines were not all stopped, and nothing was carried or deployed; $app is still the old build, on a store as it was." >&2
+    say "What it read of $app's machines just now:" >&2
+    machines_now
+    say "$old_works_says" >&2
+    say "Run bash deploy.sh $target again once what stopped it is put right; a machine it stopped or turned autostart off on is started again with:" >&2
+    restart_words >&2
+  elif [ "$stage" = "stopped" ]; then
+    say "Not done: the credentials and the actor types were not carried and the new build was not deployed; $app is still the old build." >&2
+    say "What it read of $app's machines just now:" >&2
+    machines_now
     say "$old_works_says" >&2
     say "Run bash deploy.sh $target again once what stopped it is put right, or start the old build again:" >&2
     restart_words >&2
   elif [ "$stage" = "carried" ]; then
-    say "Not done: the new build was not deployed; $app is still the old build and its machines are still stopped." >&2
+    say "Not done: the new build was not deployed; $app is still the old build." >&2
+    say "What it read of $app's machines just now:" >&2
+    machines_now
     say "$old_fails_says" >&2
     say "Put right what stopped it and run bash deploy.sh $target again: a second run on a store already carried changes nothing before its deploy." >&2
     say "Only to have the old build's pages answer meanwhile (nobody can sign in on it):" >&2
@@ -131,12 +162,12 @@ step 3 "stopping $app's machines, so that no call lands between"
 # --skip-start`). fly deploy sets it back from the toml's auto_start_machines.
 initial="$(machines)" || die "could not list $app's machines. Nothing was changed."
 [ -n "$initial" ] || die "$app has no machine. Nothing was changed."
-stage="stopped"
+stage="stopping"
 for pass in 1 2 3; do
   while read -r id state autostart; do
     [ -n "$id" ] || continue
     if [ "$state" != "stopped" ]; then
-      fly machine stop "$id" -a "$app" --wait-timeout 60 >/dev/null || die "could not stop machine $id of $app."
+      fly machine stop "$id" -a "$app" --wait-timeout 60s >/dev/null || die "could not stop machine $id of $app."
       did+=("stopped machine $id of $app")
     fi
     if [ "$autostart" != "false" ]; then
@@ -150,6 +181,7 @@ for pass in 1 2 3; do
   fi
   break
 done
+stage="stopped"
 say "$(machines | wc -l | tr -d ' ') machine(s) stopped, autostart off"
 
 # 4 ------------------------------------------------------------------------------------------------------------------------

@@ -79,7 +79,8 @@ test("a carry of more writes than one commit takes is refused in the dry run, na
   for (const t of TABLES) await s.declare(t);
   const t = oldTable(tables["task Ordering"]);
   const put = (i: number) => ({ kind: "put" as const, table: t, record: { listId: "l" + (i % 7), itemId: "i" + i, place: i } });
-  await s.commit(Array.from({ length: MAX_WRITES + 1 }, (_, i) => put(i)), []);       // XTDB itself would refuse such a commit; the memory store takes it, so the fixture stands
+  const seeded = Array.from({ length: MAX_WRITES + 1 }, (_, i) => put(i));
+  for (let k = 0; k < seeded.length; k += MAX_WRITES) await s.commit(seeded.slice(k, k + MAX_WRITES), []);   // XTDB refuses a commit of more than MAX_WRITES, so the fixture stands in two commits
   const before = await s.positions();
   for (const dryRun of [true, false]) {
     const copy = copyPath();
