@@ -2808,7 +2808,11 @@ class Lowering:
                 fields[objs[0]["detail"]["field"]] = (self.value(objs[1], lab, env), lab)
             elif verb == "stand" and objs and objs[-1]["shape"] == "member":
                 m = objs[-1]["detail"]["member"]
-                fld = next(f for f, p in self.lx.fields.items() if p == self.lx.state_proj)
+                fld = next((f for f, p in self.lx.fields.items() if p == self.lx.state_proj), None)
+                if fld is None:
+                    # (Compensating Workflow's Begin Saga, whose Operation 3 resolves since the memo's forms: a record that
+                    # holds its state in no field of its own) a stop, as every form the lowering does not build is
+                    raise NoForm(lab, f"a stand in {m}, the {self.lx.record} holding its state in no field")
                 fields[fld] = (inject(self.state_t, m), lab)
             elif verb == "record" and objs and objs[0]["shape"] == "lookup" and (objs[0]["detail"] or {}).get("new"):
                 creates = True
