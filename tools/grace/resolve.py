@@ -564,11 +564,6 @@ def held_field(val: "Res", lx: Lexicon) -> str | None:
         hits = [f for f in lx.fields if t.endswith(" " + f) and re.search(rf"\b{re.escape(f)}\b", lx.terms.get(t, ""))]
         if len(hits) == 1:
             return hits[0]
-    # `the default expiry` (Credential Term default expiry: `(now + default validity) — the expiry instant an admitted
-    # register or rotate records ...`, declared arithmetic read as a bound): the field the Term's gloss says it is
-    t = d.get("bound") if val.shape == "constant" else d.get("term") if val.shape == "derived" else None
-    if t and (m := re.search(r" — the ([a-z ]+?) (?:an?|the) ", lx.terms.get(t, ""))) and m.group(1) in lx.fields:
-        return m.group(1)
     return name
 
 
@@ -593,7 +588,12 @@ def role_of(ws: list[str], lx: Lexicon, acts: list[Action]) -> dict | None:
             and all(f"new {lx.key}" in a.answers and lx.key not in a.inputs for a in acts):
         return {"which": "new", "role": r} if r == "new" else {"which": "addressed", "role": r}
     # (a field set's member is only its first word, `successor` of `successor credential id`: no state)
-    if (r in lx.members and lx.members[r] not in lx.field_sets) or r == lx.record or f"{r} {lx.record}" in lx.terms \
+    # a Term of `<role> <record>` of its own is a state or a reading of the record (Credential's `lapsed credential`), no
+    # role, unless it says which record it is (`the credential a [Rotate] call names by its credential id`, Credential
+    # Term prior credential): that Term is the role's own line
+    own = lx.terms.get(f"{r} {lx.record}")
+    if (r in lx.members and lx.members[r] not in lx.field_sets) or r == lx.record \
+            or (own is not None and not own.startswith(f"the {lx.record} ")) \
             or not re.search(rf"\ban? {re.escape(r)} {re.escape(lx.record)}\b", lx.terms.get("actors", "")):
         return None
     if f"{r} {lx.record} id" in lx.fields:
@@ -917,14 +917,6 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     # (Term default validity: `which EXCEEDS zero OR EQUALS unbounded`)
     if s == "unbounded" and (b := next((b for b in sorted(lx.bounds) if "EQUALS unbounded" in lx.terms.get(b, "")), None)):
         return Res("constant", phrase, {"constant": "unbounded", "of bound": b})
-    # `the derived verifier` (Credential Operation 11): the field's value as the page derives it (its record verb
-    # derive; Term derivation function), as `the normalized X` is the page's normalization
-    if core[0] == "derived" and "derive" in lx.record_verbs and " ".join(core[1:]) in lx.fields:
-        f = " ".join(core[1:])
-        fn = next((t for t in sorted(lx.terms) if t.startswith("derivation ") and re.search(
-            rf"\bto an? {re.escape(f)}\b", lx.terms[t])), None)
-        if fn:
-            return Res("derived", phrase, {"by": "derive", "field": f, "function": fn})
     # `an empty sequence for a well-formed <input> matching nothing` (Event Log Operation 16): the records answer,
     # empty, where no record matches the input; the condition is the input's, well-formed (its malformed guard
     # answers first)
@@ -1846,6 +1838,21 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
             raise Stop(phrase, f"record: no derivation function to {f!r}, or {inp!r} is no input of the action")
         return [Res("derived", phrase, {"by": "derive", "field": f, "function": fn, "from": inp}),
                 Res("field", f, {"record": lx.record, "field": f, "which": "addressed"})]
+    if v == "record" and "derived" in o and "as" in o and acts and (m := re.fullmatch(
+            r"the ([a-z ]+?) derived from the ([a-z ]+?) as the (?:([a-z ]+?) 's )?\1", " ".join(o))) \
+            and m.group(1) in lx.fields and "derive" in lx.record_verbs \
+            and (m.group(3) is None or role_of(m.group(3).split(), lx, acts)):
+        # `An admitted register MUST record the verifier derived from the credential material as the verifier`, `An
+        # admitted rotate MUST record the verifier derived from the new credential material as the successor's verifier`
+        # (Credential Operation 11, 59): the function's derivation of the call's own input, into the field of the
+        # record the call records, in its role where the rule names one
+        f, inp = m.group(1), m.group(2)
+        fn = next((x for x in sorted(lx.terms) if x.startswith("derivation ") and re.search(
+            rf"\bto an? {re.escape(f)}\b", lx.terms[x])), None)
+        if fn is None or not all(inp in a.inputs for a in acts):
+            raise Stop(phrase, f"record: no derivation function to {f!r}, or {inp!r} is no input of the action")
+        rl = role_of(m.group(3).split(), lx, acts) if m.group(3) else None
+        return [Res("derived", phrase, {"by": "derive", "field": f, "function": fn, **({"on": rl} if rl else {})})]
     if v == "record" and o in (["a", "field"], ["any", "field"]):
         # `[Verify] MUST NOT record a field` (Credential Operation 26, 54): a frame over every field of every record, so
         # the action writes nothing

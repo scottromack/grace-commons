@@ -946,7 +946,7 @@ class Lowering:
         if k == "derived" and d.get("term") and self.run and not d.get("by"):
             return self.run_value(d["term"], label, env)
         if k == "derived" and d.get("by") == "derive" and any(v == ("derive", d.get("field")) for v in self.seam_fns.values()):
-            # `the derived verifier` (Credential Operation 11): what the host's run of the derivation function derived
+            # `the verifier derived from the credential material as the verifier` (Credential Operation 11, 59): what the host's run of the derivation function derived
             return project(self.read_t, lower_camel(f"derived {d['field']}"), V("reads"))
         if k == "field" and d.get("which") == "new" and d.get("role") and d.get("field") == self.key and self.key:
             # `the successor's credential id` (Credential Operation 39, 41): the key the host allocates for the call,
@@ -2582,7 +2582,7 @@ class Lowering:
                 pass  # `IF the item holds no entry ...`: the present split's other branch
             elif r.get("cond") and verb == "record" and (dk := self.default_arm(r["cond"], objs, act)):
                 # `IF expiry instant EQUALS blank AND the default validity DOES NOT EQUAL unbounded THEN an admitted
-                # register MUST record the default expiry` and `... EQUALS unbounded THEN ... record no expiry instant`
+                # register MUST record the default expiry as the expiry instant` and `... EQUALS unbounded THEN ... record no expiry instant`
                 # (Credential Operation 13, 71): the field's arms where the call supplies none, joined below
                 f, arm, bnd = dk
                 defaulted.setdefault((self.role_target(objs) or "main", f), {})[arm] = \
@@ -6922,8 +6922,8 @@ class Lowering:
         exactly the field's input blank and the bound's unboundedness."""
         if c.get("cmp") == "Equals" and (c["right"].get("detail") or {}).get("constant") == "blank" \
                 and c["left"]["shape"] == "input" and len(objs) == 1 and objs[0]["shape"] == "constant":
-            # `IF expiry instant EQUALS blank THEN an admitted register MUST record the default expiry` (Credential
-            # Operation 13, 62), the default a setting per value: a guard refuses the call where none is declared
+            # `IF expiry instant EQUALS blank THEN an admitted register MUST record the default expiry as the expiry
+            # instant` (Credential Operation 13, 62), the default a setting per value: a guard refuses the call where none is declared
             f, od = c["left"]["detail"].get("field"), objs[0].get("detail") or {}
             bnd = self.now_plus(od.get("bound"))
             if bnd and self.per_value(bnd) and R.held_field(R.Res("constant", "", od), self.lx) == f:
@@ -6983,8 +6983,8 @@ class Lowering:
             return [(objs[0]["detail"]["field"], BLANK)]
         if verb == "record" and len(objs) == 1 and objs[0]["shape"] == "derived" and (objs[0].get("detail") or {}).get("by") == "derive" \
                 and not self.is_required(objs[0]["detail"]["field"]):
-            # `IF the credential type names a derivation function THEN an admitted register MUST record the derived
-            # verifier` (Credential Operation 11, State 17, 18): a field given where the type names the function, and
+            # `IF the credential type names a derivation function THEN an admitted register MUST record the verifier
+            # derived from the credential material as the verifier` (Credential Operation 11, State 17, 18): a field given where the type names the function, and
             # none where it names none
             return [(objs[0]["detail"]["field"], self.value(objs[0], label, env))]
         if verb == "record" and len(objs) == 1 and objs[0]["shape"] in ("field", "input") and not env.get("addressed") \
