@@ -222,7 +222,7 @@ Kind: Operation
 
 ```
 list(person_reference)
-  answers favorites(item_reference, first_marked_instant)
+  answers every favorite(item_reference, first_marked_instant)
 ```
 
 ```

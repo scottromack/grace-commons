@@ -298,7 +298,7 @@ Kind: Operation
 
 ```
 list(target_reference)
-  answers comments(comment_id, parent_comment_id, author_reference, text, added_instant, status)
+  answers every comment(comment_id, parent_comment_id, author_reference, text, added_instant, status)
 ```
 
 ```

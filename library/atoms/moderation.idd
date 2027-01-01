@@ -307,7 +307,7 @@ Kind: Operation
 
 ```
 look_up(posting_reference)
-  answers standings(visibility, replies, placement)
+  answers every standing(visibility, replies, placement)
 ```
 
 ```

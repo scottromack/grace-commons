@@ -228,7 +228,7 @@ Kind: Operation
 
 ```
 tags_on(item_reference)
-  answers tags(tag_id, tag_name)
+  answers every tag(tag_id, tag_name)
 ```
 
 ```
@@ -246,7 +246,7 @@ Kind: Operation
 
 ```
 items_with(tag_id)
-  answers items(item_reference)
+  answers every item_reference
 ```
 
 ```
@@ -264,7 +264,7 @@ Kind: Operation
 
 ```
 list_tags()
-  answers tags(tag_id, tag_name)
+  answers every tag(tag_id, tag_name)
 ```
 
 ```

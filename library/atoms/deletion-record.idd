@@ -142,8 +142,6 @@ Term window end: the instant the [List Destroyed] window closes — a [Window En
 
 Term matching deletion record: a deletion record of the destroyed pattern whose destruction instant falls in the window. Where none match the answer is empty.
 
-Term none: the answer [Read Deletion Record] gives where no deletion record names the destroyed pattern and the destroyed id — never destroyed through this atom, which is not the same as never existing.
-
 The retention service retries the purge of `inv_8c21` after a timeout it misread as a failure: `record_destruction(destroyed_pattern: "event-log", destroyed_id: "inv_8c21", ...)` → duplicate (Operation 4). The first call landed; the record stays destroyed once.
 
 #### Retention Purge
@@ -265,15 +263,8 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
 | [Read Deletion Record] | a deletion record names the pair | the deletion record | none (Operation 12) |
-| [Read Deletion Record] | no deletion record names the pair | [None] | none (Operation 13) |
+| [Read Deletion Record] | no deletion record names the pair | none | none (Operation 13) |
 | [Read Deletion Record] | a blank pattern or id, a pattern or id over its cap, or a pattern or id that is not a string | [Invalid Request] | none (Operation 14) |
-
-#### None
-
-Kind:       Member
-Member of:  the Read Deletion Record answer
-Role:       Outcome
-Projection: none
 
 ### List Destroyed
 
@@ -283,7 +274,7 @@ Kind: Operation
 
 ```
 list_destroyed(destroyed_pattern, window_start, window_end)
-  answers the matching deletion records
+  answers every deletion_record
   refuses invalid-request
 ```
 
@@ -531,7 +522,7 @@ Term cadences: empty.
 
 Term qualifiers: migrated — drafted in GRACE lang v0.69 (2026-11-01) through the Grace connector.
 
-Term terms: deletion record, destroyed record, destroyed id, destroyed pattern, authority reference, actor reference, key value, key word, key values, key value cap, seam, authority kind, deployment kind, reference cap, pattern name cap, now, destruction instant, recognized kinds, string input, derived from a person's data, window, window start, window end, matching deletion record, none, committed version.
+Term terms: deletion record, destroyed record, destroyed id, destroyed pattern, authority reference, actor reference, key value, key word, key values, key value cap, seam, authority kind, deployment kind, reference cap, pattern name cap, now, destruction instant, recognized kinds, string input, derived from a person's data, window, window start, window end, matching deletion record, committed version.
 
 Term cited: malformed: Shared vocabulary.
 
@@ -550,7 +541,6 @@ Term cited: malformed: Shared vocabulary.
 [Key Values]: #key-values
 [Now]: #now
 [Recorded]: #recorded
-[None]: #none
 [Window Start]: #window-start
 [Window End]: #window-end
 [Retention Purge]: #retention-purge

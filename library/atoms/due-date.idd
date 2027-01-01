@@ -191,7 +191,7 @@ Operation 16: [Read] MUST NOT write.
 | Call | Case | Answer | Effect on the due dates |
 |---|---|---|---|
 | [Read] | a due date for the item | [Found], with its due day | none (Operation 13, Operation 16) |
-| [Read] | no due date for the item, or the item reference blank, over the string cap, or not a string | [None] | none (Operation 14, Operation 15, Operation 16) |
+| [Read] | no due date for the item, or the item reference blank, over the string cap, or not a string | none | none (Operation 14, Operation 15, Operation 16) |
 
 - `read("")` — answers none: the reference is blank (Operation 15).
 
@@ -201,13 +201,6 @@ Kind:       Member
 Member of:  the read answer
 Role:       Outcome
 Projection: found
-
-#### None
-
-Kind:       Member
-Member of:  the read answer
-Role:       Outcome
-Projection: none
 
 ## What is and what should never be (Invariants)
 
@@ -352,7 +345,6 @@ Term cited: malformed: Shared vocabulary.
 [Item Reference]: #item-reference
 [Due Day]: #due-day
 [Found]: #found
-[None]: #none
 [Invalid Item Reference]: #invalid-item-reference
 [Invalid Date]: #invalid-date
 [Storage Failure]: #storage-failure

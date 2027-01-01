@@ -502,7 +502,7 @@ Kind: Operation
 
 ```
 read(query)
-  answers consent_records
+  answers every consent_record
   refuses invalid-query
 ```
 

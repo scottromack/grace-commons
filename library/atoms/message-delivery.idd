@@ -224,7 +224,7 @@ Term exhausted: an answer that says a delivery's last attempt is spent, so the d
 
 | Call | Case | Answer | Effect on the deliveries |
 |---|---|---|---|
-| [Take Due] | no head is due | [None] | none, no write (Operation 5, Operation 6) |
+| [Take Due] | no head is due | none | none, no write (Operation 5, Operation 6) |
 | [Take Due] | the chosen head has attempts left | [Taken], its delivery id and its attempt | the attempt is counted, and the head is held until the attempt hold ends (Operation 9, Operation 10, Operation 11) |
 | [Take Due] | the chosen head has no attempt left: its last attempt was taken and its hold has passed with no report, or a lowered attempt limit leaves its attempt count at or past the limit | [Exhausted], its delivery id | the head ends failed (Operation 7, Operation 8) |
 
@@ -241,13 +241,6 @@ Kind:       Member
 Member of:  the Take Due answer and the Report Miss answer
 Role:       Outcome
 Projection: exhausted
-
-#### None
-
-Kind:       Member
-Member of:  the Take Due answer
-Role:       Outcome
-Projection: none
 
 ### Acknowledge
 
@@ -633,7 +626,6 @@ Term cited: delivery id: Shared vocabulary.
 [Storage Failure]: #storage-failure
 [Taken]: #taken
 [Exhausted]: #exhausted
-[None]: #none
 [Unknown Delivery]: #unknown-delivery
 [Already Ended]: #already-ended
 [Not Current Attempt]: #not-current-attempt

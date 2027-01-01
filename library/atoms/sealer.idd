@@ -49,7 +49,7 @@ Kind: Operation
 
 ```
 seal(threshold)
-  answers evidence id
+  answers evidence_id
   refuses nothing-to-seal | bound-exceeded | mechanism-failure(reason) | invalid-request | recording-failure(seal position)
 ```
 

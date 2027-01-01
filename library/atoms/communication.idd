@@ -517,7 +517,7 @@ Kind: Operation
 
 ```
 history_for(reference, optional start_instant, optional end_instant)
-  answers communications(communication)
+  answers every communication
 ```
 
 ```

@@ -226,13 +226,56 @@ def value_set_members(terms: dict[str, str]) -> dict[str, str]:
 # takes the place of all of them later. A page not in this list says its arms as it always did (four pages already write `every`, and the
 # readers know that word on them).
 #   (page, action's signature name or "", arm as the signature says it, spaces for underscores) -> the word the readers know
+# --- OLD_ARMS: written by rounds/side/answers-rest/script/old_arms.py; a row is kept only where a print of tools/grace moves without it ---
 OLD_ARMS = {
-    ("credential", "", "every credential"): "the matching credentials",
-    ("credential", "rotate", "credential id"): "new credential id",    # the new one's: Operation 41 says whose
-    ("task", "", "every task"): "tasks",
-    ("task", "", "every task id"): "task ids",
-    ("permissions", "", "every grant"): "the matching grants",
+    ('assignment', 'reassign', 'assignment id'): 'new assignment id',
+    ('assignment', 'reassign_for_task', 'assignment id'): 'new assignment id',
+    ('assignment', '', 'every assignment'): 'assignments',
+    ('capability', '', 'every capability'): 'the matching capabilities',
+    ('category', '', 'every category id'): 'categories(category_id)',
+    ('category', '', 'every category(category_id, parent_category_id, category_name, position, status)'): 'categories(category_id, parent_category_id, category_name, position, status)',
+    ('category', '', 'every item reference'): 'items(item_reference)',
+    ('comment', '', 'every comment(comment_id, parent_comment_id, author_reference, text, added_instant, status)'): 'comments(comment_id, parent_comment_id, author_reference, text, added_instant, status)',
+    ('communication', '', 'every communication'): 'communications(communication)',
+    ('consent', '', 'every consent record'): 'consent records',
+    ('credential', 'rotate', 'credential id'): 'new credential id',
+    ('credential', '', 'every credential'): 'the matching credentials',
+    ('deletion-record', '', 'every deletion record'): 'the matching deletion records',
+    ('favorite', '', 'every favorite(item_reference, first_marked_instant)'): 'favorites(item_reference, first_marked_instant)',
+    ('gift-card', '', 'gift_card(balance, currency)'): 'balance(balance, currency)',
+    ('invitation', '', 'every invitation'): 'the matching invitations',
+    ('medication-order', '', 'every order'): 'the matching orders',
+    ('medication-order', 'amend', 'order id'): 'new order id',
+    ('moderation', '', 'every standing(visibility, replies, placement)'): 'standings(visibility, replies, placement)',
+    ('notification', '', 'every notification id'): 'notification ids',
+    ('notification-preference', '', 'every preference record'): 'preference records',
+    ('open-time', '', 'every span(span_id, start, end, limit)'): 'spans(span_id, start, end, limit)',
+    ('ordering', '', 'every item id'): 'items(item_id)',
+    ('parent-link', '', 'every child item'): 'children(child_item)',
+    ('permissions', '', 'every grant'): 'the matching grants',
+    ('post', '', 'every post(author_reference, title, body, status, published_instant)'): 'posts(author_reference, title, body, status, published_instant)',
+    ('post', '', 'every post(post_id, author_reference, title, published_instant)'): 'posts(post_id, author_reference, title, published_instant)',
+    ('post', '', 'every post(post_id, title, status)'): 'posts(post_id, title, status)',
+    ('product-catalog', '', 'found(name, options, variant_ids)'): 'found(name, options, variant ids)',
+    ('product-catalog', '', 'found(product_id, values)'): 'found(product id, values)',
+    ('punch-card', '', 'punch_card(stamps, goal)'): 'stamps(stamps, goal)',
+    ('restorable-delete', '', 'every deletion(item_reference, deleted_instant, restore_deadline)'): 'items(item_reference, deleted_instant, restore_deadline)',
+    ('restorable-delete', '', 'every deletion(item_reference, restore_deadline)'): 'items(item_reference, restore_deadline)',
+    ('retention-window', '', 'every retention'): 'every matching retention',
+    ('role', '', 'every role name'): 'roles(role_name)',
+    ('selective-disclosure', '', 'every disclosure record'): 'the matching disclosure records',
+    ('session', '', 'every session'): 'the matching sessions',
+    ('shipping-option', '', 'every shipping region'): 'regions(shipping_region)',
+    ('shipping-option', '', 'every shipping_option(shipping_option_id, option_name)'): 'options(shipping_option_id, option_name)',
+    ('signing-key-ring', '', 'every key id'): 'key ids',
+    ('state-machine', '', 'every workflow id'): 'workflow ids',
+    ('subscription', '', 'every subscriber ref'): 'subscriber refs',
+    ('tag', '', 'every item reference'): 'items(item_reference)',
+    ('tag', '', 'every tag(tag_id, tag_name)'): 'tags(tag_id, tag_name)',
+    ('task', '', 'every task'): 'tasks',
+    ('task', '', 'every task id'): 'task ids',
 }
+# --- end OLD_ARMS ---
 
 
 def old_arm(arm: str, sig: str, page: Path) -> str:

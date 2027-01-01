@@ -178,7 +178,7 @@ Kind: Operation
 
 ```
 add_product(name, optional options)
-  answers product id
+  answers product_id
   refuses invalid-request | invalid-name | invalid-options | storage-failure
 ```
 
@@ -259,7 +259,7 @@ Kind: Operation
 
 ```
 add_variant(product_id, optional values)
-  answers variant id
+  answers variant_id
   refuses invalid-request | invalid-id | unknown-product | invalid-values | duplicate-variant | storage-failure
 ```
 
@@ -353,12 +353,10 @@ Kind: Operation
 
 ```
 read_product(product_id)
-  answers found(name, options, variant ids) | none
+  answers found(name, options, variant_ids) | none
 ```
 
 Term found: what one record holds, as a read answers it.
-
-Term none: the answer of a read that carries nothing.
 
 ```
 Operation 19: IF a product carries the product id THEN [Read Product] MUST answer the product's name, the product's options in the product's order AND the variant ids of EVERY variant carrying the product id in code point order (Execution Contract Logic confinement 10).
@@ -369,7 +367,7 @@ Operation 21: [Read Product] MUST NOT write.
 | Call | Case | Answer | Effect on the catalog |
 |---|---|---|---|
 | [Read Product] | the product exists | [Found], its name, its options and its variant ids | none (Operation 19, Operation 21) |
-| [Read Product] | no product exists for the product id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the product was removed | [None] | none (Operation 20, Operation 21) |
+| [Read Product] | no product exists for the product id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the product was removed | none | none (Operation 20, Operation 21) |
 
 ### Read Variant
 
@@ -377,7 +375,7 @@ Kind: Operation
 
 ```
 read_variant(variant_id)
-  answers found(product id, values) | none
+  answers found(product_id, values) | none
 ```
 
 ```
@@ -389,7 +387,7 @@ Operation 24: [Read Variant] MUST NOT write.
 | Call | Case | Answer | Effect on the catalog |
 |---|---|---|---|
 | [Read Variant] | the variant exists | [Found], its product id and its values | none (Operation 22, Operation 24) |
-| [Read Variant] | no variant exists for the variant id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the variant was removed | [None] | none (Operation 23, Operation 24) |
+| [Read Variant] | no variant exists for the variant id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the variant was removed | none | none (Operation 23, Operation 24) |
 
 #### Found
 
@@ -397,13 +395,6 @@ Kind:       Member
 Member of:  the read answer
 Role:       Outcome
 Projection: found
-
-#### None
-
-Kind:       Member
-Member of:  the read answer
-Role:       Outcome
-Projection: none
 
 ## What is and what should never be (Invariants)
 
@@ -547,7 +538,7 @@ Term cadences: empty.
 
 Term qualifiers: new — drafted 2026-12-26 by the second lane, predesign first.
 
-Term terms: product, name, options, option name, option count, variant, variant's product, values, option value, value count, removed variants, found, none, string cap.
+Term terms: product, name, options, option name, option count, variant, variant's product, values, option value, value count, removed variants, found, string cap.
 
 Term cited: product id, variant id, item: Shared vocabulary.
 
@@ -578,7 +569,6 @@ Term cited: product id, variant id, item: Shared vocabulary.
 [Unknown Variant]: #unknown-variant
 [Duplicate Variant]: #duplicate-variant
 [Found]: #found
-[None]: #none
 
 ## Status
 

@@ -192,7 +192,7 @@ Kind: Operation
 
 ```
 check_balance(card_code)
-  answers balance(balance, currency)
+  answers gift_card(balance, currency)
   refuses not-known
 ```
 

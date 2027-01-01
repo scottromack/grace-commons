@@ -422,7 +422,7 @@ Kind: Operation
 
 ```
 read(query)
-  answers every matching retention
+  answers every retention
   refuses invalid-query
 ```
 

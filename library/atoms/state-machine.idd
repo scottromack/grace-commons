@@ -591,7 +591,7 @@ Kind: Operation
 
 ```
 workflows_about(subject_ref)
-  answers workflow_ids
+  answers every workflow_id
   refuses invalid-request
 ```
 

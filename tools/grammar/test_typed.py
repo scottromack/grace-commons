@@ -1089,7 +1089,7 @@ class LongestName(unittest.TestCase):
             return typed.typed(page, Path(d) / "build")
 
     def test_a_record_that_begins_a_fields_name_is_the_record_where_it_is_said_alone(self):
-        rep = self.built((("Projection: step number", "Projection: step_number"), ("Projection: step state", "Projection: step_state")))
+        rep = self.built(())                               # the page as it is: its Projections are `step_number` and `step_state`
         failed = {f["label"] for f in rep["rules"]["failed"]}
         self.assertNotIn("State 3", failed)                # EVERY step MUST carry saga id, step number, compensation and step state.
         self.assertNotIn("State 1", failed)                # EVERY saga MUST carry saga id and phase.
@@ -1098,8 +1098,9 @@ class LongestName(unittest.TestCase):
         self.assertEqual(rep["lexicon"]["problems"], [])
 
     def test_the_pages_own_spelling_with_a_space_has_no_tree_and_is_named(self):
-        # `Projection: step number` is two words where a Projection is one name (`step_number`); the only two on the 75 pages
-        rep = self.built(())
+        # `Projection: step number` is two words where a Projection is one name (`step_number`); they were the only two on the 75 pages, and the
+        # page has `step_number` and `step_state` now (unit `spec-first: what an action answers, on the other pages, by the script`, step 4): the plant
+        rep = self.built((("Projection: step_number", "Projection: step number"), ("Projection: step_state", "Projection: step state")))
         bad = [r["text"] for r in rep["lines"]["rows"] if r["trees"] != 1]
         self.assertIn("Projection: step number", bad)
         self.assertIn("State 3", {f["label"] for f in rep["rules"]["failed"]})

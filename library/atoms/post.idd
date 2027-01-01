@@ -271,7 +271,7 @@ Kind: Operation
 
 ```
 look_up(post_id)
-  answers posts(author_reference, title, body, status, published_instant)
+  answers every post(author_reference, title, body, status, published_instant)
 ```
 
 ```
@@ -292,7 +292,7 @@ Kind: Operation
 
 ```
 list_published()
-  answers posts(post_id, author_reference, title, published_instant)
+  answers every post(post_id, author_reference, title, published_instant)
 ```
 
 ```
@@ -309,7 +309,7 @@ Kind: Operation
 
 ```
 list_by_author(author_reference)
-  answers posts(post_id, title, status)
+  answers every post(post_id, title, status)
 ```
 
 ```

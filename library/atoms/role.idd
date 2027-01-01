@@ -271,7 +271,7 @@ Kind: Operation
 
 ```
 look_up(person_reference)
-  answers roles(role_name)
+  answers every role_name
 ```
 
 ```

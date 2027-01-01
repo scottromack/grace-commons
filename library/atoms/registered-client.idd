@@ -202,8 +202,6 @@ read_client(client_id)
   answers found(name, redirect_addresses) | none
 ```
 
-Term none: the answer of [Read Client] and of [Agent For] that carries nothing.
-
 ```
 Operation 5: IF a client carries the client id THEN [Read Client] MUST answer the client's name AND redirect addresses.
 Operation 6: IF no client EXISTS for the client id, including a client id that is not a string, OR the client id EQUALS blank OR the client id EXCEEDS the string cap THEN [Read Client] MUST answer none.
@@ -213,7 +211,7 @@ Operation 7: [Read Client] MUST NOT write.
 | Call | Case | Answer | Effect on the clients and pairings |
 |---|---|---|---|
 | [Read Client] | the client exists | [Found], its name and redirect addresses | none (Operation 5, Operation 7) |
-| [Read Client] | no client exists for the [Client Id], a blank, over-cap or non-string one included | [None] | none, the atom's own answer in place of the refusal of Execution Contract Input 2, Execution Contract Input 8, Execution Contract Query 1 and Execution Contract Query 5 (Operation 6, Operation 7) |
+| [Read Client] | no client exists for the [Client Id], a blank, over-cap or non-string one included | none | none, the atom's own answer in place of the refusal of Execution Contract Input 2, Execution Contract Input 8, Execution Contract Query 1 and Execution Contract Query 5 (Operation 6, Operation 7) |
 
 ### Pair
 
@@ -280,7 +278,7 @@ Operation 15: IF the client id EQUALS blank OR the person EQUALS blank OR the cl
 | Call | Case | Answer | Effect on the clients and pairings |
 |---|---|---|---|
 | [Agent For] | a pairing carries the client id and the person, and the person is within the string cap | [Found], its agent | none (Operation 12, Operation 14) |
-| [Agent For] | no pairing carries them, or the client id or the person is blank, over the string cap as Execution Contract Input 2 counts it, or not a string | [None] | none, the atom's own answer in place of the refusal of Execution Contract Input 2, Execution Contract Input 8, Execution Contract Query 1 and Execution Contract Query 5 (Operation 13, Operation 15, Operation 14) |
+| [Agent For] | no pairing carries them, or the client id or the person is blank, over the string cap as Execution Contract Input 2 counts it, or not a string | none | none, the atom's own answer in place of the refusal of Execution Contract Input 2, Execution Contract Input 8, Execution Contract Query 1 and Execution Contract Query 5 (Operation 13, Operation 15, Operation 14) |
 
 #### Found
 
@@ -288,13 +286,6 @@ Kind:       Member
 Member of:  the read answer
 Role:       Outcome
 Projection: found
-
-#### None
-
-Kind:       Member
-Member of:  the read answer
-Role:       Outcome
-Projection: none
 
 ## What is and what should never be (Invariants)
 
@@ -411,7 +402,7 @@ Term cadences: empty.
 
 Term qualifiers: drafted — in GRACE lang.
 
-Term terms: client, name, redirect addresses, pairing, person, agent, reference, none, string cap.
+Term terms: client, name, redirect addresses, pairing, person, agent, reference, string cap.
 
 Term cited: client id, actor id: Shared vocabulary.
 
@@ -437,7 +428,6 @@ Term cited: client id, actor id: Shared vocabulary.
 [Unknown Client]: #unknown-client
 [Already Paired]: #already-paired
 [Found]: #found
-[None]: #none
 
 ## Status
 

@@ -323,7 +323,7 @@ Kind: Operation
 
 ```
 reassign(assignment_id, new_assignee_ref)
-  answers new_assignment_id
+  answers assignment_id
   refuses not-known | not-active | invalid-request | storage-failure
 ```
 
@@ -365,7 +365,7 @@ Kind: Operation
 
 ```
 reassign_for_task(task_ref, new_assignee_ref)
-  answers new_assignment_id
+  answers assignment_id
   refuses not-known | invalid-request | storage-failure
 ```
 
@@ -414,7 +414,7 @@ Kind: Operation
 
 ```
 history_for(task_ref)
-  answers assignments
+  answers every assignment
 ```
 
 ```

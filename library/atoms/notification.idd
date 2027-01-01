@@ -341,7 +341,7 @@ Kind: Operation
 
 ```
 status_of(notification_id)
-  answers notification_record | not-known
+  answers notification | not-known
 ```
 
 ```
@@ -366,7 +366,7 @@ Kind: Operation
 
 ```
 pending_for(recipient_ref)
-  answers notification_ids
+  answers every notification_id
 ```
 
 ```

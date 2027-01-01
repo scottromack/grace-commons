@@ -566,7 +566,7 @@ Kind: Operation
 
 ```
 read(query)
-  answers the matching party records
+  answers every party_record
   refuses invalid-query
 ```
 
