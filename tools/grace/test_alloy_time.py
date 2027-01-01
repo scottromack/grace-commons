@@ -1020,9 +1020,17 @@ class SharedTodoAppTimeModel(unittest.TestCase):
         self.assertIn("(not holds[c, l, Author]) => refuse[Denied] else (not holds[c, nl, Author]) => refuse[Denied] "
                       "else (nl = l) => refuse[Refused] else (not onList[t, l]) => refuse[NotKnown] else (t in S.done) "
                       "=> refuse[NotKnown] else (nl not in S.lists) => refuse[NotKnown] else", self.model)
-        self.assertIn("(not holds[c, l, Author]) => refuse[Denied] else (not onList[t, l]) => refuse[NotKnown] else "
-                      "(t in S.done) => refuse[NotKnown] else (not holds[x, l, Member]) => refuse[Denied] else "
-                      "(no a: S.activeA | a.atask = t) => refuse[NotKnown] else", self.model)
+        # reassign (the unit `to-do app: one Assignee control`): Active For's answer splits it into two arms, Reassign For
+        # Task where it answers an assignment and Assign where it answers none (Assignment Operation 26); the model reads
+        # the arm a call stands under (resolve.py's `when`), so neither of the atoms' refusals (Operation 6, Operation 57)
+        # is met, and the step ends the task's active assignment, if it has one, and stands a new one for the assignee
+        self.assertIn("(not holds[c, l, Author]) => refuse[Denied] else (not onList[t, l]) => refuse[NotKnown] else (t in S.done) "
+                      "=> refuse[NotKnown] else (not holds[x, l, Member]) => refuse[Denied] else (S.lists' = S.lists", self.model)
+        step = self.model[self.model.index("pred step_reassign["):self.model.index("-- complete:")]
+        self.assertNotIn("refuse[NotKnown] else (S.lists'", step.replace("(t in S.done) => refuse[NotKnown] else", ""),
+                         "no refusal but App check 7, 1 and 22 stands before reassign's write")
+        self.assertIn("S.activeA' = (S.activeA - { a: S.activeA | a.atask = t }) + na", step)
+        self.assertIn("na.assignee = x", step)
         self.assertIn("(not holds[c, l, Member]) => refuse[Denied] else (not onList[t, l]) => refuse[NotKnown] else "
                       "(t in S.done) => refuse[NotKnown] else (some a: S.activeA | a.atask = t) => refuse[Refused]",
                       self.model)
@@ -1066,8 +1074,7 @@ class SharedTodoAppTimeModel(unittest.TestCase):
         # is Reassign For Task's own (Assignment Operation 57, App check 23 gone); App check 47 folded into App check 82
         for a in ("A_App_check_5", "A_App_check_23", "A_App_check_2", "A_App_check_47"):
             self.assertNotIn(f"assert {a} ", self.model)
-        self.assertEqual(self.p.report["steps"]["reassign"]["checks"],
-                         ["App check 7", "App check 1", "App check 22", "Assignment Operation 57"])
+        self.assertEqual(self.p.report["steps"]["reassign"]["checks"], ["App check 7", "App check 1", "App check 22"])
         # claim's glue line died at 96bb3190 (step 0 of `build: the live app takes sharing`): no glue, no glue assert
         self.assertNotIn("A_Glue_", self.model)
         # the gates the need line names over an actor id (bonds.md Term per-action field) are reported, not modeled
@@ -1075,6 +1082,30 @@ class SharedTodoAppTimeModel(unittest.TestCase):
             f"Term need permission, `{s}` of {a}: a scope over an actor id; the model's grants are on lists"
             for a, s in (("add agent", "<agent>:keeper"), ("remove agent", "<agent>:keeper"),
                          ("issue agent key", "<agent>:keeper"), ("revoke agent key", "<agent>:keeper"))])
+
+    def test_reassign_answers_ok_from_a_task_no_one_is_on_and_from_one_someone_is_on(self):
+        """The model has a step in which reassign answers Ok from a task no one is on (Assign's arm) and one from a task
+        someone is on (Reassign For Task's): Alloy finds a trace of each (`run`), or the printer has read the two arms as
+        calls the action always makes and reassign never ends well. Needs java and tools/alloy/alloy.jar."""
+        import os, shutil, subprocess, tempfile
+        java = shutil.which("java") or (os.environ.get("JAVA_HOME") and str(Path(os.environ["JAVA_HOME"]) / "bin/java"))
+        jar = ROOT / "tools/alloy/alloy.jar"
+        if not (java and Path(java).exists() and jar.exists()):
+            self.skipTest("no java or no tools/alloy/alloy.jar")
+        model = "\n".join(l for l in self.model.split("\n") if not l.startswith("check "))
+        scope = "for 3 but 6 Grant, 4 Assignment, 1..6 steps"
+        model += (f"\nrun ReassignFromNobody {{ eventually (some t: TaskId | (no a: S.activeA | a.atask = t) and after "
+                  f"(S.act = A_reassign and S.onT = t and S.ans = Ok)) }} {scope}\n"
+                  f"run ReassignFromSomeone {{ eventually (some t: TaskId | (some a: S.activeA | a.atask = t) and after "
+                  f"(S.act = A_reassign and S.onT = t and S.ans = Ok)) }} {scope}\n")
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "reassign.als").write_text(model)
+            r = subprocess.run([java, "-jar", str(jar), "exec", "-f", "-c", "Reassign*", "-o", str(Path(d) / "out"),
+                                str(Path(d) / "reassign.als")], capture_output=True, text=True, timeout=600)
+        self.assertEqual(r.returncode, 0, r.stderr[-400:])
+        said = (r.stdout + r.stderr).replace("\x08", "")        # the analyzer's table goes to stderr, with its progress backspaced
+        self.assertRegex(said, r"run\s+ReassignFromNobody\s+0\s+1/1\s+SAT")
+        self.assertRegex(said, r"run\s+ReassignFromSomeone\s+0\s+1/1\s+SAT")
 
     def test_each_plant_breaks_its_line(self):
         self.assertEqual(len(self.plants), 9)

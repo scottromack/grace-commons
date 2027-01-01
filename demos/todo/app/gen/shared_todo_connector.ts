@@ -360,7 +360,7 @@ export const tools = [
     "optional": false
    }
   ],
-  "description": "Give a task of a list you made to another member of it; the claim it replaces is not brought back."
+  "description": "Put a member of a list you made on a task, whoever was on it before."
  },
  {
   "name": "read_invitations",

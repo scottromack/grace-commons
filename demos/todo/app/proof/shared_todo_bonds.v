@@ -248,6 +248,14 @@ Theorem bond_reassign_5_w1_holds (rt : grace.shared_todo_seam.Runtime) : bond_re
 Proof. bond_proof 5. Qed.
 Print Assumptions bond_reassign_5_w1_holds.
 
+Theorem bond_reassign_5_w2_holds (rt : grace.shared_todo_seam.Runtime) : bond_reassign_5_w2 rt.
+Proof. bond_proof 5. Qed.
+Print Assumptions bond_reassign_5_w2_holds.
+
+Theorem bond_reassign_5_w3_holds (rt : grace.shared_todo_seam.Runtime) : bond_reassign_5_w3 rt.
+Proof. bond_proof 5. Qed.
+Print Assumptions bond_reassign_5_w3_holds.
+
 Theorem bond_complete_2_w1_holds (rt : grace.shared_todo_seam.Runtime) : bond_complete_2_w1 rt.
 Proof. bond_proof 2. Qed.
 Print Assumptions bond_complete_2_w1_holds.

@@ -847,14 +847,42 @@ Definition twin_bond_reassign_2_w2_ahead (rt : grace.shared_todo_seam.Runtime) :
 Definition twin_bond_reassign_5_w1_dropped (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_twins.reassign_5_dropped_entries rt input session injected d)
-    (fun q ky => grace.shared_todo_seam.call_atom q = "Assignment"%string /\ grace.shared_todo_seam.call_action q = "Reassign For Task"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
+    (fun q ky => grace.shared_todo_seam.call_atom q = "Assignment"%string /\ grace.shared_todo_seam.call_action q = "Active For"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
     (fun ck ky => grace.shared_todo_seam.call_atom ck = "Task"%string /\ grace.shared_todo_seam.call_action ck = "Read Active"%string)
     (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
 
 Definition twin_bond_reassign_5_w1_ahead (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_twins.reassign_5_ahead_entries rt input session injected d)
+    (fun q ky => grace.shared_todo_seam.call_atom q = "Assignment"%string /\ grace.shared_todo_seam.call_action q = "Active For"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
+    (fun ck ky => grace.shared_todo_seam.call_atom ck = "Task"%string /\ grace.shared_todo_seam.call_action ck = "Read Active"%string)
+    (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
+
+Definition twin_bond_reassign_5_w2_dropped (rt : grace.shared_todo_seam.Runtime) : Prop :=
+  bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
+    (fun g d => let '(input, session, injected) := g in grace.shared_todo_twins.reassign_5_dropped_entries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "Assignment"%string /\ grace.shared_todo_seam.call_action q = "Reassign For Task"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
+    (fun ck ky => grace.shared_todo_seam.call_atom ck = "Task"%string /\ grace.shared_todo_seam.call_action ck = "Read Active"%string)
+    (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
+
+Definition twin_bond_reassign_5_w2_ahead (rt : grace.shared_todo_seam.Runtime) : Prop :=
+  bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
+    (fun g d => let '(input, session, injected) := g in grace.shared_todo_twins.reassign_5_ahead_entries rt input session injected d)
+    (fun q ky => grace.shared_todo_seam.call_atom q = "Assignment"%string /\ grace.shared_todo_seam.call_action q = "Reassign For Task"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
+    (fun ck ky => grace.shared_todo_seam.call_atom ck = "Task"%string /\ grace.shared_todo_seam.call_action ck = "Read Active"%string)
+    (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
+
+Definition twin_bond_reassign_5_w3_dropped (rt : grace.shared_todo_seam.Runtime) : Prop :=
+  bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
+    (fun g d => let '(input, session, injected) := g in grace.shared_todo_twins.reassign_5_dropped_entries rt input session injected d)
+    (fun q ky => grace.shared_todo_seam.call_atom q = "Assignment"%string /\ grace.shared_todo_seam.call_action q = "Assign"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
+    (fun ck ky => grace.shared_todo_seam.call_atom ck = "Task"%string /\ grace.shared_todo_seam.call_action ck = "Read Active"%string)
+    (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
+
+Definition twin_bond_reassign_5_w3_ahead (rt : grace.shared_todo_seam.Runtime) : Prop :=
+  bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
+    (fun g d => let '(input, session, injected) := g in grace.shared_todo_twins.reassign_5_ahead_entries rt input session injected d)
+    (fun q ky => grace.shared_todo_seam.call_atom q = "Assignment"%string /\ grace.shared_todo_seam.call_action q = "Assign"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
     (fun ck ky => grace.shared_todo_seam.call_atom ck = "Task"%string /\ grace.shared_todo_seam.call_action ck = "Read Active"%string)
     (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
 

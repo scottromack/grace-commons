@@ -371,9 +371,12 @@ def main() -> int:
           "and `no further call` admits none",
           [c.when for c in rs] == [None, (0, "none"), (0, "none"), (0, "none")]
           and [c.when for c in rr] == [None] + [(0, "found")] * 3
+          # reassign (unit `to-do app: one Assignee control`): Reassign For Task under Active For's answer of an assignment,
+          # Assign under its none (Assignment Operation 26), the reads and the list touch under neither
+          and [c.when for c in alx.actions["reassign"].calls] == [None, None, None, (2, "assignment"), (2, "none"), None]
           and all(c.when is None for n, a in alx.actions.items()
                   if n not in ("request sign up", "request reset", "make list", "invite", "sign in with a provider",
-                               "set my place", "move to list", "delete account")
+                               "set my place", "move to list", "delete account", "reassign")
                   for c in a.calls), ([c.when for c in rs], [c.when for c in rr]))
     apre = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(apage)],
                                      capture_output=True, text=True, check=True).stdout)

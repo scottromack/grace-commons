@@ -18,7 +18,8 @@ What it reads, from the page and its atoms alone:
 - the referential integrity checks, in the refusal order (Term refusal order): the resolved confirm and refuse-where forms (App check 1
   and 7, 3 and 8, 5, 17 and 18), App check 1's `the read of Task the action's row names` where the row names Task's Read
   Active (a done task not-known at App check 1, App check 5's job until 2026-12-25), the atom guards GUARDS names
-  (Assignment Operation 6, and Operation 57 for reassign's not-known, App check 23's until 2026-12-25), App check 82 for
+  (Assignment Operation 6 for take; Operation 57 no longer: reassign's two calls stand under the arms of Active For's answer, read by
+  the `when` resolve.py gives, and neither refuses), App check 82 for
   remove agent's recall (App check 47's until 2026-12-25), and the forms resolve.py stops on: `<action> MUST answer `denied` where Permissions'
   Permitted of the new assignee on the scope `member` of the list ... does not answer permitted` (App check 22),
   `... MUST answer `not-known` where Assignment's Active For of the task id the call carries answers none` (App
@@ -129,8 +130,9 @@ WRITES = {
 }
 # An atom's own refusal the model holds, a guard of the form `IF [no] active <record> EXISTS for the <input> THEN [A]
 # MUST answer <refusal>` (Assignment Operation 6; Operation 57, Reassign For Task's not-known, which the app's reassign
-# answers since App check 23 left the page with the unit `app: the designs' moves that need no ruling`): (its form, the
-# model's condition, the model's answer).
+# never meets since the unit `to-do app: one Assignee control`: its call stands under the arm where Active For answers an
+# assignment, and Assign under the arm where it answers none, so a call that stands under an arm meets no guard): (its
+# form, the model's condition, the model's answer).
 GUARDS = {("Assignment", "Assign"): (r"IF an active assignment EXISTS for the task reference THEN \[Assign\] MUST answer "
                                      r"already-assigned\.", "some a: S.activeA | a.atask = t", "Refused"),
           ("Assignment", "Reassign For Task"): (r"IF no active assignment EXISTS for the task reference THEN \[Reassign For "
@@ -380,6 +382,12 @@ class AppPrinter:
             m = re.match(r"^(.+?)'s? (.+)$", c)
             pairs.append((m.group(1), m.group(2)))
         written = [(x, y) for x, y in pairs if (x, y) in WRITES]
+        # a call that stands under an arm of an earlier read's answer (resolve.py's `when`: the row's `where it answers an
+        # assignment` or `where it answers none`) is made only where that arm holds, so the atom's own refusal of the
+        # other case is never met: reassign's Reassign For Task stands under Active For's answer of an assignment, its
+        # Assign under its none (Assignment Operation 26), and neither refuses
+        whens = self.app["actions"][a].get("when") or [None] * len(pairs)
+        arms = {p for p, wh in zip(pairs, whens) if wh}
         left = [f"{x}'s {y}" for x, y in pairs if x not in JOINED and (x, y) not in READS]
         if left:
             self.report["calls left out"][a] = sorted(set(left))
@@ -451,7 +459,7 @@ class AppPrinter:
             upd["tlist"] = "S.tlist ++ t -> nl"
             if a in self.recall_checks:
                 upd["activeA"] = ("S.activeA - { a: S.activeA | a.atask = t and not holds[a.assignee, nl, Member] }")
-        if w("Assignment", "Assign"):
+        if w("Assignment", "Assign") and ("Assignment", "Assign") not in arms:
             P["na"] = "Assignment"
             pre.append("na not in S.asg and na.atask = t and na.assignee = c")
             upd["asg"] = "S.asg + na"
@@ -461,13 +469,15 @@ class AppPrinter:
                 extra.setdefault("guards", []).append((g[1], g[2], f"Assignment {self.guards_ok[('Assignment', 'Assign')]}"))
         if w("Assignment", "Recall For Task"):
             upd["activeA"] = "S.activeA - { a: S.activeA | a.atask = t }"
-        if w("Assignment", "Reassign") or w("Assignment", "Reassign For Task"):
+        if w("Assignment", "Reassign") or w("Assignment", "Reassign For Task") or (w("Assignment", "Assign") and ("Assignment", "Assign") in arms):
+            # one write for both arms: the new assignment stands active and whatever was active on the task is ended (none,
+            # under the Assign arm)
             P["na"] = "Assignment"
             pre.append("na not in S.asg and na.atask = t and na.assignee = x")
             upd["asg"] = "S.asg + na"
             upd["activeA"] = "(S.activeA - { a: S.activeA | a.atask = t }) + na"
             k = ("Assignment", "Reassign For Task")
-            if w(*k) and self.guards_ok.get(k):
+            if w(*k) and k not in arms and self.guards_ok.get(k):
                 extra.setdefault("guards", []).append((GUARDS[k][1], GUARDS[k][2], f"Assignment {self.guards_ok[k]}"))
         st = None
         if w("Permissions", "Grant") and a not in ("make list",):

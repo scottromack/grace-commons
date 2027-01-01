@@ -1772,7 +1772,23 @@ export const flows = {
    },
    {
     "atom": "Assignment",
-    "action": "Reassign For Task"
+    "action": "Active For"
+   },
+   {
+    "atom": "Assignment",
+    "action": "Reassign For Task",
+    "when": {
+     "call": 2,
+     "answers": "assignment"
+    }
+   },
+   {
+    "atom": "Assignment",
+    "action": "Assign",
+    "when": {
+     "call": 2,
+     "answers": "none"
+    }
    },
    {
     "atom": "list Ordering",
@@ -1780,8 +1796,9 @@ export const flows = {
     "of": "Ordering"
    }
   ],
-  "answer": 2,
-  "answer rule": "App answer 3"
+  "answer": null,
+  "success": "ok",
+  "answer rule": "the reassign row"
  },
  "complete": {
   "session": true,

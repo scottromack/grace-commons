@@ -620,40 +620,73 @@ test("Job 7: an address that holds an account opens accept or decline, signed in
                "This invitation has expired or was already answered.");
 });
 
-test("Job 2 and 3 on the page: a member takes and drops; the author's Drop calls unassign; the first check-off shows its completer's circle (the drop and unassign rows)", async () => {
+/** A task's Assignee control (the Assignee bullet): each name its popover offers in its order, Nobody first, what a pick of
+ *  it is: marked or not, greyed or not, the route the form posts and the person it carries (`new assignee`). */
+const assigneeOf = (html: string, taskId: string) => {
+  const m = new RegExp(`<menu id="assignee-pop-${taskId}" popover="auto" role="menu" aria-label="Assignee"[^>]*>.*?</menu>`, "s").exec(html);
+  if (!m) return undefined;
+  return [...m[0].matchAll(/<li id="assignee-[^"]*" role="none">(.*?)<\/li>/gs)].map(([, x]) => ({
+    label: (/([^<>]*)<\/button>/.exec(x) ?? [])[1], checked: /aria-checked="true"/.test(x), greyed: /aria-disabled="true"/.test(x),
+    post: (/<form method="post" action="([^"]*)"/.exec(x) ?? [])[1]?.replace(/\?list=.*/, ""), person: (/name="new assignee" value="([^"]*)"/.exec(x) ?? [])[1] }));
+};
+const shape = (html: string, taskId: string) => assigneeOf(html, taskId)?.map((p) => `${p.checked ? "●" : p.greyed ? "-" : "○"} ${p.label}${p.post ? ` ${p.post.replace(`/tasks/${taskId}`, "")}` : ""}`);
+/** The control's button: the words `Assignee` where no one is on the task, else the person's circle. */
+const assigneeButton = (html: string, taskId: string) => new RegExp(`<button type="button" id="assignee-${taskId}"[^>]*>(.*?)</button>`, "s").exec(html)?.[1];
+
+test("Job 2 and 3 on the page: the Assignee control, where a member takes and drops and the author gives a task to anyone on the list; the first check-off shows its completer's circle (the take, drop, unassign and reassign rows)", async () => {
   const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com");
   const L = await withLists(a, ana, [["Groceries", ["Milk"]]]); const id = L.Groceries.id; const milk = L.Groceries.tasks[0];
-  // a list no one else is on shows no Take or Drop (the Take and Drop bullet)
-  assert.doesNotMatch(await text(req(a, "/lists", { session: ana })), new RegExp(`id="(take|drop)-${milk}"`));
+  // a list no one else is on draws no control (the Assignee bullet)
+  assert.doesNotMatch(await text(req(a, "/lists", { session: ana })), new RegExp(`id="assignee-(pop-)?${milk}"`));
   const t = (await inviteBy(a, ana, id, "bo@example.com")).link!.searchParams.get("t")!;
   await req(a, "/invite/accept", { body: { t }, session: bo });
-  assert.match(card(await text(req(a, "/lists", { session: bo })), id), new RegExp(`id="take-${milk}"[^>]*>\\s*Take`));
-  let html = await text(req(a, `/tasks/${milk}/take?list=${id}`, { body: {}, session: bo }));
-  // the person on it is a circle on the row, the sentence its words (comp rule 7); bo, on it, sees Drop
-  // the person circle: the circle and its words, no tab stop, no role, no label
-  assert.match(html, new RegExp(`<span id="who-${milk}" data-col="who" class="who group/tip"><span class="avatar bg-[a-z]+-[0-9]+" aria-hidden="true">B</span><span class="tip">bo@example\\.com is on it</span></span>`));
-  assert.match(html, new RegExp(`id="drop-${milk}"[^>]*>\\s*Drop`));
+  // a member on an open task: the word Assignee; Nobody marked, themself to take, the author greyed (comp rules 1 and 2)
+  let html = card(await text(req(a, "/lists", { session: bo })), id);
+  assert.match(assigneeButton(html, milk)!, /^\s*<span class="px-2 py-2 sm:px-3">Assignee<\/span>\s*$/);
+  assert.deepEqual(shape(html, milk), ["● Nobody", "- ana@example.com", "○ bo@example.com (you) /take"]);
+  html = await text(req(a, `/tasks/${milk}/take?list=${id}`, { body: {}, session: bo }));
+  // the person on it is a circle on the row, the sentence its words (comp rule 7): the circle and its words, no tab stop, no role, no label
+  assert.match(assigneeButton(html, milk)!, new RegExp(`<span id="who-${milk}" class="who group/tip"><span class="avatar bg-[a-z]+-[0-9]+" aria-hidden="true">B</span><span class="tip">bo@example\\.com is on it</span></span>`));
+  assert.match(html, new RegExp(`id="assignee-${milk}"[^>]*aria-label="Assignee: bo@example\\.com: Milk"`));
+  // bo, on it: Nobody drops, bo is the one marked, the author is greyed
+  assert.deepEqual(shape(html, milk), ["○ Nobody /drop", "- ana@example.com", "● bo@example.com (you)"]);
   html = await text(req(a, `/tasks/${milk}/drop?list=${id}`, { body: {}, session: bo }));
-  assert.match(html, new RegExp(`id="take-${milk}"`));
+  assert.deepEqual(shape(html, milk), ["● Nobody", "- ana@example.com", "○ bo@example.com (you) /take"]);
   await req(a, `/tasks/${milk}/take?list=${id}`, { body: {}, session: bo });
-  // the author sees who holds it and Drop, which calls unassign (drop answers not-held on another's claim: the drop row,
-  // the unassign row; Assignment Operation 66); a second take says someone is on it
-  html = await text(req(a, "/lists", { session: ana }));
-  assert.match(card(html, id), new RegExp(`action="/tasks/${milk}/unassign\\?list=${id}"[^>]*>\\s*<button id="drop-${milk}"`));
+  // the author on another's claim: Nobody calls unassign (drop answers not-held on another's claim: the drop row, the
+  // unassign row; Assignment Operation 66), themself and anyone else reassign; a second take says someone is on it
+  html = card(await text(req(a, "/lists", { session: ana })), id);
+  assert.deepEqual(shape(html, milk), ["○ Nobody /unassign", "○ ana@example.com (you) /reassign", "● bo@example.com"]);
   assert.equal(said(await text(req(a, `/tasks/${milk}/take?list=${id}`, { body: {}, session: ana })), `said-${id}`), "Someone is already on that task.");
   html = await text(req(a, `/tasks/${milk}/unassign?list=${id}`, { body: {}, session: ana }));
-  assert.match(html, new RegExp(`id="take-${milk}"`));
+  assert.match(assigneeButton(html, milk)!, /Assignee/);
   assert.doesNotMatch(html, new RegExp(`id="who-${milk}"`));
+  // nobody on it: the author picks themself, which takes, and anyone else, which puts them on it (the reassign row's new arm)
+  assert.deepEqual(shape(html, milk), ["● Nobody", "○ ana@example.com (you) /take", "○ bo@example.com /reassign"]);
+  const boPick = assigneeOf(html, milk)!.find((p) => p.person)!;
+  assert.ok(boPick.person, "a reassign's form carries the person");
+  html = await text(req(a, `/tasks/${milk}/reassign?list=${id}`, { body: { "new assignee": boPick.person! }, session: ana }));
+  assert.match(html, new RegExp(`<span class="tip">bo@example\\.com is on it</span>`));
+  assert.deepEqual(shape(html, milk), ["○ Nobody /unassign", "○ ana@example.com (you) /reassign", "● bo@example.com"]);
+  // the author's reassign to a person who is not on the list is refused in its own words (App check 22)
+  const cy = await person(a, "cy@example.com");
+  await req(a, "/invite/accept", { body: { t: (await inviteBy(a, ana, id, "cy@example.com")).link!.searchParams.get("t")! }, session: cy });
+  const cyPick = assigneeOf(card(await text(req(a, "/lists", { session: ana })), id), milk)!.find((p) => /^cy@/.test(p.label))!;
+  await req(a, `/lists/${id}/leave`, { body: {}, session: cy });                  // cy left the list a moment before the pick
+  assert.equal(said(await text(req(a, `/tasks/${milk}/reassign?list=${id}`, { body: { "new assignee": cyPick.person! }, session: ana })), `said-${id}`), "They are not on this list any more.");
   // the old addresses are gone
   assert.equal((await req(a, `/tasks/${milk}/claim?list=${id}`, { body: {}, session: bo })).status, 404);
-  // bo checks it off first; ana's check-off says it is done already, and both see bo as its completer
+  // bo checks it off first; ana's check-off says it is done already, and both see bo as its completer, plain, opening nothing
   await req(a, `/tasks/${milk}/complete?list=${id}`, { body: {}, session: bo });
   assert.equal(said(await text(req(a, `/tasks/${milk}/complete?list=${id}`, { body: {}, session: ana })), `said-${id}`), "Task already completed");
-  for (const who of [ana, bo])
-    assert.match(card(await text(req(a, "/lists", { session: who })), id), new RegExp(`id="who-${milk}" data-col="who" class="who group/tip">.*?<span class="tip">Done by bo@example\\.com</span>`));
+  for (const who of [ana, bo]) {
+    const done = card(await text(req(a, "/lists", { session: who })), id);
+    assert.match(done, new RegExp(`id="who-${milk}" data-col="assignee" class="who group/tip">.*?<span class="tip">Done by bo@example\\.com</span>`));
+    assert.equal(assigneeOf(done, milk), undefined);
+  }
 });
 
-test("the list card: a member sees no button on another's taken task; Sharing names everyone and no header circle shows; Cancel withdraws an invitation (comp rules 3, 10, 11)", async () => {
+test("the list card: a member may pick no name on another's taken task; Sharing names everyone and no header circle shows; Cancel withdraws an invitation (comp rules 3, 10, 11)", async () => {
   const a = await fresh(); const ana = await person(a);
   const L = await withLists(a, ana, [["Groceries", ["Milk", "Eggs"]]]); const id = L.Groceries.id; const [milk, eggs] = L.Groceries.tasks;
   const bo = await person(a, "bo@example.com"); const cy = await person(a, "cy@example.com");
@@ -661,8 +694,9 @@ test("the list card: a member sees no button on another's taken task; Sharing na
     await req(a, "/invite/accept", { body: { t: (await inviteBy(a, ana, id, email)).link!.searchParams.get("t")! }, session: who });
   await req(a, `/tasks/${milk}/take?list=${id}`, { body: {}, session: bo });
   const cys = card(await text(req(a, "/lists", { session: cy })), id);
-  assert.doesNotMatch(cys, new RegExp(`id="(take|drop)-${milk}"`));             // bo's claim: no button for cy
-  assert.match(cys, new RegExp(`id="take-${eggs}"`));
+  // bo's claim: every name greyed for cy but the marked one, none to post; on eggs cy may take it
+  assert.deepEqual(shape(cys, milk), ["- Nobody", "- ana@example.com", "● bo@example.com", "- cy@example.com (you)"]);
+  assert.deepEqual(shape(cys, eggs), ["● Nobody", "- ana@example.com", "- bo@example.com", "○ cy@example.com (you) /take"]);
   // cy's circles: ana and bo, not cy herself
   assert.equal(circleWords(cys, id), "ana@example.com, bo@example.com");
   // two more invited: Sharing names bo, cy and the two invited, each once, no header circles and no +N
@@ -803,7 +837,7 @@ test("Job 8 and 9 on the page: a member's words and date are plain text, no Due?
   for (const [who, email] of [[bo, "bo@example.com"], [cy, "cy@example.com"]] as const)
     await req(a, "/invite/accept", { body: { t: (await inviteBy(a, ana, id, email)).link!.searchParams.get("t")! }, session: who });
   let bos = card(await text(req(a, "/lists", { session: bo })), id);
-  // a member's row: checkbox, words, date, the person on it, Take or Drop, emoji; no X and no Due? (the member's row bullet)
+  // a member's row: checkbox, words, date, the Assignee control, emoji; no X and no Due? (the member's row bullet)
   assert.match(bos, new RegExp(`<span id="date-${milk}" data-col="date" class="block w-full px-3 py-2 text-right text-base text-muted-foreground"><time datetime="2026-12-10" data-day="2026-12-10">Dec 10</time></span>`));
   assert.doesNotMatch(bos, /popovertarget="date-pop-|Due\?|contenteditable|id="delete-/);
   // with none set: ☺, shown on hover or focus where the device hovers, opening the six (the emoji bullet)
@@ -891,10 +925,10 @@ test("the task row comp, rules 1, 8, 10, 15: one row, left to right; X always sh
   await act(a.store, deps(), "set due date", ana, { "list id": id, "task id": t, "due day": "2026-12-05" });
   await req(a, `/tasks/${t}/take?list=${id}`, { body: {}, session: bo });
   await req(a, `/tasks/${t}/react?list=${id}`, { body: { "reaction name": "thumbs-up" }, session: bo });
-  const row = new RegExp(`<li id="task-${t}"[^>]*>(.*?)</li>`, "s").exec(await text(req(a, "/lists", { session: ana })))![0];
-  const order = [`check-${t}`, `words-${t}`, `who-${t}`, `date-${t}`, `drop-${t}`, `emoji-${t}`, `delete-${t}`].map((x) => row.indexOf(`id="${x}"`));
+  const row = new RegExp(`<li id="task-${t}"[^>]*>(.*?)</li>(?=<li id="task-|</ol>)`, "s").exec(await text(req(a, "/lists", { session: ana })))![0];
+  const order = [`check-${t}`, `words-${t}`, `date-${t}`, `assignee-${t}`, `emoji-${t}`, `delete-${t}`].map((x) => row.indexOf(`id="${x}"`));
   assert.ok(order.every((x) => x > 0), JSON.stringify(order));
-  assert.deepEqual(order, [...order].sort((x, y) => x - y));                     // rule 1 and 27: checkbox, words, person, date, Drop, emoji, X
+  assert.deepEqual(order, [...order].sort((x, y) => x - y));                     // rule 1 and 27: checkbox, words, date, the Assignee control (the circle of the person on it, in it), emoji, X
   assert.doesNotMatch(row, /panel|edit-words|<a id="words-/);                     // rule 1: no row opens a panel
   assert.doesNotMatch(new RegExp(`<button id="delete-${t}"[^>]*>`).exec(row)![0], /opacity-0/);   // rule 8: X always shown
   // rule 10 and the row's parts: the li is the one flex container, its parts its direct
@@ -1169,6 +1203,7 @@ test("pass 4: no tabindex and no label over shown words anywhere on the lists pa
     ["the lists piece, no heading of its own", /^Your lists$/], ["the top menu's nav, no heading of its own", /^The app$/],
     ["the add field, whose placeholder is no name (comp rule 0)", /^New task in .+/], ["the checkbox, a box and no words", /^(Complete|Reopen): .+/],
     ["the X, an icon", /^Delete: .+/], ["⋯, an icon", /^More list actions$/], ["☺, an icon", /^Set an emoji: .+/],
+    ["the Assignee control, a button named for its assignee and the task's words (the Assignee bullet; comp rule 1), and its popover", /^Assignee(: .+)?$/],
     ["the date picker's popover, no heading", /^Pick a due date$/], ["the six's popover, no heading", /^Pick an emoji$/],
     ["the toast's X, an icon", /^Close$/], ["the connector address, a field with Copy beside it", /^Connector address$/], ["a password's eye, an icon", /^(Show|Hide) password$/],
     ["a list's card, named by the list", /^(Groceries|Work)$/],
@@ -1181,15 +1216,15 @@ test("pass 4: no tabindex and no label over shown words anywhere on the lists pa
       // a region (the lists, the nav, a popover) is named over what it holds, never by it: only a control or a span
       // takes its name from its words
       // and a textbox of editable words is named for what it is: `List name`, `Task`
-      if (!["nav", "section", "form", "div", "menu", "dialog"].includes(tag) && !/^(List name|Task)$/.test(label))
+      if (!["nav", "section", "form", "div", "menu", "dialog"].includes(tag) && !/^(List name|Task)$/.test(label) && !/^Assignee: /.test(label))
         assert.equal(words, "", `<${tag} aria-label="${label}"> shows "${words}": a label over shown words`);
       assert.ok([...kept.values()].some((re) => re.test(label)), `<${tag} aria-label="${label}">: not one of the labels kept`);
     }
   }
   // the date button's name is its printed words
   assert.match(pages[0], new RegExp(`<button type="button" id="date-${eggs}" popovertarget="date-pop-${eggs}" class="[^"]*"><time datetime="2026-12-28" data-day="2026-12-28">Dec 28</time></button>`));
-  // Take and Drop, Cancel, the you menu: their words alone
-  assert.match(card(pages[5], id), new RegExp(`<button id="drop-${milk}" class="[^"]*">\\s*Drop</button>`));
+  // the Assignee control's name is the person's and the task's words, Cancel, the you menu: their words alone
+  assert.match(card(pages[5], id), new RegExp(`<button type="button" id="assignee-${milk}" popovertarget="assignee-pop-${milk}" aria-haspopup="menu" aria-label="Assignee: bo@example\\.com: Milk"`));
   assert.match(pages[1], /<button id="cancel-[^"]*" class="[^"]*">Cancel<\/button>/);
   assert.match(pages[0], /<button id="you-button" popovertarget="you" class="[^"]*">you <svg/);
 });
@@ -1203,8 +1238,8 @@ test("pass 4: every person circle is the circle and its words, no tab stop, no r
   await req(a, `/tasks/${bread}/complete?list=${id}`, { body: {}, session: bo });
   const g = card(await text(req(a, "/lists", { session: ana })), id);
   // the person circle's markup, the colour the render's palette
-  assert.match(g, new RegExp(`<span id="who-${bread}" data-col="who" class="who group/tip"><span class="avatar bg-[a-z]+-[0-9]+" aria-hidden="true">B</span><span class="tip">Done by bo@example\\.com</span></span>`));
-  assert.match(g, new RegExp(`<span id="who-${milk}" data-col="who" class="who group/tip"><span class="avatar bg-[a-z]+-[0-9]+" aria-hidden="true">B</span><span class="tip">bo@example\\.com is on it</span></span>`));
+  assert.match(g, new RegExp(`<span id="who-${bread}" data-col="assignee" class="who group/tip"><span class="avatar bg-[a-z]+-[0-9]+" aria-hidden="true">B</span><span class="tip">Done by bo@example\\.com</span></span>`));
+  assert.match(g, new RegExp(`<span id="who-${milk}" class="who group/tip"><span class="avatar bg-[a-z]+-[0-9]+" aria-hidden="true">B</span><span class="tip">bo@example\\.com is on it</span></span>`));
   assert.doesNotMatch(g, /id="people-/);                                           // the header holds no circles now
   // in Sharing the name is printed beside the circle: the circle alone, hidden from a screen reader
   const sharing = new RegExp(`<section id="sharing-${id}".*?</section>`, "s").exec(g)![0];

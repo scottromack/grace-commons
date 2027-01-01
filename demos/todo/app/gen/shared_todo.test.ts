@@ -3496,8 +3496,8 @@ test("given ana has the list home, home holds milk and home is deleted, when ana
   assert.deepEqual(await w.everything(), before);
 });
 
-test("given ana has the list home, bo is on home, cy is on home, home holds milk and milk is held by bo, when ana calls reassign on home with milk and cy, then it answers the assignment's id and home reads 1 milk (held by cy); home's milk claims read: bo transferred, cy active", async () => {
-  // rules: Assignment Operation 57
+test("given ana has the list home, bo is on home, cy is on home, home holds milk and milk is held by bo, when ana calls reassign on home with milk and cy, then it answers ok and home reads 1 milk (held by cy); home's milk claims read: bo transferred, cy active", async () => {
+  // rules: Assignment Operation 26
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.joins("bo", "home");
@@ -3509,13 +3509,14 @@ test("given ana has the list home, bo is on home, cy is on home, home holds milk
   const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("cy")!.actor };
   const sent: any[] = [];
   const out = await act(w.s, w.deps(), "reassign", session, input, (m) => sent.push(m));
-  assert.equal(typeof w.ok(out), "string");
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: "cy", due: null, mark: null, reaction: null }]);
   assert.deepEqual(await w.claimsOf("home", "milk"), ["bo transferred", "cy active"]);
 });
 
-test("given ana has the list home, bo is on home, home holds milk and milk is held by bo, when ana calls reassign on home with milk and ana, then it answers the assignment's id and home reads 1 milk (held by ana)", async () => {
-  // rules: Assignment Operation 57
+test("given ana has the list home, bo is on home, home holds milk and milk is held by bo, when ana calls reassign on home with milk and ana, then it answers ok and home reads 1 milk (held by ana)", async () => {
+  // rules: Assignment Operation 26
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.joins("bo", "home");
@@ -3526,12 +3527,13 @@ test("given ana has the list home, bo is on home, home holds milk and milk is he
   const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("ana")!.actor };
   const sent: any[] = [];
   const out = await act(w.s, w.deps(), "reassign", session, input, (m) => sent.push(m));
-  assert.equal(typeof w.ok(out), "string");
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: "ana", due: null, mark: null, reaction: null }]);
 });
 
-test("given ana has the list home, bo is on home and home holds milk, when ana calls reassign on home with milk and bo, then it answers not-known and nothing changes", async () => {
-  // rules: Assignment Operation 57
+test("given ana has the list home, bo is on home and home holds milk, when ana calls reassign on home with milk and bo, then it answers ok and home reads 1 milk (held by bo); home's milk claims read: bo active", async () => {
+  // rules: Assignment Operation 26
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.joins("bo", "home");
@@ -3541,12 +3543,30 @@ test("given ana has the list home, bo is on home and home holds milk, when ana c
   const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("bo")!.actor };
   const sent: any[] = [];
   const out = await act(w.s, w.deps(), "reassign", session, input, (m) => sent.push(m));
-  assert.equal(w.refused(out), "notKnown");
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: "bo", due: null, mark: null, reaction: null }]);
+  assert.deepEqual(await w.claimsOf("home", "milk"), ["bo active"]);
+});
+
+test("given ana has the list home, bo is on home, cy is signed in and home holds milk, when ana calls reassign on home with milk and cy, then it answers denied and nothing changes", async () => {
+  // rules: Assignment Operation 26
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.joins("bo", "home");
+  await w.person("cy");
+  await w.holds("home", ["milk"]);
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("cy")!.actor };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reassign", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
   assert.deepEqual(await w.everything(), before);
 });
 
 test("given ana has the list home, bo is on home, cy is signed in, home holds milk and milk is held by bo, when ana calls reassign on home with milk and cy, then it answers denied and nothing changes", async () => {
-  // rules: Assignment Operation 57
+  // rules: Assignment Operation 26
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.joins("bo", "home");
@@ -3563,7 +3583,7 @@ test("given ana has the list home, bo is on home, cy is signed in, home holds mi
 });
 
 test("given ana has the list home, bo is on home, home holds milk and milk is held by bo, when bo calls reassign on home with milk and ana, then it answers denied and nothing changes", async () => {
-  // rules: Assignment Operation 57
+  // rules: Assignment Operation 26
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.joins("bo", "home");
@@ -3579,7 +3599,7 @@ test("given ana has the list home, bo is on home, home holds milk and milk is he
 });
 
 test("given ana has the list home, home holds milk and bo is signed in, when bo calls reassign on home with milk and ana, then it answers denied and nothing changes", async () => {
-  // rules: Assignment Operation 57
+  // rules: Assignment Operation 26
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.holds("home", ["milk"]);
@@ -3594,7 +3614,7 @@ test("given ana has the list home, home holds milk and bo is signed in, when bo 
 });
 
 test("given ana has the list home, bo is on home, home holds milk and milk is held by bo, when no one calls reassign on home with milk and ana, then it answers invalid and nothing changes", async () => {
-  // rules: Assignment Operation 57
+  // rules: Assignment Operation 26
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.joins("bo", "home");
@@ -3610,7 +3630,7 @@ test("given ana has the list home, bo is on home, home holds milk and milk is he
 });
 
 test("given ana has the list home, bo is on home, home holds milk and milk is held by bo, when ana calls reassign on home with a task no one added and ana, then it answers not-known and nothing changes", async () => {
-  // rules: Assignment Operation 57
+  // rules: Assignment Operation 26
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.joins("bo", "home");
@@ -3626,7 +3646,7 @@ test("given ana has the list home, bo is on home, home holds milk and milk is he
 });
 
 test("given ana has the list home, bo is on home, home holds milk, milk is held by bo and milk is done, when ana calls reassign on home with milk and ana, then it answers not-known and nothing changes", async () => {
-  // rules: Assignment Operation 57
+  // rules: Assignment Operation 26
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.joins("bo", "home");

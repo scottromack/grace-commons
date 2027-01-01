@@ -1165,6 +1165,92 @@ test("(ae) a keeper on a list an agent made sees the author's controls (Delete l
   } finally { await b.size(); await srv.close(); }
 });
 
+test("(ag) the Assignee control (the Assignee bullet; the assignee comp): the word Assignee where no one is on a task, a circle where one is; a press opens its popover and a name calls its action, by keyboard too; the dates of a list stand in one line; a member's names are greyed on another's task; a person who left a moment before is refused in its own words", { skip }, async () => {
+  const { srv, session, store, L, t } = await page();
+  try {
+    let mail: Mail | undefined;
+    const bo = await (async () => {
+      answer(await act(store, deps(), "request sign up", null, { email: "bo@example.com" }, (m) => { mail = m; }));
+      const s = answer(await act(store, deps(), "finish sign up", null,
+        { "actor id": mail!.actorId, "link token": mail!.token, email: "bo@example.com", password: "correct horse staple", "user name": "Bo" })).value.sessionTokenDigest as string;
+      answer(await act(store, deps(), "invite", session, { "list id": L, email: "bo@example.com" }, (m) => { mail = m; }));
+      answer(await act(store, deps(), "accept", s, { "invitation token": mail!.token }));
+      return s;
+    })();
+    answer(await act(store, deps(), "set due date", session, { "list id": L, "task id": t.milk, "due day": "2026-12-05" }));
+    answer(await act(store, deps(), "set due date", session, { "list id": L, "task id": t.bread, "due day": "2026-12-09" }));
+    const open = (id: string) => `document.getElementById('${id}').matches(':popover-open')`;
+    const items = (task: string) => b.eval<string[]>(`[...document.querySelectorAll('#assignee-pop-${task} [role=menuitemradio]')].map((e) => (e.getAttribute('aria-checked') === 'true' ? '● ' : e.getAttribute('aria-disabled') === 'true' ? '- ' : '○ ') + e.textContent)`);
+    const look = async (cookie: string, w: number, h: number) => {
+      await b.send("Network.setCookie", { name: COOKIE, value: cookie, url: srv.url, httpOnly: true, sameSite: "Lax" });
+      await b.size(w, h);
+      await b.go(`${srv.url}/lists`); await placed();
+      if (!(await b.eval<boolean>(`document.getElementById('open-${L}').open`))) await openCard(L);
+      await settled();
+    };
+    const press = async (id: string) => { await b.eval(`document.getElementById('${id}').click()`); };
+    const pressItem = async (id: string) => { await b.eval(`document.querySelector('#${id} button').click()`); };   // a name's line has the id, its button none
+    // the author, nobody on Milk: the word Assignee, its popover Nobody marked, at a phone's width and a desktop's
+    for (const [w, h] of [[390, 844], [1280, 800]]) {
+      await look(session, w, h);
+      assert.equal(await b.eval<string>(`document.getElementById('assignee-${t.milk}').textContent.trim()`), "Assignee");
+      assert.equal(await b.eval<string>(`document.getElementById('assignee-${t.milk}').getAttribute('aria-label')`), "Assignee: nobody: Milk");
+      await press(`assignee-${t.milk}`); await b.until(open(`assignee-pop-${t.milk}`)); await settled();
+      assert.deepEqual(await items(t.milk), ["● Nobody", "○ Ana (you)", "○ Bo"]);
+      await pictures(`ag-author-nobody-${w}`);
+      await b.key("Escape");
+    }
+    // the dates of the list stand in one line: the slot is one width on every row, the word's or a circle's
+    await look(session, 1280, 800);
+    const rightOf = (id: string) => b.eval<number>(`Math.round(document.getElementById('${id}').getBoundingClientRect().right)`);
+    const slot = (id: string) => b.eval<number>(`Math.round(document.getElementById('${id}').closest('[data-col=assignee]').getBoundingClientRect().width)`);
+    // Bread's Assignee is a circle once Bo is on it: one pick of Bo, by the press of his name
+    await press(`assignee-${t.bread}`); await b.until(open(`assignee-pop-${t.bread}`));
+    await pressItem(await b.eval<string>(`[...document.querySelectorAll('#assignee-pop-${t.bread} [role=menuitemradio]')].find((e) => /^\\s*Bo\\s*$/.test(e.textContent)).closest('li').id`));
+    await b.until(`!!document.getElementById('who-${t.bread}')`, 4000); await settled();
+    assert.match(await b.eval<string>(`document.querySelector('#who-${t.bread} .tip').textContent`), /^Bo is on it$/);
+    assert.equal(await b.eval<string>(`document.getElementById('assignee-${t.bread}').getAttribute('aria-label')`), "Assignee: Bo: Bread");
+    assert.equal(await rightOf(`date-${t.milk}`), await rightOf(`date-${t.bread}`), "the dates stand in one line");
+    assert.equal(await slot(`assignee-${t.milk}`), await slot(`assignee-${t.bread}`), "the slot has one width on every row");
+    await pictures("ag-author-circle-1280");
+    // by keyboard: focus the control, Enter opens it, Tab goes down the names, Enter picks Nobody, which calls unassign
+    await focusOn(`assignee-${t.bread}`); await b.key("Enter"); await b.until(open(`assignee-pop-${t.bread}`));
+    assert.deepEqual(await items(t.bread), ["○ Nobody", "○ Ana (you)", "● Bo"]);
+    await b.eval(`document.querySelector('#assignee-nobody-${t.bread} button').focus()`); await b.key("Enter");
+    await b.until(`!document.getElementById('who-${t.bread}')`, 4000); await settled();
+    assert.equal(await b.eval<string>(`document.getElementById('assignee-${t.bread}').textContent.trim()`), "Assignee");
+    // the author picks themself on an open task: take
+    await press(`assignee-${t.milk}`); await b.until(open(`assignee-pop-${t.milk}`));
+    const self = await b.eval<string>(`[...document.querySelectorAll('#assignee-pop-${t.milk} [role=menuitemradio]')].find((e) => /\\(you\\)/.test(e.textContent)).closest('li').id`);
+    await pressItem(self); await b.until(`!!document.getElementById('who-${t.milk}')`, 4000); await settled();
+    assert.match(await b.eval<string>(`document.querySelector('#who-${t.milk} .tip').textContent`), /^Ana is on it$/);
+    // a member (Bo) on Ana's task: every name greyed but the marked one, a popover that calls nothing; on an open task, themself
+    for (const [w, h] of [[390, 844], [1280, 800]]) {
+      await look(bo, w, h);
+      await press(`assignee-${t.milk}`); await b.until(open(`assignee-pop-${t.milk}`)); await settled();
+      assert.deepEqual(await items(t.milk), ["- Nobody", "● Ana", "- Bo (you)"]);
+      await pictures(`ag-member-claimed-${w}`);
+      await pressItem(`assignee-nobody-${t.milk}`);                                       // greyed: nothing happens
+      assert.equal(await b.eval<boolean>(open(`assignee-pop-${t.milk}`)), true, "a greyed name posts nothing and closes nothing");
+      await b.key("Escape");
+      await press(`assignee-${t.coffee}`); await b.until(open(`assignee-pop-${t.coffee}`)); await settled();
+      assert.deepEqual(await items(t.coffee), ["● Nobody", "- Ana", "○ Bo (you)"]);
+      await pictures(`ag-member-open-${w}`);
+      await b.key("Escape");
+    }
+    // the race: the author's popover is open on Coffee; Bo leaves the list; the author picks Bo: App check 22 refuses,
+    // in its own words, and the list reads as it is
+    await look(session, 1280, 800);
+    await press(`assignee-${t.coffee}`); await b.until(open(`assignee-pop-${t.coffee}`));
+    answer(await act(store, deps(), "leave list", bo, { "list id": L }));
+    const boItem = await b.eval<string>(`[...document.querySelectorAll('#assignee-pop-${t.coffee} [role=menuitemradio]')].find((e) => /^\\s*Bo\\s*$/.test(e.textContent)).closest('li').id`);
+    await pressItem(boItem);
+    await b.until(`document.getElementById('said-${L}')?.textContent.includes('They are not on this list any more.')`, 4000);
+    await settled();
+    await pictures("ag-author-left-1280");
+  } finally { await b.size(); await srv.close(); }
+});
+
 test("(af) the author takes a person off a list, a member leaves it (the Sharing bullet): Remove ends each person's line in the author's Sharing and one press takes the person off, Sharing left open; a member's Sharing has Leave, which asks once first, Cancel taking focus, and one more press leaves", { skip }, async () => {
   const { srv, session, store, L } = await page();
   try {
