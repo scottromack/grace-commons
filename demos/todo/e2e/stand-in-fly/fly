@@ -6,7 +6,10 @@
 #   proxy.pid     the pid of the last `fly proxy`
 # Settings by environment: FLY_STAND_XTDB_PORT (the local XTDB a proxy forwards to), FLY_STAND_DISK_PCT (the volume's percent used,
 # default 10), FLY_STAND_DEPLOY_FAIL (a deploy that fails), FLY_STAND_APP_PORT and FLY_STAND_APP_DIR (where a deploy starts the build
-# it deploys, as the Dockerfile starts it).
+# it deploys, as the Dockerfile starts it), FLY_STAND_STOP_FAIL (a `machine stop` that fails, as fly's does when the machine does not stop in time),
+# FLY_STAND_LIST_FAIL_AFTER (a `machine list` that fails once it has been called that many times).
+# It refuses what fly refuses in a flag (e2e/deploy.spec.ts: a flag in the wrong form is red): `-w, --wait-timeout` takes a duration like "30s" or
+# "5m", a boolean flag takes its value after `=` only (`--autostart=false`), and a flag fly does not have is an error, as cobra's is.
 set -euo pipefail
 dir="${FLY_STAND_DIR:?}"
 echo "$*" >> "$dir/calls.log"
@@ -19,6 +22,27 @@ edit() { node -e '
     if (what === "autostart") for (const s of m.config.services) s.autostart = value === "true";
   }
   fs.writeFileSync(f, JSON.stringify(ms));' "$dir/machines.json" "$@"; }
+refuse() { echo "Error: $*" >&2; exit 1; }
+# flags <verb's flags, as "long:kind" with kind duration, bool, text or none> -- the words after the machine id
+flags() {
+  local known="$1" a name val k; shift
+  while [ $# -gt 0 ]; do
+    a="$1"; shift
+    case "$a" in
+      -a) name=--app ;; -w) name=--wait-timeout ;; -y) name=--yes ;; -s) name=--signal ;; -t) name=--time ;;
+      --*=*) name="${a%%=*}" ;;
+      --*) name="$a" ;;
+      *) refuse "unknown command \"$a\" for \"fly machine\"" ;;
+    esac
+    k=""; for f in $known; do [ "${f%%:*}" = "$name" ] && k="${f##*:}"; done
+    [ -n "$k" ] || refuse "unknown flag: $name"
+    case "$a" in --*=*) val="${a#*=}" ;; *) if [ "$k" = none ]; then val=""; elif [ "$k" = bool ]; then val=true; else [ $# -gt 0 ] || refuse "flag needs an argument: $a"; val="$1"; shift; fi ;; esac
+    case "$k" in
+      duration) [[ "$val" =~ ^([0-9]+(\.[0-9]+)?(ns|us|ms|s|m|h))+$ ]] || refuse "invalid argument \"$val\" for \"-w, --wait-timeout\" flag: must be a duration like \"30s\" or \"5m\"" ;;
+      bool) case "$val" in true|false|1|0|t|f|T|F|TRUE|FALSE|True|False) ;; *) refuse "invalid argument \"$val\" for \"$name\" flag: strconv.ParseBool: parsing \"$val\": invalid syntax" ;; esac ;;
+    esac
+  done
+}
 case "${1:-} ${2:-}" in
   "auth whoami") echo "stand-in" ;;
   "proxy "*)
@@ -32,10 +56,18 @@ case "${1:-} ${2:-}" in
     pct="${FLY_STAND_DISK_PCT:-10}"
     echo "Filesystem     1K-blocks    Used Available Use% Mounted on"
     echo "/dev/vdb         1000000 ${pct}0000 $((100 - pct))0000 ${pct}% /var/lib/xtdb" ;;
-  "machine list") cat "$dir/machines.json" ;;
-  "machine stop") edit state "$3" stopped ;;
+  "machine list")
+    if [ -n "${FLY_STAND_LIST_FAIL_AFTER:-}" ] && [ "$(grep -c '^machine list' "$dir/calls.log")" -gt "$FLY_STAND_LIST_FAIL_AFTER" ]; then
+      echo "Error: stand-in: fly does not answer" >&2; exit 1
+    fi
+    cat "$dir/machines.json" ;;
+  "machine stop")
+    flags "--app:text --wait-timeout:duration --signal:text --time:text --yes:none" "${@:4}"
+    [ -z "${FLY_STAND_STOP_FAIL:-}" ] || { echo "Error: could not stop machine $3: stand-in: the machine did not stop in time" >&2; exit 1; }
+    edit state "$3" stopped ;;
   "machine update")
     id="$3"
+    flags "--app:text --autostart:bool --skip-start:none --yes:none" "${@:4}"
     for a in "$@"; do case "$a" in --autostart=false) edit autostart "$id" false ;; --autostart=true) edit autostart "$id" true ;; esac; done
     case " $* " in *" --skip-start "*) ;; *) edit state "$id" started ;; esac ;;
   "deploy "*|"deploy")
