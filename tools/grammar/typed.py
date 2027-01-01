@@ -460,6 +460,9 @@ class Lexicon:
         self.refusal_of: dict[str, tuple[str, str]] = {}     # rfs constant -> (action id, refusal word)
         self.cited: dict[str, int] = {}                      # a cited name -> its Term line in Shared vocabulary
         self.fields: dict[tuple, tuple] = {}                 # a field's words -> (record constant, record words, field constant)
+        self.proj_of: dict[tuple, set] = {}                  # a Projection's words -> the words of the fields it is the Projection of
+        self.admitted: dict[str, str] = {}                   # `admitted register` -> `[Register]`: an older spelling of the action
+        self.input_words: set[tuple] = set()                 # the words of every input of every action (a field said with no owner may not be one)
         self.fld_info: dict[str, tuple] = {}                 # a field constant -> (record constant, record words, field words)
         self.spelled: set[tuple] = set()                      # the names of the records and the fields, as a heading and as a Projection say them
         self.vs_words: list[list[str]] = []                  # the words of each value set of the page
@@ -647,6 +650,8 @@ def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str
             lx.fields[tuple(fw)] = (rc, rec_words, fc)
             lx.spelled.add(tuple(fw))
             lx.spelled.add(tuple(proj or fw))                  # a field said in a signature, as its Projection
+            if proj and tuple(proj) != tuple(fw):
+                lx.proj_of.setdefault(tuple(proj), set()).add(tuple(fw))       # an input spelled as the Projection is said by the field's words too
             lx.fld_info[fc] = (rc, rec_words, fw)
         lx.spelled.add(tuple(rec_words))
         snake_r = " ++ \"_\" ++ ".join(gf_str(w) for w in rec_words)           # the record said as an identifier: gift_card
@@ -734,10 +739,20 @@ def ops_lexicon(lx: Lexicon, ops: list[tuple[int, Tree]], by_entry: dict, word_o
         aid = sn(c.args[0])
         key = "_".join(aid)
         ins = [sn(x) for x in (elems(c.args[1]) if c.name == "SigCall" else [])]
+        lx.input_words.update(tuple(i) for i in ins)
+        # an older spelling of the action: `An admitted register MUST ...` (a rule of what an action does) is `[Register] MUST ...`; it is put back to the bracketed name
+        # before the sentence is read (a spelling said by the grammar beside the name would multiply every rule that names an action), and counted as an older spelling
+        lx.admitted[" ".join(["admitted"] + [w.lower() for w in hw])] = "[" + " ".join(hw) + "]"
         ac = lx.add(f"act_{ai}", "Act", gf_str("[" + "_".join(hw) + "]"), hl)
         lx.act_of[key] = ac
         for ii, i in enumerate(ins, 1):
-            lx.add(f"inp_{ai}_{ii}", f"Inp {ac}", lin_words(i), hl)
+            spell = [lin_words(i)]
+            fws = lx.proj_of.get(tuple(i), set())
+            if len(fws) == 1:                       # an input is said as the field it is the Projection of says it: `principal reference` for `principal_ref` (step 3: both stay)
+                fw = next(iter(fws))
+                spell.append(lin_words(list(fw)))
+                lx.input_words.add(fw)
+            lx.add(f"inp_{ai}_{ii}", f"Inp {ac}", spell[0] if len(spell) == 1 else "variants { " + " ; ".join(spell) + " }", hl)
         rs = [word_of[x.args[0].name] for x in elems(r[0].args[0])] if r else []
         lx.refusal_order[key] = rs
         for ri, w in enumerate(rs, 1):
@@ -769,6 +784,14 @@ def ops_lexicon(lx: Lexicon, ops: list[tuple[int, Tree]], by_entry: dict, word_o
 def write_lexicon(lx: Lexicon, out: Path) -> Path:
     """GraceTypedLex: the page's constants; a page that declares none (the contract's) gets an empty one, and every
     rule of it then fails where it first names an action, a record or a field."""
+    # a field said with no owner (`the task state`) only where that phrase is no input's and no second record's field (the older spelling has one tree or none)
+    by_words: dict[tuple, list[str]] = {}
+    for fc, (_, _, fw) in lx.fld_info.items():
+        by_words.setdefault(tuple(fw), []).append(fc)
+    for fw, fcs in by_words.items():
+        if len(fcs) > 1 or fw in lx.input_words:
+            for fc in fcs:
+                lx.lin = [l.replace(" = mkFld ", " = mkFldN ", 1).replace(" = mkRefFld ", " = mkRefFldN ", 1) if l.startswith(f"    {fc} = mk") else l for l in lx.lin]
     fun = "  fun\n" + "\n".join(lx.abs) + "\n" if lx.abs else ""
     lin = "  lin\n" + "\n".join(lx.lin) + "\n" if lx.lin else ""
     (out / "GraceTypedLex.gf").write_text("abstract GraceTypedLex = GraceTyped ** {\n" + fun + "}\n", encoding="utf-8")
@@ -797,6 +820,23 @@ def prepare(text: str) -> tuple[list[tuple[str, str]], str]:
     return [(n, text[:m.start()] + n + text[m.end():]) for n in names], cite
 
 
+ADMITTED = re.compile(r"\b[Aa]n (admitted [a-z][a-z ]*?)(?= MUST\b| MAY\b| DOES\b| IS\b)")
+
+
+def put_back_admitted(sent: str, admitted: dict) -> tuple[str, bool]:
+    """`An admitted register MUST ...` said as `[Register] MUST ...`, and whether it was: an older spelling of the action's name."""
+    hit = False
+
+    def one(m):
+        nonlocal hit
+        name = admitted.get(m.group(1))
+        if name is None:
+            return m.group(0)
+        hit = True
+        return name
+    return ADMITTED.sub(one, sent), hit
+
+
 def first_failure(toks: list[str], err: str | None) -> str:
     m = re.search(r'token (\d+): "?([^"\s]+)"?', err or "")
     if m:
@@ -804,13 +844,16 @@ def first_failure(toks: list[str], err: str | None) -> str:
     return ""
 
 
-def rules_pass(doc: dict, pgf: Path, lang: str = "GraceTypedLexEng") -> list[dict]:
+def rules_pass(doc: dict, pgf: Path, lang: str = "GraceTypedLexEng", admitted: dict | None = None) -> list[dict]:
     rules = [r for r in doc["rules"] if not r["text"].lstrip().startswith(("Deleted:", "PROVISIONAL:"))]
-    items, meta = [], {}
+    items, meta, older = [], {}, set()
     for r in rules:
         parts, cite = prepare(r["text"])
         for n, (who, sent) in enumerate(parts):
             lab = f"{r['label']}#{n}"
+            sent, spelled = put_back_admitted(sent, admitted or {})
+            if spelled:
+                older.add(lab)
             items.append((lab, grammar.tokenize(sent)))
             meta[lab] = (r, who, sent, cite, len(parts))
     res = parse_many(pgf, items, "Rule", lang)
@@ -834,7 +877,7 @@ def rules_pass(doc: dict, pgf: Path, lang: str = "GraceTypedLexEng") -> list[dic
                 said = back.get(lab, [])
                 row["prints back"] = any(grammar.tokenize(b) == toks for b in said)
                 # an older spelling: the tree prints back to the sentence, though not in the form's first spelling
-                row["older spelling"] = row["prints back"] and grammar.tokenize(said[0]) != toks
+                row["older spelling"] = (row["prints back"] and grammar.tokenize(said[0]) != toks) or lab in older
                 row["uses"] = [c for c in constructors(t) if c in ("RBare", "RCarried")]
             sub.append(row)
         rows.append({"label": r["label"], "family": r.get("family"), "text": r["text"], "line": r.get("line"),
@@ -858,7 +901,7 @@ def typed(page: Path, keep: Path | None = None) -> dict:
     decided: list[str] = []          # what typed.py decides beside carrying trees: empty, since an entry and a signature are trees
     lx = lp["lx"]
     pgf = write_lexicon(lx, keep)
-    rows = rules_pass(doc, pgf)
+    rows = rules_pass(doc, pgf, admitted=lx.admitted)
     left = [r for r in rows if r["family"] in LEFT_TO_OTHERS]
     thirty_one = [r for r in rows if r["family"] not in LEFT_TO_OTHERS or r["label"] == "Composition note 1"]
     placed = OrderedDict((p, []) for p in PLACES)

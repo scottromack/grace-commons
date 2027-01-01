@@ -10075,6 +10075,26 @@
                   }
                  }
                 }
+               },
+               {
+                "name": "VMember",
+                "handler": {
+                 "lambda": {
+                  "parameter": "x",
+                  "domain": {
+                   "literal": "string"
+                  },
+                  "body": {
+                   "inject": {
+                    "typeName": "grace.spec_interp.Operand",
+                    "field": {
+                     "name": "absent",
+                     "term": "unit"
+                    }
+                   }
+                  }
+                 }
+                }
                }
               ]
              }
@@ -10983,6 +11003,34 @@
                             }
                            }
                           }
+                         },
+                         {
+                          "name": "OPre",
+                          "handler": {
+                           "lambda": {
+                            "parameter": "u",
+                            "domain": "unit",
+                            "body": {
+                             "literal": {
+                              "boolean": false
+                             }
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "ONpre",
+                          "handler": {
+                           "lambda": {
+                            "parameter": "u",
+                            "domain": "unit",
+                            "body": {
+                             "literal": {
+                              "boolean": false
+                             }
+                            }
+                           }
+                          }
                          }
                         ]
                        }
@@ -11002,6 +11050,38 @@
                       }
                      }
                     }
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "name": "CMalOf",
+                "handler": {
+                 "lambda": {
+                  "parameter": "x",
+                  "domain": {
+                   "variable": "grace.spec_tree.Ref"
+                  },
+                  "body": {
+                   "literal": {
+                    "boolean": false
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "name": "CNmalOf",
+                "handler": {
+                 "lambda": {
+                  "parameter": "x",
+                  "domain": {
+                   "variable": "grace.spec_tree.Ref"
+                  },
+                  "body": {
+                   "literal": {
+                    "boolean": false
                    }
                   }
                  }
@@ -13288,6 +13368,38 @@
                         }
                        }
                       }
+                     }
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "name": "CMalOf",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "variable": "grace.spec_tree.Ref"
+                    },
+                    "body": {
+                     "literal": {
+                      "boolean": false
+                     }
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "name": "CNmalOf",
+                  "handler": {
+                   "lambda": {
+                    "parameter": "x",
+                    "domain": {
+                     "variable": "grace.spec_tree.Ref"
+                    },
+                    "body": {
+                     "literal": {
+                      "boolean": false
                      }
                     }
                    }
@@ -15752,6 +15864,38 @@
                       }
                      }
                     }
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "name": "CMalOf",
+                "handler": {
+                 "lambda": {
+                  "parameter": "x",
+                  "domain": {
+                   "variable": "grace.spec_tree.Ref"
+                  },
+                  "body": {
+                   "literal": {
+                    "boolean": false
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "name": "CNmalOf",
+                "handler": {
+                 "lambda": {
+                  "parameter": "x",
+                  "domain": {
+                   "variable": "grace.spec_tree.Ref"
+                  },
+                  "body": {
+                   "literal": {
+                    "boolean": false
                    }
                   }
                  }

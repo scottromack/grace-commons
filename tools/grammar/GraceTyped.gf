@@ -194,6 +194,7 @@ abstract GraceTyped = {
     -- a rule checked against the declarations
     BIdentify : Actor -> (r : Rec) -> Fld r -> Chk ;     -- The atom MUST identify a list by the list's list id.
     BCarry : (r : Rec) -> [FaE r] -> Chk ;               -- EVERY list MUST carry list id, name and author.
+    BMayCarry : (r : Rec) -> Fld r -> Chk ;               -- A task MAY carry last edit instant. (a form no run gives a meaning yet: the check refuses a spec that says it)
     BNoTake : (a : Act) -> (r : Rec) -> Fld r -> Actor -> Chk ;  -- [A] MUST NOT take a list id from the business caller.
 
     -- a host rule
@@ -226,10 +227,13 @@ abstract GraceTyped = {
     VStored : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> Val m a ;   -- the list's name: always with its owner, one level
     VBlank : ({m} : Mode) -> ({a} : Act) -> Val m a ;    -- blank
     VBound : ({m} : Mode) -> ({a} : Act) -> Bnd -> Val m a ;   -- the string cap
+    VMember : ({m} : Mode) -> ({a} : Act) -> Mem -> Val m a ;   -- done: a member of a value set (no run gives it a meaning yet)
 
     -- ---------------------------------------------------------------- the condition
     OEq, ONeq, OExc, ONexc : Op ;
+    OPre, ONpre : Op ;                                   -- PRECEDES, DOES NOT PRECEDE (an instant before another): no run gives it a meaning yet
     CmpOf : ({m} : Mode) -> ({a} : Act) -> Val m a -> Op -> Val m a -> Cmp m a ;
+    CMalOf, CNmalOf : ({m} : Mode) -> ({a} : Act) -> Ref m a -> Cmp m a ;      -- the task id is malformed   |   the note is not malformed (the host's answer; no run gives it a meaning yet)
     CCmp : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> Cond m a ;
     CAnd : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> [Conj m a] -> Cond m a ;      -- c AND c AND c
     ConjOf : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> Conj m a ;

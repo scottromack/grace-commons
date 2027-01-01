@@ -364,6 +364,10 @@ export function boundNamePoints (ds: $type_spec_interp.Decls, act: string, infos
       switch ((u as any).tag) {
         case "CmpOf" :
         return ((x: any) => _hoist_grace_spec_check_boundNamePoints_1 (act, ds, r, x.val2)) ((u as any).value);
+        case "CMalOf" :
+        return ((x: any) => ([] as any)) ((u as any).value);
+        case "CNmalOf" :
+        return ((x: any) => ([] as any)) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
       }
@@ -519,7 +523,9 @@ export function checkAction (
                                   armPoints (ds, a.name, rs),
                                   $mod_core_lib_lists.concat2 (
                                     boundNamePoints (ds, a.name, infos),
-                                    $mod_core_lib_lists.concat2 (refusalCondPoints (ds, a.name, rs), $mod_core_lib_lists.concat2 (verbPoints (ds, a.name, rs), formPoints (a))))))))))))))))))));
+                                    $mod_core_lib_lists.concat2 (
+                                      refusalCondPoints (ds, a.name, rs),
+                                      $mod_core_lib_lists.concat2 (verbPoints (ds, a.name, rs), $mod_core_lib_lists.concat2 (newFormPoints (ds, a.name, rs), formPoints (a)))))))))))))))))))));
 }
 
 /**
@@ -550,6 +556,10 @@ export function cmpReads (m: $type_spec_tree.Cmp) : any {
     switch ((u as any).tag) {
       case "CmpOf" :
       return ((x: any) => $mod_core_lib_lists.concat2 (_hoist_grace_spec_check_cmpReads_1 (x.val), _hoist_grace_spec_check_cmpReads_2 (x.val2))) ((u as any).value);
+      case "CMalOf" :
+      return ((x: any) => ([] as any)) ((u as any).value);
+      case "CNmalOf" :
+      return ((x: any) => ([] as any)) ((u as any).value);
       default:
       return (() => { throw new Error('unmatched case'); }) ();
     }
@@ -1149,6 +1159,10 @@ export function litOfCmp (c: $type_spec_tree.Cmp) : any {
               return ((u: any) => "exc") ((u as any).value);
               case "ONexc" :
               return ((u: any) => "exc") ((u as any).value);
+              case "OPre" :
+              return ((u: any) => "?") ((u as any).value);
+              case "ONpre" :
+              return ((u: any) => "?") ((u as any).value);
               default:
               return (() => { throw new Error('unmatched case'); }) ();
             }
@@ -1165,6 +1179,10 @@ export function litOfCmp (c: $type_spec_tree.Cmp) : any {
               return ((u: any) => true) ((u as any).value);
               case "ONexc" :
               return ((u: any) => false) ((u as any).value);
+              case "OPre" :
+              return ((u: any) => true) ((u as any).value);
+              case "ONpre" :
+              return ((u: any) => true) ((u as any).value);
               default:
               return (() => { throw new Error('unmatched case'); }) ();
             }
@@ -1175,10 +1193,397 @@ export function litOfCmp (c: $type_spec_tree.Cmp) : any {
           atom : $mod_core_lib_lists.concat2 ([_hoist_op_body_1 (op)], $mod_core_lib_lists.concat2 (showVal (x.val), showVal (x.val2))),
           positive : _hoist_op_body_2 (op)};
       }) ()) ((u as any).value);
+      case "CMalOf" :
+      return ((x: any) => ({
+        atom : ["?"],
+        positive : true})) ((u as any).value);
+      case "CNmalOf" :
+      return ((x: any) => ({
+        atom : ["?"],
+        positive : true})) ((u as any).value);
       default:
       return (() => { throw new Error('unmatched case'); }) ();
     }
   }) (c);
+}
+
+/**
+ * point 32: a rule of one call says no operator, comparison or value some run gives no meaning yet
+ */
+export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: ReadonlyArray<$type_spec_tree.Rule>) : any {
+  function _hoist_grace_spec_check_newFormPoints_1 (act: string, n: number, v1: $type_spec_tree.Chk) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "BMayCarry" :
+        return ((x: any) => [{
+          point : "form-without-a-meaning",
+          action : act,
+          at : [n]}]) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_10 (v1: $type_spec_tree.Val) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VMember" :
+        return ((x4: any) => true) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_11 (v1: $type_spec_tree.Val) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VMember" :
+        return ((x4: any) => true) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_12 (v1: $type_spec_tree.Op) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "OPre" :
+        return ((u2: any) => true) ((u as any).value);
+        case "ONpre" :
+        return ((u2: any) => true) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_13 (v1: $type_spec_tree.Cmp) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "CmpOf" :
+        return ((x3: any) => $mod_core_lib_logic.or (
+          $mod_core_lib_logic.or (_hoist_grace_spec_check_newFormPoints_10 (x3.val), _hoist_grace_spec_check_newFormPoints_11 (x3.val2)),
+          _hoist_grace_spec_check_newFormPoints_12 (x3.op))) ((u as any).value);
+        case "CMalOf" :
+        return ((x3: any) => true) ((u as any).value);
+        case "CNmalOf" :
+        return ((x3: any) => true) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_14 (v1: $type_spec_tree.Conj) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "ConjOf" :
+        return ((m: any) => _hoist_grace_spec_check_newFormPoints_13 (m)) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_15 (v1: $type_spec_tree.Val) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VMember" :
+        return ((x4: any) => true) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_16 (v1: $type_spec_tree.Val) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VMember" :
+        return ((x4: any) => true) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_17 (v1: $type_spec_tree.Op) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "OPre" :
+        return ((u2: any) => true) ((u as any).value);
+        case "ONpre" :
+        return ((u2: any) => true) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_18 (v1: $type_spec_tree.Cmp) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "CmpOf" :
+        return ((x3: any) => $mod_core_lib_logic.or (
+          $mod_core_lib_logic.or (_hoist_grace_spec_check_newFormPoints_15 (x3.val), _hoist_grace_spec_check_newFormPoints_16 (x3.val2)),
+          _hoist_grace_spec_check_newFormPoints_17 (x3.op))) ((u as any).value);
+        case "CMalOf" :
+        return ((x3: any) => true) ((u as any).value);
+        case "CNmalOf" :
+        return ((x3: any) => true) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_19 (v1: $type_spec_tree.Val) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VMember" :
+        return ((x4: any) => true) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_2 (v1: $type_spec_tree.Val) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VMember" :
+        return ((x3: any) => true) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_20 (v1: $type_spec_tree.Val) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VMember" :
+        return ((x4: any) => true) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_21 (v1: $type_spec_tree.Op) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "OPre" :
+        return ((u2: any) => true) ((u as any).value);
+        case "ONpre" :
+        return ((u2: any) => true) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_22 (v1: $type_spec_tree.Cmp) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "CmpOf" :
+        return ((x3: any) => $mod_core_lib_logic.or (
+          $mod_core_lib_logic.or (_hoist_grace_spec_check_newFormPoints_19 (x3.val), _hoist_grace_spec_check_newFormPoints_20 (x3.val2)),
+          _hoist_grace_spec_check_newFormPoints_21 (x3.op))) ((u as any).value);
+        case "CMalOf" :
+        return ((x3: any) => true) ((u as any).value);
+        case "CNmalOf" :
+        return ((x3: any) => true) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_23 (v1: $type_spec_tree.Disj) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "DisjOf" :
+        return ((m: any) => _hoist_grace_spec_check_newFormPoints_22 (m)) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_3 (v1: $type_spec_tree.Val) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VMember" :
+        return ((x3: any) => true) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_4 (v1: $type_spec_tree.Op) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "OPre" :
+        return ((u2: any) => true) ((u as any).value);
+        case "ONpre" :
+        return ((u2: any) => true) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_5 (v1: $type_spec_tree.Cmp) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "CmpOf" :
+        return ((x2: any) => $mod_core_lib_logic.or (
+          $mod_core_lib_logic.or (_hoist_grace_spec_check_newFormPoints_2 (x2.val), _hoist_grace_spec_check_newFormPoints_3 (x2.val2)),
+          _hoist_grace_spec_check_newFormPoints_4 (x2.op))) ((u as any).value);
+        case "CMalOf" :
+        return ((x2: any) => true) ((u as any).value);
+        case "CNmalOf" :
+        return ((x2: any) => true) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_6 (v1: $type_spec_tree.Val) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VMember" :
+        return ((x4: any) => true) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_7 (v1: $type_spec_tree.Val) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VMember" :
+        return ((x4: any) => true) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_8 (v1: $type_spec_tree.Op) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "OPre" :
+        return ((u2: any) => true) ((u as any).value);
+        case "ONpre" :
+        return ((u2: any) => true) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_9 (v1: $type_spec_tree.Cmp) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "CmpOf" :
+        return ((x3: any) => $mod_core_lib_logic.or (
+          $mod_core_lib_logic.or (_hoist_grace_spec_check_newFormPoints_6 (x3.val), _hoist_grace_spec_check_newFormPoints_7 (x3.val2)),
+          _hoist_grace_spec_check_newFormPoints_8 (x3.op))) ((u as any).value);
+        case "CMalOf" :
+        return ((x3: any) => true) ((u as any).value);
+        case "CNmalOf" :
+        return ((x3: any) => true) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_24 (v1: $type_spec_tree.Cond) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "CCmp" :
+        return ((m: any) => _hoist_grace_spec_check_newFormPoints_5 (m)) ((u as any).value);
+        case "CAnd" :
+        return ((x2: any) => $mod_core_lib_logic.or (
+          _hoist_grace_spec_check_newFormPoints_9 (x2.cmp),
+          $mod_core_lib_lists.foldl (
+            (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+            false,
+            $mod_core_lib_lists.map ((y: any) => _hoist_grace_spec_check_newFormPoints_14 (y), x2.conj)))) ((u as any).value);
+        case "COr" :
+        return ((x2: any) => $mod_core_lib_logic.or (
+          _hoist_grace_spec_check_newFormPoints_18 (x2.cmp),
+          $mod_core_lib_lists.foldl (
+            (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+            false,
+            $mod_core_lib_lists.map ((y: any) => _hoist_grace_spec_check_newFormPoints_23 (y), x2.disj)))) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_25 (v1: $type_spec_tree.Cnd) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "CIf" :
+        return ((c: any) => _hoist_grace_spec_check_newFormPoints_24 (c)) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_26 (v1: $type_spec_tree.Val) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VMember" :
+        return ((x2: any) => true) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_27 (v1: $type_spec_tree.Src) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "SVal" :
+        return ((v: any) => _hoist_grace_spec_check_newFormPoints_26 (v)) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_28 (v1: $type_spec_tree.Eff) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "ESet" :
+        return ((y: any) => _hoist_grace_spec_check_newFormPoints_27 (y.src)) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_29 (act: string, n: number, v1: $type_spec_tree.Run) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "RDo" :
+        return ((x: any) => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_logic.and (
+            $mod_spec_interp.eqStr (x.a, act),
+            $mod_core_lib_logic.or (_hoist_grace_spec_check_newFormPoints_25 (x.cnd), _hoist_grace_spec_check_newFormPoints_28 (x.eff))),
+          () => [{
+            point : "form-without-a-meaning",
+            action : act,
+            at : [n]}],
+          () => ([] as any))) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_30 (act: string, n: number, v1: $type_spec_tree.Rule) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "PChk" :
+        return ((c: any) => _hoist_grace_spec_check_newFormPoints_1 (act, n, c)) ((u as any).value);
+        case "PRun" :
+        return ((u: any) => _hoist_grace_spec_check_newFormPoints_29 (act, n, u)) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.bind (
+    $mod_core_lib_lists.zipWith (
+      (n: any, r: any) => _hoist_grace_spec_check_newFormPoints_30 (act, n, r),
+      $mod_spec_interp.indices ($mod_core_lib_lists.length (rs)),
+      rs),
+    (x: any) => x);
 }
 
 /**
@@ -1526,6 +1931,8 @@ export function showVal (v: $type_spec_tree.Val) : ReadonlyArray<string> {
       return ((u: any) => ["blank"]) ((u as any).value);
       case "VBound" :
       return ((b: any) => ["bnd", b]) ((u as any).value);
+      case "VMember" :
+      return ((x: any) => ["mem"]) ((u as any).value);
       default:
       return (() => { throw new Error('unmatched case'); }) ();
     }

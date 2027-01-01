@@ -130,14 +130,15 @@ def lit_defs() -> list[dict]:
                       ("VRef", "r", TT("Ref"), lst(lit("in"), icall("refName", V("r")))),
                       ("VStored", "x", TT("VStoredArgs"), lst(lit("st"), tget("VStoredArgs", "r", V("x")), tget("VStoredArgs", "fld", V("x")))),
                       ("VBlank", "u", UNIT, lst(lit("blank"))),
-                      ("VBound", "b", S, lst(lit("bnd"), V("b")))]), "a value as the words of an atom: its kind and what names it, one word each"))
+                      ("VBound", "b", S, lst(lit("bnd"), V("b")))] + I.new_val_cases(lst(lit("mem")))), "a value as the words of an atom: its kind and what names it, one word each"))
     out.append(CF("litOfCmp", [("c", TT("Cmp"))], TYC("Lit"),
                   tcases("Cmp", c, [("CmpOf", "x", TT("CmpOfArgs"), let(
                       [("op", tget("CmpOfArgs", "op", V("x")))],
                       crec("Lit", atom=concat2(lst(tcases("Op", V("op"), [("OEq", "u", UNIT, lit("eq")), ("ONeq", "u", UNIT, lit("eq")),
-                                                                      ("OExc", "u", UNIT, lit("exc")), ("ONexc", "u", UNIT, lit("exc"))])),
+                                                                      ("OExc", "u", UNIT, lit("exc")), ("ONexc", "u", UNIT, lit("exc"))] + I.new_op_cases(lit("?")))),
                                                  concat2(ccall("showVal", tget("CmpOfArgs", "val", V("x"))), ccall("showVal", tget("CmpOfArgs", "val2", V("x"))))),
-                           positive=tcases("Op", V("op"), [("OEq", "u", UNIT, TRUE), ("ONeq", "u", UNIT, FALSE), ("OExc", "u", UNIT, TRUE), ("ONexc", "u", UNIT, FALSE)]))))]),
+                           positive=tcases("Op", V("op"), [("OEq", "u", UNIT, TRUE), ("ONeq", "u", UNIT, FALSE), ("OExc", "u", UNIT, TRUE), ("ONexc", "u", UNIT, FALSE)] + I.new_op_cases(TRUE)))))]
+                         + I.new_cmp_cases(crec("Lit", atom=lst(lit("?")), positive=TRUE))),
                   "a comparison as a literal: the two sides in the order the rule says them, and the sign the operator gives"))
     conj_lit = lambda: lam("y", TT("Conj"), tcases("Conj", V("y"), [("ConjOf", "m", TT("Cmp"), ccall("litOfCmp", V("m")))]))
     out.append(CF("condLits", [("c", TT("Cond"))], L(TYC("Lit")),
@@ -154,7 +155,7 @@ def lit_defs() -> list[dict]:
     out.append(CF("condCanon", [("c", TT("Cond"))], B, tcases("Cond", c, [("COr", "x", TT("COrArgs"), FALSE)], default=TRUE), "a condition is of the form the check decides"))
     valreads = lambda v_: tcases("Val", v_, [("VStored", "x", TT("VStoredArgs"), lst(tget("VStoredArgs", "r", V("x"))))], default=lst())
     cmpreads = lambda m_: tcases("Cmp", m_, [("CmpOf", "x", TT("CmpOfArgs"),
-                                              concat2(valreads(tget("CmpOfArgs", "val", V("x"))), valreads(tget("CmpOfArgs", "val2", V("x")))))])
+                                              concat2(valreads(tget("CmpOfArgs", "val", V("x"))), valreads(tget("CmpOfArgs", "val2", V("x")))))] + I.new_cmp_cases(lst()))
     out.append(CF("cmpReads", [("m", TT("Cmp"))], L(S), cmpreads(V("m")), "the records whose field a comparison reads"))
     out.append(CF("valReads", [("v", TT("Val"))], L(S), valreads(V("v")), "the records whose field a value reads"))
     out.append(CF("condReads", [("c", TT("Cond"))], L(S),
@@ -535,6 +536,30 @@ def chk_defs() -> list[dict]:
                        tcases("Arm", V("m"), [("ArmMem", "w", S, lst()), ("ArmFld", "x", TT("ArmFldArgs"), lst()), ("ArmCall", "x", TT("ArmCallArgs"), lst())]
                               + I.new_arm_cases(lst(crec("Problem", point=lit("form-without-a-meaning"), action=I.get("ActDecl", "name", V("a")), at=lst())))))),
                   "point 30: every arm of an answers line is a form some run gives a meaning"))
+    # a rule of one call that has an operator, a comparison or a value no run gives a meaning yet (interpreter.py NEW_OPS, NEW_CMPS, NEW_VALS): the grammar reads it, the
+    # call has no meaning, and the check refuses it where the rule would be trusted (unit `spec-first: every rule of Credential and Task has one tree, or is named`)
+    val_new = lambda v_: tcases("Val", v_, I.new_val_cases(TRUE), default=FALSE)
+    cmp_new = lambda m_: tcases("Cmp", m_, [("CmpOf", "x", TT("CmpOfArgs"), or_(or_(val_new(tget("CmpOfArgs", "val", V("x"))), val_new(tget("CmpOfArgs", "val2", V("x")))),
+                                                                              tcases("Op", tget("CmpOfArgs", "op", V("x")), I.new_op_cases(TRUE), default=FALSE)))]
+                                + I.new_cmp_cases(TRUE))
+    cond_new = lambda c_: tcases("Cond", c_, [
+        ("CCmp", "m", TT("Cmp"), cmp_new(V("m"))),
+        ("CAnd", "x", TT("CAndArgs"), or_(cmp_new(tget("CAndArgs", "cmp", V("x"))),
+                                          any_of(prim("lists.map", lam("y", TT("Conj"), tcases("Conj", V("y"), [("ConjOf", "m", TT("Cmp"), cmp_new(V("m")))])), tget("CAndArgs", "conj", V("x")))))),
+        ("COr", "x", TT("COrArgs"), or_(cmp_new(tget("COrArgs", "cmp", V("x"))),
+                                        any_of(prim("lists.map", lam("y", TT("Disj"), tcases("Disj", V("y"), [("DisjOf", "m", TT("Cmp"), cmp_new(V("m")))])), tget("COrArgs", "disj", V("x"))))))],
+        default=FALSE)
+    out.append(CF("newFormPoints", [("ds", TYI("Decls")), ("act", S), ("rs", L(TT("Rule")))], L(TYC("Problem")),
+                  over(tcases("Rule", V("r"), [("PChk", "c", TT("Chk"), tcases("Chk", V("c"), [("BMayCarry", "x", TT("BMayCarryArgs"),
+                      lst(crec("Problem", point=lit("form-without-a-meaning"), action=act, at=lst(V("n")))))], default=lst())),
+                      ("PRun", "u", TT("Run"), tcases("Run", V("u"), [("RDo", "x", TT("RDoArgs"),
+                      ite(and_(eqs(tget("RDoArgs", "a", V("x")), act),
+                               or_(tcases("Cnd", tget("RDoArgs", "cnd", V("x")), [("CIf", "c", TT("Cond"), cond_new(V("c")))], default=FALSE),
+                                   tcases("Eff", tget("RDoArgs", "eff", V("x")), [("ESet", "y", TT("ESetArgs"),
+                                       tcases("Src", tget("ESetArgs", "src", V("y")), [("SVal", "v", TT("Val"), val_new(V("v")))], default=FALSE))], default=FALSE))),
+                          lst(crec("Problem", point=lit("form-without-a-meaning"), action=act, at=lst(V("n")))),
+                          lst()))]))], default=lst())),
+                  "point 32: a rule of one call says no operator, comparison or value some run gives no meaning yet"))
     # a rule of one call is an action, a condition or none, and one effect (rule-forms.md, *The two compared, and settled*, 2): a refusal needs a condition
     out.append(CF("refusalCondPoints", [("ds", TYI("Decls")), ("act", S), ("rs", L(TT("Rule")))], L(TYC("Problem")),
                   over(tcases("Rule", V("r"), [("PRun", "u", TT("Run"), tcases("Run", V("u"), [("RDo", "x", TT("RDoArgs"),
@@ -574,7 +599,7 @@ def chk_defs() -> list[dict]:
                        prim("lists.bind", cget("RInfo", "cmps", V("r")), lam("m", TT("Cmp"), tcases("Cmp", V("m"), [("CmpOf", "x", TT("CmpOfArgs"),
                            tcases("Val", tget("CmpOfArgs", "val2", V("x")), [
                                ("VBound", "w", S, ite(declared_bound(V("w")), lst(), lst(crec("Problem", point=lit("bound-undeclared"), action=act, at=lst(cget("RInfo", "at", V("r")))))))],
-                                  default=lst()))]))))),
+                                  default=lst()))] + I.new_cmp_cases(lst())))))),
                   "point 29: a refusal rule that names an answer for an input over a bound names a bound the page declares"))
     return out
 
@@ -630,7 +655,7 @@ def action_defs() -> list[dict]:
           ccall("offLinePoints", act, V("infos")), ccall("undeclaredPoints", V("ds"), act, V("infos")),
           ccall("armPoints", V("ds"), nm, V("rs")), ccall("boundNamePoints", V("ds"), nm, V("infos")),
           ccall("refusalCondPoints", V("ds"), nm, V("rs")), ccall("verbPoints", V("ds"), nm, V("rs")),
-          ccall("formPoints", act)]
+          ccall("newFormPoints", V("ds"), nm, V("rs")), ccall("formPoints", act)]
     body = cs[-1]
     for c in reversed(cs[:-1]):
         body = concat2(c, body)

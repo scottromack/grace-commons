@@ -106,6 +106,18 @@ class Module(unittest.TestCase):
             args = self.ab.funs[c][0]
             self.assertEqual(a, f"{c}Args" if len(args) > 1 else None, c)
 
+    def test_the_operators_comparisons_and_values_no_run_gives_a_meaning_are_the_grammars_own(self):
+        """The interpreter's lists of what it does not run (NEW_OPS, NEW_CMPS, NEW_VALS) are the grammar's operators, comparisons and values but the ones it
+        runs: a new one of the grammar has a clause in every match on it, or this test says which list is missing it (the matches have no `_`)."""
+        sys.path.insert(0, str(HERE))
+        import interpreter
+        self.assertEqual(set(interpreter.NEW_OPS), set(self.ab.constructors("Op")) - {"OEq", "ONeq", "OExc", "ONexc"})
+        self.assertEqual({c for c, _ in interpreter.NEW_CMPS}, set(self.ab.constructors("Cmp")) - {"CmpOf"})
+        self.assertEqual({c for c, _ in interpreter.NEW_VALS}, set(self.ab.constructors("Val")) - {"VRef", "VStored", "VBlank", "VBound"})
+        for c, a in interpreter.NEW_CMPS:
+            self.assertEqual(a, "Ref", c)
+        self.assertIn("BMayCarry", self.ab.constructors("Chk"))       # a check the interpreter does not run: the check refuses it (form-without-a-meaning)
+
     def test_the_tools_name_no_constructor(self):
         for f in ("tree.py", "carry.py"):
             src = (HERE / f).read_text(encoding="utf-8")

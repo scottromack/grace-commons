@@ -1066,6 +1066,62 @@ class AnswerForms(unittest.TestCase):
         self.assertEqual(rows[3]["trees"], 1)
 
 
+class TwoAtomsRead(unittest.TestCase):
+    """The unit `spec-first: every rule of Credential and Task has one tree, or is named`, step 6: a rule that says what its page does not is refused by the page's
+    own declarations, on Credential and on Task, and Compensating Workflow (the page of two records). No rule of either page has two trees."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix="typed-two-atoms-")
+        cls.pgf, cls.rep = {}, {}
+        for name in ("credential", "task", "compensating-workflow"):
+            d = Path(cls.tmp) / name
+            d.mkdir()
+            cls.rep[name] = typed.typed(ROOT / "library" / "atoms" / f"{name}.idd", d)
+            cls.pgf[name] = d / "GraceTypedLex.pgf"
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def refused(self, atom, sentence):
+        got = typed.parse_sentences(self.pgf[atom], [sentence])[sentence]
+        self.assertEqual(got["trees"], [], f"parsed: {got['trees']}")
+        self.assertTrue(got["error"], "no reason was given")
+
+    def said(self, atom, sentence):
+        got = typed.parse_sentences(self.pgf[atom], [sentence])[sentence]
+        self.assertEqual(len(got["trees"]), 1, got)
+
+    def test_the_rules_the_pages_say_are_read(self):
+        self.said("credential", "IF principal reference EQUALS blank THEN [Register] MUST answer invalid-request.")         # an input said as its field (step 3: both stay)
+        self.said("credential", "IF principal ref EQUALS blank THEN [Register] MUST answer invalid-request.")                # and as the signature says it
+        self.said("credential", "IF the credential id is malformed THEN [Revoke] MUST answer invalid-request.")
+        self.said("task", "IF the task state EQUALS done THEN [Edit] MUST answer not-editable.")
+
+    def test_an_input_another_action_takes_is_no_input_of_this_one(self):
+        self.refused("credential", "IF reason EQUALS blank THEN [Register] MUST answer invalid-request.")                    # reason is Revoke's
+
+    def test_a_refusal_off_the_refuses_line_is_refused(self):
+        self.refused("credential", "IF principal reference EQUALS blank THEN [Register] MUST answer not-active.")            # not-active stands on Rotate's line
+
+    def test_a_field_of_another_record_is_no_field_of_this_one(self):
+        self.refused("compensating-workflow", "IF the saga's step state EQUALS blank THEN [Abort Saga] MUST answer invalid-request.")
+
+    def test_a_name_no_line_declares_has_no_tree(self):
+        self.refused("credential", "IF title EQUALS blank THEN [Register] MUST answer invalid-request.")
+        self.refused("task", "IF the title EQUALS blank THEN [Add] MUST answer invalid-description.")
+
+    def test_a_condition_mixing_and_with_or_has_no_tree(self):
+        self.refused("credential", "IF principal reference EQUALS blank AND credential type EQUALS blank OR presented id EQUALS blank THEN [Register] MUST answer invalid-request.")
+
+    def test_no_rule_of_the_two_pages_has_two_trees(self):
+        for atom in ("credential", "task"):
+            rows = self.rep[atom]["rows"] if "rows" in self.rep[atom] else []
+            ambiguous = [r["label"] for r in rows for p in r["parts"] if p["verdict"] == "ambiguous"]
+            self.assertEqual(ambiguous, [], atom)
+
+
 class LongestName(unittest.TestCase):
     """The unit `spec-first: what an action answers has one form for each thing`, step 8: a record whose name begins a field's (Compensating Workflow's `step`
     and `step number`) reads as the longer name where the field is said, and as the record where the record is. The page is Compensating Workflow's own, put

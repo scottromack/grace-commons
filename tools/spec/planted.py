@@ -392,6 +392,18 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
                       ("a term the page defines", V("Arm", "ArmTrm", "trm_1"))):
         make_(f"an answer arm is {what}: a form no run gives a meaning", form_plant(arm), [("form-without-a-meaning", "act_2")])
 
+    # unit `spec-first: every rule of Credential and Task has one tree, or is named`, step 5: the grammar reads an operator, a comparison and a value no run gives a meaning yet
+    for what, cmp_plant in (("an operator that says an instant comes before another", cmp_(ref("inp_2_2"), "OPre", ref("inp_2_2"))),
+                            ("the opposite operator", cmp_(ref("inp_2_2"), "ONpre", ref("inp_2_2"))),
+                            ("a comparison that says an id is malformed", V("Cmp", "CMalOf", V("Ref", "RCarried", "inp_2_1"))),
+                            ("a comparison that says a name is not malformed", V("Cmp", "CNmalOf", V("Ref", "RCarried", "inp_2_2"))),
+                            ("a value that is a member of a value set", cmp_(ref("inp_2_2"), "OEq", V("Val", "VMember", "mem_1")))):
+        make_(f"a refusal rule has {what}: a form no run gives a meaning",
+              lambda v, c=cmp_plant: rs(v).append(run("RRefuse", a="act_2", cond=V("Cond", "CCmp", c), rfs="rfs_2_4")), [("form-without-a-meaning", "act_2")])
+
+    make_("a check says a record MAY carry a field: a form no run gives a meaning", lambda v: rs(v).append(V("Rule", "PChk", V("Chk", "BMayCarry", R("BMayCarryArgs", r="rec_1", fld="fld_1_2")))),
+          [("form-without-a-meaning", f"act_{i}") for i in (1, 2, 3, 4)])
+
     # unit `spec-first: a rule is one condition and one effect, and a check is the rule it cites`, step 3
     make_("a rule that refuses and has no condition", lambda v: rs(v).append(run("RRefuse", a="act_2", rfs="rfs_2_3")), [("refusal-no-condition", "act_2")])
     make_("a field of a record the action gives is replaced", lambda v: rs(v).append(run("RReplace", a="act_1", r="rec_1", f="fld_1_2", val=ref("inp_1_1"))),

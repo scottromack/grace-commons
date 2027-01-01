@@ -444,7 +444,7 @@ def cond_defs() -> list[dict]:
                      ("VBlank", "u", UNIT, inj("Operand", "blank")),
                      ("VBound", "b", S,
                       match(named(lit("bnd_"), get("Host", "bounds", get("Ctx", "host", cx)), V("b"), I32), inj("Operand", "absent"), "n", I32,
-                            inj("Operand", "bound", V("n"))))]),
+                            inj("Operand", "bound", V("n"))))] + new_val_cases(inj("Operand", "absent"))),
                  "what a value of a rule comes to in this call"))
     out.append(F("isBlankOp", [("cx", TY("Ctx")), ("o", TY("Operand"))], B,
                  cases(f"{NS}.Operand", V("o"), [("text", "t", S, app(get("Host", "isBlank", get("Ctx", "host", cx)), V("t"))),
@@ -467,7 +467,7 @@ def cond_defs() -> list[dict]:
                          ("OEq", "u", UNIT, call("sameOp", cx, V("l"), V("r"))),
                          ("ONeq", "u", UNIT, not_(call("sameOp", cx, V("l"), V("r")))),
                          ("OExc", "u", UNIT, call("exceedsOp", cx, V("l"), V("r"))),
-                         ("ONexc", "u", UNIT, not_(call("exceedsOp", cx, V("l"), V("r"))))])))]),
+                         ("ONexc", "u", UNIT, not_(call("exceedsOp", cx, V("l"), V("r"))))] + new_op_cases(FALSE))))] + new_cmp_cases(FALSE)),
                  "a comparison of a rule holds"))
     out.append(F("existsFor", [("cx", TY("Ctx")), ("r", S), ("ref", TT("Ref"))], B,
                  cases(f"{NS}.Operand", call("refOperand", cx, V("ref")), [
@@ -541,7 +541,7 @@ def run_defs() -> list[dict]:
                                               tcases("Op", tget("CmpOfArgs", "op", V("x")), [
                                                   ("OEq", "u", UNIT, and_(V("blank"), tcases("Val", tget("CmpOfArgs", "val2", V("x")), [("VBlank", "w", UNIT, TRUE)], default=FALSE))),
                                                   ("OExc", "u", UNIT, and_(not_(V("blank")), tcases("Val", tget("CmpOfArgs", "val2", V("x")), [("VBound", "w", S, TRUE)], default=FALSE)))],
-                                                    default=FALSE)))]),
+                                                    default=FALSE)))] + new_cmp_cases(FALSE)),
                  "a comparison says of the input `n` that it equals blank (blank), or that it exceeds a bound"))
     out.append(F("named", [("cx", TY("Ctx")), ("n", S), ("blank", B)], B,
                  any_of(prim("lists.map", lam("c", TT("Cmp"), call("cmpSays", V("c"), V("n"), V("blank"))),
@@ -599,7 +599,7 @@ def run2_defs() -> list[dict]:
                  "the input that names the record r by its key is bad: no string, malformed or over its cap"))
     val_bad = lambda v: tcases("Val", v, [("VStored", "x", TT("VStoredArgs"), call("keyBad", cx, tget("VStoredArgs", "r", V("x"))))], default=FALSE)
     out.append(F("cmpBad", [("cx", TY("Ctx")), ("m", TT("Cmp"))], B,
-                 tcases("Cmp", V("m"), [("CmpOf", "x", TT("CmpOfArgs"), or_(val_bad(tget("CmpOfArgs", "val", V("x"))), val_bad(tget("CmpOfArgs", "val2", V("x")))))]),
+                 tcases("Cmp", V("m"), [("CmpOf", "x", TT("CmpOfArgs"), or_(val_bad(tget("CmpOfArgs", "val", V("x"))), val_bad(tget("CmpOfArgs", "val2", V("x")))))] + new_cmp_cases(FALSE)),
                  "a comparison reads a field of the record the call names, by an input that is bad"))
     out.append(F("condBad", [("cx", TY("Ctx")), ("c", TT("Cond"))], B,
                  or_(any_of(prim("lists.map", lam("m", TT("Cmp"), call("cmpBad", cx, V("m"))), call("condCmps", V("c")))),
@@ -709,6 +709,26 @@ def run2_defs() -> list[dict]:
 NEW_ARMS = [("ArmSet", "ArmSetArgs"), ("ArmRec", "ArmRecArgs"), ("ArmRecCall", "ArmRecCallArgs"), ("ArmEveryRec", "ArmEveryRecArgs"),
             ("ArmEveryFld", "ArmEveryFldArgs"), ("ArmEveryCall", "ArmEveryCallArgs"), ("ArmCite", None), ("ArmCiteCall", "ArmCiteCallArgs"),
             ("ArmTrm", None)]
+
+
+# The operators, comparisons and values no run gives a meaning yet (unit `spec-first: every rule of Credential and Task has one tree, or is named`): the grammar
+# reads them and the interpreter does not run them. A clause that matches on one has no `_`, so each says what it takes (false, an absent operand), and the
+# check refuses a spec that has one (point `form-without-a-meaning`). tests/test_tree.py holds each list to the grammar's own constructors.
+NEW_OPS = ["OPre", "ONpre"]
+NEW_CMPS = [("CMalOf", "Ref"), ("CNmalOf", "Ref")]
+NEW_VALS = [("VMember", None)]
+
+
+def new_op_cases(value) -> list[tuple]:
+    return [(c, "u", UNIT, value) for c in NEW_OPS]
+
+
+def new_cmp_cases(value) -> list[tuple]:
+    return [(c, "x", TT(a), value) for c, a in NEW_CMPS]
+
+
+def new_val_cases(value) -> list[tuple]:
+    return [(c, "x", TT(a) if a else S, value) for c, a in NEW_VALS]
 
 
 def new_arm_cases(value) -> list[tuple]:

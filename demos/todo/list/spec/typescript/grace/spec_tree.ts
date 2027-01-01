@@ -686,6 +686,15 @@ export interface BCarryArgs {
 
 
 /**
+ * The arguments of BMayCarry, in the order the grammar gives them
+ */
+export interface BMayCarryArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
  * The arguments of BNoTake, in the order the grammar gives them
  */
 export interface BNoTakeArgs {
@@ -699,7 +708,7 @@ export interface BNoTakeArgs {
 /**
  * A Chk of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type Chk = { readonly tag: "BIdentify"; readonly value: BIdentifyArgs } | { readonly tag: "BCarry"; readonly value: BCarryArgs } | { readonly tag: "BNoTake"; readonly value: BNoTakeArgs };
+export type Chk = { readonly tag: "BIdentify"; readonly value: BIdentifyArgs } | { readonly tag: "BCarry"; readonly value: BCarryArgs } | { readonly tag: "BMayCarry"; readonly value: BMayCarryArgs } | { readonly tag: "BNoTake"; readonly value: BNoTakeArgs };
 
 
 /**
@@ -824,7 +833,7 @@ export type Mode = { readonly tag: "Bare" } | { readonly tag: "Carried" };
 /**
  * A Op of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type Op = { readonly tag: "OEq" } | { readonly tag: "ONeq" } | { readonly tag: "OExc" } | { readonly tag: "ONexc" };
+export type Op = { readonly tag: "OEq" } | { readonly tag: "ONeq" } | { readonly tag: "OExc" } | { readonly tag: "ONexc" } | { readonly tag: "OPre" } | { readonly tag: "ONpre" };
 
 
 /**
@@ -845,7 +854,7 @@ export interface VStoredArgs {
 /**
  * A Val of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type Val = { readonly tag: "VRef"; readonly value: Ref } | { readonly tag: "VStored"; readonly value: VStoredArgs } | { readonly tag: "VBlank" } | { readonly tag: "VBound"; readonly value: string };
+export type Val = { readonly tag: "VRef"; readonly value: Ref } | { readonly tag: "VStored"; readonly value: VStoredArgs } | { readonly tag: "VBlank" } | { readonly tag: "VBound"; readonly value: string } | { readonly tag: "VMember"; readonly value: string };
 
 
 /**
@@ -861,7 +870,7 @@ export interface CmpOfArgs {
 /**
  * A Cmp of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type Cmp = { readonly tag: "CmpOf"; readonly value: CmpOfArgs };
+export type Cmp = { readonly tag: "CmpOf"; readonly value: CmpOfArgs } | { readonly tag: "CMalOf"; readonly value: Ref } | { readonly tag: "CNmalOf"; readonly value: Ref };
 
 
 /**
