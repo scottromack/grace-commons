@@ -410,7 +410,8 @@ class Lowering:
             rt += [("instantKey", fn(S, S), "an instant as a key whose text order is time order (Execution Contract "
                                            "Logic confinement 10; PRECEDES)"),
                    ("instantMinus", fn(S, fn(S, S)), "an instant less a duration, the declared arithmetic (now - d)")]
-        if any(self.plus_seconds(d) for d in self.lx.terms.values()) or any(self.now_plus(t) for t in self.lx.terms):
+        if any(self.plus_seconds(d) for d in self.lx.terms.values()) or any(self.now_plus(t) for t in self.lx.terms) \
+                or self.keep_ends():
             rt.append(("instantPlusSeconds", fn(S, fn(I32, S)), "an instant and a whole number of seconds after it, the "
                                                                 "declared arithmetic (`(issued_at + session_duration)`)"))
         read = [("now", S, "Term now: the deployment's clock reading at the call, injected (Logic confinement 11)")]
@@ -671,7 +672,7 @@ class Lowering:
     def now_plus(self, t: str) -> str | None:
         """A Term of declared arithmetic `(now + <bound>)` (Credential's Term default expiry): the bound; or `(now + the
         <bound> of the call's <word>)`, the bound a setting per value of the word (per_value)."""
-        m = re.match(r"\(now \+ (?:the )?([a-z ]+)\)", self.lx.terms.get(t or "", ""))
+        m = re.match(r"\(now \+ ([a-z ]+)\)", self.lx.terms.get(t or "", ""))
         if m and m.group(1) in self.bounds:
             return m.group(1)
         m = re.match(r"\(now \+ the ([a-z ]+) of the call's ([a-z ]+)\)", self.lx.terms.get(t or "", ""))
@@ -919,7 +920,7 @@ class Lowering:
                                                               "definition": self.lx.terms[d["bound"]]}}, label, env)
         if k == "constant" and d.get("bound") in self.bounds:
             return project(self.rt_t, lower_camel(d["bound"]), V("rt"))
-        if k == "derived" and (bnd := self.now_plus(d.get("term"))) and not self.per_value(bnd):
+        if k == "derived" and (bnd := self.keep_ends().get(d.get("term"))):
             # `the end bound` (Idempotency Result Memo Term end bound: `(now + the memo window)`): the call's one reading of
             # now and the deployment's bound in seconds, as the runtime adds them
             return app(project(self.rt_t, "instantPlusSeconds", V("rt")), project(self.read_t, "now", V("reads")),
@@ -3490,6 +3491,21 @@ class Lowering:
         labels += [f"{a['label']} (answer: {act.answers[0]}, in every branch)" for a in self.groups[act.name]["answer"]]
         labels.append(f"answer: {act.answers[0]} ({act.name}'s signature block)")
         return prim("optionals.match", V(lk), absent, lam(addressed, V(self.rec_t), found))
+
+    def keep_ends(self) -> dict[str, str]:
+        """The Terms `(now + the <bound>)` that a keep (keep_of) sets as the end of the record's window: Term -> bound. Only a
+        page with such an action reads them, so no other page's runtime or terms change (Idempotency Result Memo's Term end
+        bound)."""
+        if not hasattr(self, "_keep_ends"):
+            self._keep_ends = {}
+            for name, act in self.lx.actions.items():
+                g = self.groups.get(name) if hasattr(self, "groups") else None
+                if g is not None and self.keep_of(act, g):
+                    for t, d in self.lx.terms.items():
+                        m = re.match(r"\(now \+ the ([a-z ]+)\)", d)
+                        if m and m.group(1) in self.bounds and not self.per_value(m.group(1)):
+                            self._keep_ends[t] = m.group(1)
+        return self._keep_ends
 
     def keep_of(self, act: R.Action, g: dict) -> dict | None:
         """`IF no memo carries the key THEN [Keep Result] MUST record EXACTLY ONE memo carrying ...`, `IF now DOES NOT PRECEDE
