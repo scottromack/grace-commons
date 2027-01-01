@@ -143,24 +143,28 @@ Projection: expired_at
 Kind:      Member
 Member of: the notification status
 Role:      Outcome
+Projection: pending
 
 #### Delivered
 
 Kind:      Member
 Member of: the notification status
 Role:      Outcome
+Projection: delivered
 
 #### Failed
 
 Kind:      Member
 Member of: the notification status
 Role:      Outcome
+Projection: failed
 
 #### Expired
 
 Kind:      Member
 Member of: the notification status
 Role:      Outcome
+Projection: expired
 
 Term notification id: the opaque string naming one notification — a [Notification Id].
 

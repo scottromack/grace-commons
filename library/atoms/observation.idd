@@ -235,6 +235,7 @@ The state of a current, standing observation. A record enters [Recorded] on [Rec
 Kind:      Member
 Member of: the observation state
 Role:      Outcome
+Projection: recorded
 
 #### Amended
 
@@ -243,6 +244,7 @@ The state of an observation that has been superseded by a correction. Retained a
 Kind:      Member
 Member of: the observation state
 Role:      Outcome
+Projection: amended
 
 #### Retracted
 
@@ -251,6 +253,7 @@ The terminal state of an observation withdrawn as erroneous. Retained and visibl
 Kind:      Member
 Member of: the observation state
 Role:      Outcome
+Projection: retracted
 
 Term observation type: the opaque string naming what was measured — an [Observation Type]; recorded and filtered on, never interpreted.
 

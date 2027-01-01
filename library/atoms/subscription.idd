@@ -62,37 +62,37 @@ Projection: subscription
 #### Subscription Id
 
 Kind:       Field
-Field of:   the subscription
+Field of:   Subscription
 Projection: subscription_id
 
 #### Subscriber Reference
 
 Kind:       Field
-Field of:   the subscription
+Field of:   Subscription
 Projection: subscriber_ref
 
 #### Event Scope
 
 Kind:       Field
-Field of:   the subscription
+Field of:   Subscription
 Projection: event_scope
 
 #### Subscription Instant
 
 Kind:       Field
-Field of:   the subscription
+Field of:   Subscription
 Projection: subscribed_at
 
 #### Status
 
 Kind:       Field
-Field of:   the subscription
+Field of:   Subscription
 Projection: status
 
 #### Cancellation Instant
 
 Kind:       Field
-Field of:   the subscription
+Field of:   Subscription
 Projection: cancelled_at
 
 #### Active
@@ -100,12 +100,14 @@ Projection: cancelled_at
 Kind:      Member
 Member of: the subscription status
 Role:      Outcome
+Projection: active
 
 #### Cancelled
 
 Kind:      Member
 Member of: the subscription status
 Role:      Outcome
+Projection: cancelled
 
 Term subscription id: the opaque string naming one subscription — a [Subscription Id]; the name [Cancel] and [Read Subscription] take, and no authority (Non-goal 15); malformed where it is no string.
 

@@ -52,7 +52,7 @@ Identity 15: The atom MUST NOT resolve an order id across two database instances
 
 NOTE: the seam canonicalizes every reference before the atom compares it, so Identity 8 compares the canonical form byte for byte (Execution Contract Logic confinement 13).
 
-Term order: the record this atom holds — one prescription's whole life, from placement to its end.
+Term order: the record this atom holds — an [Order Record]; one prescription's whole life, from placement to its end.
 
 Term database instance: one named database a call is routed to, named by a store_name; order id uniqueness ranges over one instance, and a patient reference may appear in several.
 
@@ -86,7 +86,7 @@ State 14: The atom MUST NOT offer a purged state.
 The opaque, immutable identity of an [Order], assigned from the id material the seam supplies and unique within one database instance. Never reused, and never the patient — two orders for one patient are two orders.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: order_id
 
 #### Patient Reference
@@ -94,7 +94,7 @@ Projection: order_id
 The opaque reference naming whose prescription this is. Set at placement, immutable, inherited unchanged by every successor, and scoped globally rather than per database instance.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: patient_ref
 
 #### Prescriber Reference
@@ -102,7 +102,7 @@ Projection: patient_ref
 The opaque reference naming who placed the order. Immutable and inherited by every successor — prescribing authorship belongs to the original prescriber, and [Amending Actor] records who corrected it.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: prescriber_ref
 
 #### Medication Reference
@@ -110,7 +110,7 @@ Projection: prescriber_ref
 The opaque reference naming the drug and formulation — a formulary code, a National Drug Code. Never interpreted, never changed, and inherited by every successor: an order for the wrong medication is cancelled and re-placed, because [Amend] takes no medication.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: medication_ref
 
 #### Dose
@@ -118,7 +118,7 @@ Projection: medication_ref
 The prescribed quantity per administration. A dosing parameter, so an amendment may correct it on a successor; a positive number, whole or fractional, and paired with a [Dose Unit].
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: dose
 
 #### Dose Unit
@@ -126,7 +126,7 @@ Projection: dose
 The unit the [Dose] is expressed in — `mg`, `mL`, `unit`. A dosing parameter, opaque to the atom.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: dose_unit
 
 #### Route
@@ -134,7 +134,7 @@ Projection: dose_unit
 How the medication is given — `oral`, `IV` (intravenous), `topical`. A dosing parameter, opaque to the atom.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: route
 
 #### Frequency
@@ -142,7 +142,7 @@ Projection: route
 How often the medication is given — `QD` (once daily), `BID` (twice daily), `PRN` (as needed). A dosing parameter, opaque to the atom.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: frequency
 
 #### Duration
@@ -150,7 +150,7 @@ Projection: frequency
 How long the course runs. Optional: an absent [Duration] is an open-ended order, which stands active until someone completes or discontinues it. A dosing parameter, opaque to the atom, so an amendment may add one or change one.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: duration
 
 #### Clinical Evidence Reference
@@ -158,7 +158,7 @@ Projection: duration
 An optional opaque reference to the evidence that informed the prescribing decision — the id of a recorded clinical observation, for instance. Advisory metadata; the atom never reads a [Clinical Evidence Reference] it was given.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: clinical_evidence_ref
 
 #### Order Instant
@@ -166,7 +166,7 @@ Projection: clinical_evidence_ref
 The instant the order was placed — the caller's supplied value, or [Now]. Immutable, and the only timestamp bounded from above, because a prescription cannot be dated in the future.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: ordered_at
 
 #### State
@@ -174,7 +174,7 @@ Projection: ordered_at
 The order's position in the chain — one of the nine. Changes only through an action, and never out of an inactive state.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: state
 
 #### Predecessor Id
@@ -182,7 +182,7 @@ Projection: state
 The [Order Id] of the order this one corrects. Present only on a successor; written once, because a re-link would rewrite the amendment chain an auditor walks.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: predecessor_id
 
 #### Successor Id
@@ -190,7 +190,7 @@ Projection: predecessor_id
 The [Order Id] of the order that corrected this one. Present only on an [Amended] order; written once.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: successor_id
 
 #### Amending Actor
@@ -198,7 +198,7 @@ Projection: successor_id
 The opaque reference naming who made the correction. Recorded on the successor, distinct from the inherited [Prescriber Reference].
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: amended_by
 
 #### Prior State
@@ -206,7 +206,7 @@ Projection: amended_by
 The state a [Hold] paused, recorded so [Reinstate] can return the order to it. Replaced by each new hold cycle.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: prior_state
 
 #### Verifier Reference
@@ -214,7 +214,7 @@ Projection: prior_state
 The opaque reference naming the pharmacist who cleared the order. Written once at [Verify] and carried on every later state.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: verifier_ref
 
 #### Dispenser Reference
@@ -222,7 +222,7 @@ Projection: verifier_ref
 The opaque reference naming who released the medication. Written once at [Dispense].
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: dispenser_ref
 
 #### Quantity
@@ -230,7 +230,7 @@ Projection: dispenser_ref
 How much was released at [Dispense]. A positive number, whole or fractional; written once.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: quantity
 
 #### Lot Number
@@ -238,7 +238,7 @@ Projection: quantity
 The optional manufacturing lot of what was released — the field a recall is traced through. Written once at [Dispense] where supplied.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: lot_number
 
 #### Administerer Reference
@@ -246,7 +246,7 @@ Projection: lot_number
 The opaque reference naming who gave the medication to the patient. Written once at [Administer].
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: administerer_ref
 
 #### Verification Instant
@@ -254,7 +254,7 @@ Projection: administerer_ref
 The instant the pharmacist's clearance was recorded, stamped from [Now] at [Verify]. Written once.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: verified_at
 
 #### Dispensing Instant
@@ -262,7 +262,7 @@ Projection: verified_at
 The instant the release was recorded — the caller's supplied value, or [Now]. Written once, and not bounded from above, because a release may be documented after the fact.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: dispensed_at
 
 #### Holding Actor
@@ -270,7 +270,7 @@ Projection: dispensed_at
 The opaque reference naming who suspended the order. Replaced by each new hold cycle.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: held_by
 
 #### Hold Reason
@@ -278,7 +278,7 @@ Projection: held_by
 Why the order was suspended — a surgical pause, an interaction review. Never blank; replaced by each new hold cycle.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: hold_reason
 
 #### Hold Instant
@@ -286,7 +286,7 @@ Projection: hold_reason
 The instant the suspension was recorded, stamped from [Now]. Replaced by each new hold cycle.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: held_at
 
 #### Completing Actor
@@ -294,7 +294,7 @@ Projection: held_at
 The opaque reference naming who closed the order after the course was given. Written once.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: completed_by
 
 #### Completion Instant
@@ -302,7 +302,7 @@ Projection: completed_by
 The instant the closure was recorded — the caller's supplied value, or [Now]. Written once.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: completed_at
 
 #### Cancelling Actor
@@ -310,7 +310,7 @@ Projection: completed_at
 The opaque reference naming who terminated the order before any dispensing. Written once.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: cancelled_by
 
 #### Cancellation Reason
@@ -318,7 +318,7 @@ Projection: cancelled_by
 Why the order was terminated before dispensing. Never blank, and the field carrying the difference between a clinical decision and a clerical correction — which is why this atom needs no separate entered-in-error state.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: cancellation_reason
 
 #### Cancellation Instant
@@ -326,7 +326,7 @@ Projection: cancellation_reason
 The instant the cancellation was recorded, stamped from [Now]. Written once.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: cancelled_at
 
 #### Discontinuing Actor
@@ -334,7 +334,7 @@ Projection: cancelled_at
 The opaque reference naming who stopped the order after dispensing had begun. Written once.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: discontinued_by
 
 #### Discontinuation Reason
@@ -342,7 +342,7 @@ Projection: discontinued_by
 Why the order was stopped after dispensing. Never blank — a stopped controlled substance with no stated basis is the record a diversion investigation cannot read.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: discontinuation_reason
 
 #### Discontinuation Instant
@@ -350,7 +350,7 @@ Projection: discontinuation_reason
 The instant the discontinuation was recorded, stamped from [Now]. Written once.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: discontinued_at
 
 #### Administration Instant
@@ -358,7 +358,7 @@ Projection: discontinued_at
 The instant the dose was given — the caller's supplied value, or [Now]. Written once at [Administer], and not bounded from above, because an administration at the bedside is often documented after it happened.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: administered_at
 
 #### Amendment Reason
@@ -366,7 +366,7 @@ Projection: administered_at
 Why the order was corrected. Recorded on the successor, never blank — an amendment with no stated basis leaves the chain walkable and unreadable.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: amendment_reason
 
 #### Reinstating Actor
@@ -374,7 +374,7 @@ Projection: amendment_reason
 The opaque reference naming who resumed a held order. Replaced by each new hold cycle.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: reinstated_by
 
 #### Reinstatement Instant
@@ -382,7 +382,7 @@ Projection: reinstated_by
 The instant the resumption was recorded, stamped from [Now]. Replaced by each new hold cycle.
 
 Kind:       Field
-Field of:   Order
+Field of:   Order Record
 Projection: reinstated_at
 
 #### Ordered
@@ -392,6 +392,7 @@ The entry state of every placed order: awaiting a pharmacist's review. May be ve
 Kind:      Member
 Member of: the order state
 Role:      Outcome
+Projection: ordered
 
 #### Verified
 
@@ -400,6 +401,7 @@ A pharmacist has reviewed and cleared the order. May be dispensed, amended, held
 Kind:      Member
 Member of: the order state
 Role:      Outcome
+Projection: verified
 
 #### Amended
 
@@ -408,6 +410,7 @@ The order was superseded by a successor. Retained and readable, carrying a [Succ
 Kind:      Member
 Member of: the order state
 Role:      Outcome
+Projection: amended
 
 #### On Hold
 
@@ -424,6 +427,7 @@ The pharmacy has released the medication. The first state on the far side of the
 Kind:      Member
 Member of: the order state
 Role:      Outcome
+Projection: dispensed
 
 #### Administered
 
@@ -432,6 +436,7 @@ At least one dose has been given. May be completed, held or discontinued.
 Kind:      Member
 Member of: the order state
 Role:      Outcome
+Projection: administered
 
 #### Completed
 
@@ -440,6 +445,7 @@ The course was administered in full. Terminal. Every order action but [Amend] an
 Kind:      Member
 Member of: the order state
 Role:      Outcome
+Projection: completed
 
 #### Cancelled
 
@@ -448,6 +454,7 @@ The order was terminated before any dispensing — the medication never reached 
 Kind:      Member
 Member of: the order state
 Role:      Outcome
+Projection: cancelled
 
 #### Discontinued
 
@@ -456,6 +463,7 @@ The order was terminated after dispensing had begun — the medication was relea
 Kind:      Member
 Member of: the order state
 Role:      Outcome
+Projection: discontinued
 
 Term state: ordered | verified | amended | on-hold | dispensed | administered | completed | cancelled | discontinued.
 
@@ -859,6 +867,11 @@ The answer [Reinstate] gives where the order is back in the state its hold recor
 Kind:       Type
 Projection: reinstated
 
+#### Order Record
+
+Kind: Type
+Projection: order
+
 ### Dispense
 
 #### Dispense
@@ -884,6 +897,8 @@ Operation 52: An admitted dispense MUST stand the order in dispensed.
 `dispense(ord_new, …)` before verification → not-verified — nothing is released on a prescription no pharmacist has read. `amend(ord_held, …)` → the [On Hold Rejection], not already-dispensed: the hold is reported first, because the caller must resolve the hold before learning anything about what is underneath it. `amend(ord_d1, dr_osei, dose: 10, reason: "…")` on a verified order whose dose already is 10 → invalid-request, and so does an amend that supplies no dosing parameter — an amendment that changes nothing is not an amendment. `cancel(ord_e1, "  ", reason: "…")` on an already-cancelled order → already-cancelled, not invalid-request: the state checks run first (Execution Contract Refusal 1).
 
 Term resolved dispensing instant: the dispensing instant the order carries — the supplied value, as Execution Contract Logic confinement 12 resolves it.
+
+Term lot number: the manufacturing lot of what a [Dispense] released, where the call supplies it — an order's [Lot Number].
 
 ### Administer
 
@@ -1301,11 +1316,11 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the deployment; the database; the database instance; the seam; the transition; a composing pattern; a caller; a prescriber; a pharmacist; a dispenser; an auditor; a regulator; an investigator; an order; a successor order; an original; an amended order; an on-hold order; a verified order; a dispensed order; an administered order; a completed order; a cancelled order; a discontinued order; a reinstated order; an action; an order action; a state-changing action; a refused action; a rejection; an opaque reference; a string input; a filter; a filter axis; a filter value; a field group.
 
-Term records: order — one prescription's whole life, carrying order id, patient reference, prescriber reference, medication reference, dose, dose unit, route, frequency, order instant, a state, and — where a transition wrote them — duration, clinical evidence reference, verifier reference, verification instant, predecessor id, successor id, amending actor, amendment reason, prior state, holding actor, hold reason, hold instant, reinstating actor, reinstatement instant, dispenser reference, quantity, lot number, dispensing instant, administerer reference, administration instant, completing actor, completion instant, cancelling actor, cancellation reason, cancellation instant, discontinuing actor, discontinuation reason and discontinuation instant.
+Term records: order — one prescription's whole life.
 
 Term record verbs: identify, assign, generate, change, share, reuse, carry, stand, read, answer, record, replace, leave, admit, offer, hold, refuse, write, find, resolve, name, compare, normalize, confirm, match, route, register, create, pass, attest, cover, call, fall, precede, follow, sample, consume, supply, declare, compose, bind, decide, define, bound, reach, accept, trim, case-fold, compute, reproduce, reconstruct, verify, detect, guarantee, take, derive, expose, store, enumerate, distinguish, select, order, block, place, cancel, exceed, retry, model, remove, amend, append, map, advise, own.
 
-Term value sets: state = ordered | verified | amended | on-hold | dispensed | administered | completed | cancelled | discontinued. terminal state = completed | cancelled | discontinued. inactive state = amended | completed | cancelled | discontinued. pre-dispensing state = ordered | verified. post-dispensing state = dispensed | administered. core field = patient reference | prescriber reference | medication reference | dose | dose unit | route | frequency | duration | clinical evidence reference | order instant. dosing parameter = dose | dose unit | route | frequency | duration. blank-input rejection = invalid-order | invalid-request. hold field = prior state | holding actor | hold reason | hold instant. reinstate field = reinstating actor | reinstatement instant.
+Term value sets: state = ordered | verified | amended | on-hold | dispensed | administered | completed | cancelled | discontinued; terminal state = completed | cancelled | discontinued; inactive state = amended | completed | cancelled | discontinued; pre-dispensing state = ordered | verified; post-dispensing state = dispensed | administered; core field = patient reference | prescriber reference | medication reference | dose | dose unit | route | frequency | duration | clinical evidence reference | order instant; dosing parameter = dose | dose unit | route | frequency | duration; blank-input rejection = invalid-order | invalid-request; hold field = prior state | holding actor | hold reason | hold instant; reinstate field = reinstating actor | reinstatement instant.
 
 Term bounds: future bound, length bound, clock allowance.
 
@@ -1338,6 +1353,7 @@ Term cited: `execution-contract.md` Logic confinement — the seam and the trans
 [Order Id]: #order-id
 [Held]: #held
 [Reinstated]: #reinstated
+[Order Record]: #order-record
 [Patient Reference]: #patient-reference
 [Prescriber Reference]: #prescriber-reference
 [Medication Reference]: #medication-reference

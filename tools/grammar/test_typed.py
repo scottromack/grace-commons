@@ -803,8 +803,9 @@ class FieldOfTwo(unittest.TestCase):
         # rounds/side/atoms-declared/put-back.txt, 5: with a Type entry written for `disclosure record`, Identity 1 and State 1 had no tree, the
         # two sub-fields' Projection being a path (`authority.type`): one fault, and cured by the form above
         text = self.SELECTIVE.read_text(encoding="utf-8")
-        text = text.replace("Field of:   the disclosure record", "Field of:   Disclosure Record").replace("Field of:   the authority field", "Field of:   Disclosure Record")
-        text = text.replace("#### Disclosure Id\n", "#### Disclosure Record\n\nKind: Type\nProjection: disclosure_record\n\n#### Disclosure Id\n", 1)
+        # the page as it stands has its Type entry, `Disclosure` (unit `spec-first: a field's entry names its record, ...`, 4 (f)): the plant is the page, with
+        # the two sub-fields tied to that entry too and the record's line cut as the script cuts it
+        text = text.replace("Field of:   the authority field", "Field of:   Disclosure")
         text = re.sub(r"^Term records: disclosure record \u2014 .*$", "Term records: disclosure record \u2014 one recorded disclosure.", text, flags=re.M)
         rep = self.built(text)
         self.assertEqual(rep["lexicon"]["problems"], [])

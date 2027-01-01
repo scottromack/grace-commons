@@ -259,6 +259,7 @@ The entry state of every enrolled party record: no passing check is on record. A
 Kind:      Member
 Member of: the party state
 Role:      Outcome
+Projection: unverified
 
 #### Verified
 
@@ -267,6 +268,7 @@ The state a party record holds when a [Fresh Verification] is on record and no l
 Kind:      Member
 Member of: the party state
 Role:      Outcome
+Projection: verified
 
 #### Suspended
 
@@ -275,6 +277,7 @@ The state a party record holds while trust in the prior verification is revoked 
 Kind:      Member
 Member of: the party state
 Role:      Outcome
+Projection: suspended
 
 #### Closed
 
@@ -283,6 +286,7 @@ The terminal state. The record persists and the party may not be the subject of 
 Kind:      Member
 Member of: the party state
 Role:      Outcome
+Projection: closed
 
 Term fresh verification: a verification event whose verification result EQUALS passed and whose verification place EXCEEDS the party record's suspension mark, or, where the party record carries no suspension mark, a verification event whose verification result EQUALS passed.
 

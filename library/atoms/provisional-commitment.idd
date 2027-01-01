@@ -37,11 +37,13 @@ Identity 12: The atom MUST NOT hold the resource's content.
 
 Term commitment: the record this atom holds — one resource held for one requester for a bounded window, then resolved to exactly one terminal state — a [Commitment].
 
+Term state: where a commitment stands, held for its requester or ended in one of three ways — a commitment's [State].
+
 Term resource: the reference naming what is held — the [Resource]; opaque to the atom, since the registry owns what a resource is (Non-goal 11).
 
 Term requester: the reference naming who the hold is for — the [Requester]; the atom names the requester and binds the call to no actor (Non-goal 14).
 
-Term property: [Resource] | [Requester] | [Placement Instant] | [Expiry Instant] — what a commitment carries that is not the commitment's identity.
+Term property: what a commitment carries that is not the commitment's identity.
 
 Term reference: commitment id, resource OR requester — every opaque reference this atom records, canonicalized at the seam before it is compared or recorded (Execution Contract Logic confinement 13).
 
@@ -112,29 +114,39 @@ Kind:       Field
 Field of:   Commitment
 Projection: expired_at
 
+#### State
+
+Kind:       Field
+Field of:   Commitment
+Projection: state
+
 #### Held
 
 Kind:      Member
 Member of: the commitment state
 Role:      Outcome
+Projection: held
 
 #### Confirmed
 
 Kind:      Member
 Member of: the commitment state
 Role:      Outcome
+Projection: confirmed
 
 #### Released
 
 Kind:      Member
 Member of: the commitment state
 Role:      Outcome
+Projection: released
 
 #### Expired
 
 Kind:      Member
 Member of: the commitment state
 Role:      Outcome
+Projection: expired
 
 Term commitment id: the opaque value naming one commitment — a [Commitment Id]; assigned from the id material the seam supplies and never reused.
 
@@ -157,13 +169,9 @@ Term resolving action: [Confirm] | [Release] | [Expire] — every action taking 
 
 Term window bound: (placement instant + window length) — the value an admitted place hold stamps expiry instant from (Execution Contract Logic confinement 9).
 
-Term window reading: open | lapsed — how a [Held] commitment's window reads against now.
+Term window reading: how a [Held] commitment's window reads against now.
 
 Term open: the window reading of a held commitment where now PRECEDES the commitment's expiry instant.
-
-Term window rejection: [Window Elapsed] | [Window Not Elapsed].
-
-Term terminal instant: [Confirmation Instant] | [Release Instant] | [Lapse Instant].
 
 Term admitted place hold: a [Place Hold] call the action admits (Execution Contract Read 4).
 
@@ -466,8 +474,6 @@ Term cap on the window length: the bound on the window length a [Place Hold] cal
 
 Term lapsed: the window reading of a held commitment where now DOES NOT PRECEDE the commitment's expiry instant; the boundary instant — expiry instant equal to now — reads lapsed.
 
-Term terminal state: [Confirmed] | [Released] | [Expired].
-
 Term admitted confirm: a [Confirm] call the action admits (Execution Contract Read 4).
 
 Term releasing action: an admitted release OR an admitted expire.
@@ -552,7 +558,7 @@ Term composing pattern: a pattern an app composes beside this atom — one that 
 | `confirm("c-1")`, second 0 | [Not Known] — no commitment carries the id | none |
 | `release("c-1")`, second 0 | [Not Known] | none |
 | `expire("c-1")`, second 0 | [Not Known] | none |
-| `place_hold("cart-1", "ana", 900)`, second 0 | c-1 | c-1: cart-1, ana, placed second 0, expires second 900, held; the events record: c-1, held, placement instant second 0, expiry instant second 900 |
+| `place_hold("cart-1", "ana", 900)`, second 0 | c-1 | c-1: cart-1, ana, placed second 0, expires second 900, held; the events record: c-1, held, [Placement Instant] second 0, [Expiry Instant] second 900 |
 | `place_hold("cart-1", "bo", 900)`, second 10, the registry refuses the resource | [Resource Unavailable] — c-1 holds cart-1 for ana | as before |
 | `place_hold("cart-1", "ana", 900)`, second 10, the registry refuses the resource | [Resource Unavailable] — the repeat of a hold whose answer was lost is refused, since the first keeps the resource (Non-goal 1) | as before |
 | `place_hold("room-5", "bo", 0)`, second 20 | [Invalid Request] — a window of 0 is not in the duration bounds | as before |
@@ -566,15 +572,15 @@ Term composing pattern: a pattern an app composes beside this atom — one that 
 | `place_hold("room-5", "bo", 900)`, second 30 | c-2 | c-2: room-5, bo, placed second 30, expires second 930, held; c-1 as before |
 | `place_hold("seat-a22", "cy", 900)`, second 40 | c-3 | c-3: seat-a22, cy, placed second 40, expires second 940, held |
 | `read()`, second 100 | c-1, c-2 and c-3, each held, with its resource, requester, placement instant and expiry instant | as before, no write |
-| `release("c-2")`, second 500 | ok: inside the window | c-2: released at second 500 |
+| `release("c-2")`, second 500 | ok: inside the window | c-2: [Released], [Release Instant] second 500 |
 | `place_hold("room-5", "bo", 900)`, second 501 | c-4: the registry returned room-5 on the release | c-4: room-5, bo, placed second 501, expires second 1401, held |
-| `confirm("c-1")`, second 899 | ok: one second before the window closes | c-1: confirmed at second 899; the events record: c-1, confirmed, confirmation instant second 899 |
+| `confirm("c-1")`, second 899 | ok: one second before the window closes | c-1: confirmed at second 899; the events record: c-1, [Confirmed], [Confirmation Instant] second 899 |
 | `place_hold("cart-1", "cy", 900)`, second 900, the registry refuses the resource | [Resource Unavailable] — a confirm does not return the resource | as before |
 | `expire("c-3")`, second 939 | [Window Not Elapsed] — one second early | as before |
 | `confirm("c-3")`, second 940 | [Window Elapsed] — at the very instant the window closes it reads lapsed, and nothing is written | as before |
 | `release("c-3")`, second 940 | [Window Elapsed] | as before |
 | `read()`, second 940 | c-1 confirmed, c-2 released, c-3 held, c-4 held, each with its fields: c-3 is lapsed and still held until an expire is written | as before, no write |
-| `expire("c-3")`, second 940 | ok | c-3: expired at second 940 |
+| `expire("c-3")`, second 940 | ok | c-3: [Expired], [Lapse Instant] second 940 |
 | `place_hold("seat-a22", "dee", 900)`, second 941 | c-5: the registry returned seat-a22 on the expire | c-5: seat-a22, dee, placed second 941, expires second 1841, held |
 | `confirm("c-1")`, second 945 | [Not Held] — c-1 is confirmed | as before |
 | `release("c-1")`, second 945 | [Not Held] | as before |
@@ -654,11 +660,11 @@ External check 5: A deployment needing the reclamation lag bounded MUST find, ag
 
 Term actors: the atom; the deployment; the host; the registry; the database; the seam; the transition; a composing pattern; a caller; an auditor; a regulator; a data subject; an investigator; a reader; a commitment; a held commitment; a confirmed commitment; a released commitment; an expired commitment; an action; a resolving action; a refused action; a losing [Place Hold]; a rejection; a crash; an opaque reference.
 
-Term records: commitment — one resource held for one requester for a bounded window, carrying commitment id, resource, requester, placement instant, expiry instant, a state and, where set, confirmation instant, release instant or lapse instant.
+Term records: commitment — one resource held for one requester for a bounded window.
 
 Term record verbs: identify, assign, generate, change, share, carry, stand, stamp, give, read, answer, record, leave, admit, offer, hold, return, refuse, write, find, resolve, name, compare, normalize, confirm, append, place, produce, map, attest, fall, supply, release, run, declare, compose, remove, bind, decide, define, bound, surface, reach, accept, pause, call, guarantee, trim, case-fold, own.
 
-Term value sets: state = held | confirmed | released | expired. action rejection = storage-failure. resolving-action rejection = not-known | not-held | window-elapsed. Place Hold rejection = invalid-request | registry-unavailable | resource-unavailable. Expire rejection = window-not-elapsed. terminal state = confirmed | released | expired. terminal instant = confirmation instant | release instant | lapse instant. window reading = open | lapsed. window rejection = window-elapsed | window-not-elapsed. property = resource | requester | placement instant | expiry instant.
+Term value sets: state = held | confirmed | released | expired; action rejection = storage-failure; resolving-action rejection = not-known | not-held | window-elapsed. Place Hold rejection = invalid-request | registry-unavailable | resource-unavailable. Expire rejection = window-not-elapsed; terminal state = confirmed | released | expired; terminal instant = confirmation instant | release instant | lapse instant; window reading = open | lapsed; window rejection = window-elapsed | window-not-elapsed; property = resource | requester | placement instant | expiry instant.
 
 Term bounds: duration bounds, cap on the window length, window bound, reclamation window, string cap, expire run bound, restart delay bound.
 
@@ -689,6 +695,7 @@ Term cited: The section titled Logic Confinement Principle in `execution-contrac
 [Confirmation Instant]: #confirmation-instant
 [Release Instant]: #release-instant
 [Lapse Instant]: #lapse-instant
+[State]: #state
 [Window Length]: #window-length
 [Now]: #now
 [Held]: #held

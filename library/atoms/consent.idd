@@ -71,7 +71,7 @@ State 9: An expired consent record MUST NOT carry revocation instant.
 State 16: IF metadata EQUALS blank THEN [Grant] MUST NOT record metadata on the consent record.
 ```
 
-Term state: granted | revoked | expired — in effect, withdrawn, or run out; a [State], derived per Expiry 1 through 4 against the evaluation instant.
+Term state: in effect, withdrawn, or run out; a [State], derived per Expiry 1 through 4 against the evaluation instant.
 
 Term grant field: consent id | subject reference | purpose | granting actor | grant instant | expiry instant | metadata — what [Grant] writes and Invariant 1.1 freezes.
 
@@ -96,12 +96,17 @@ Expiry 6: The atom MUST NOT poll for an elapsed consent record.
 Stored state 3: The implementation MUST NOT answer a granted result for an elapsed consent record.
 ```
 
+#### Consent
+
+Kind: Type
+Projection: consent_record
+
 #### Consent Id
 
 The opaque, immutable, system-generated identity of a consent record, assigned on [Grant], never reused or reassigned within the database instance. A non-empty string. The subject, purpose, actor, and timestamps are properties of the record, not its identity.
 
 Kind:       Field
-Field of:   the consent record
+Field of:   Consent
 Projection: consent_id
 
 #### Subject Reference
@@ -109,7 +114,7 @@ Projection: consent_id
 The opaque reference to the data subject whose consent is recorded. Set on [Grant], immutable. The atom does not validate that the subject exists elsewhere; it is the caller's responsibility.
 
 Kind:       Field
-Field of:   the consent record
+Field of:   Consent
 Projection: subject_ref
 
 #### Purpose
@@ -117,7 +122,7 @@ Projection: subject_ref
 The opaque string naming the processing-purpose scope the consent covers (e.g., `marketing:email`). Set on [Grant], immutable, caller-declared vocabulary the atom does not interpret. Two records with the same [Subject Reference] and [Purpose] are distinct records.
 
 Kind:       Field
-Field of:   the consent record
+Field of:   Consent
 Projection: purpose
 
 #### Granting Actor
@@ -125,7 +130,7 @@ Projection: purpose
 The opaque reference to the actor who recorded the data subject's affirmative agreement — the attribution anchor for the consent event. Set on [Grant], immutable; empty or whitespace-only is rejected.
 
 Kind:       Field
-Field of:   the consent record
+Field of:   Consent
 Projection: granted_by
 
 #### Grant Instant
@@ -133,7 +138,7 @@ Projection: granted_by
 The timestamp the consent was granted, stamped from the injected [Now] at [Grant]. Set once, immutable (Invariant 1). The lower temporal bound for [Revocation Instant] (Invariant 5) and the selection key for [Check] / ordering key for [Read].
 
 Kind:       Field
-Field of:   the consent record
+Field of:   Consent
 Projection: granted_at
 
 #### Expiry Instant
@@ -141,7 +146,7 @@ Projection: granted_at
 The optional timestamp at which the consent expires. Set on [Grant], which refuses one at or before the injected [Now] (Operation 8, Operation 9); immutable. When [Expiry Instant] ≤ the evaluating clock and no revocation precedes it, the semantic state is [Expired]. Absent or blank ⇒ [Grant] records none, and the consent never expires by time.
 
 Kind:       Field
-Field of:   the consent record
+Field of:   Consent
 Projection: expires_at
 
 #### Metadata
@@ -149,7 +154,7 @@ Projection: expires_at
 The optional opaque payload supplied at [Grant] — consent form version, signal type, jurisdiction. Stored as-is where it is not blank, never parsed or validated; immutable after grant (Invariant 1). Deployment-specific content rules belong to the composing layer.
 
 Kind:       Field
-Field of:   the consent record
+Field of:   Consent
 Projection: metadata
 
 #### Revoking Actor
@@ -157,7 +162,7 @@ Projection: metadata
 The opaque reference to the actor who recorded the withdrawal. Set at [Revoke], immutable thereafter; present on [Revoked] records only. Empty or whitespace-only is rejected [Invalid Request] on a record in [Granted] (Operation 22).
 
 Kind:       Field
-Field of:   the consent record
+Field of:   Consent
 Projection: revoked_by
 
 #### Revocation Reason
@@ -165,7 +170,7 @@ Projection: revoked_by
 The required, non-empty reason for the withdrawal — written from the [Reason] parameter. Set at [Revoke], immutable thereafter; present on [Revoked] records only. A blank reason defeats the audit trail and is rejected.
 
 Kind:       Field
-Field of:   the consent record
+Field of:   Consent
 Projection: revocation_reason
 
 #### Revocation Instant
@@ -173,7 +178,7 @@ Projection: revocation_reason
 The timestamp the consent was revoked — supplied or defaulted to the injected [Now]. [Revoke] refuses one after [Now] or before [Grant Instant] (Operation 24, Operation 25, Invariant 5). Set at [Revoke], immutable; present on [Revoked] records only.
 
 Kind:       Field
-Field of:   the consent record
+Field of:   Consent
 Projection: revoked_at
 
 #### State
@@ -181,7 +186,7 @@ Projection: revoked_at
 The consent record's lifecycle state — [Granted], [Revoked], or [Expired] — derived from the record's instants against the evaluation instant (Expiry 1 through 4). The stored [State] field is the record's status column, which the section titled Data layer contract in `execution-contract.md` derives from the state machine, and holds what [Grant] or [Revoke] last wrote; no action writes [Expired] to it (Expiry 5), and no answer reads it: [Read] carries the derived state on every record it answers and evaluates a [State] filter against that state (Invariant 2.2, Operation 64).
 
 Kind:       Field
-Field of:   the consent record
+Field of:   Consent
 Projection: state
 
 #### Database Name
@@ -199,6 +204,7 @@ The state of a consent in effect for its [Purpose]. A record enters [Granted] on
 Kind:      Member
 Member of: the consent state
 Role:      Outcome
+Projection: granted
 
 #### Revoked
 
@@ -207,6 +213,7 @@ The terminal state of a consent the data subject has withdrawn. Carries [Revokin
 Kind:      Member
 Member of: the consent state
 Role:      Outcome
+Projection: revoked
 
 #### Expired
 
@@ -215,6 +222,7 @@ The terminal state of a consent whose [Expiry Instant] has elapsed with no prior
 Kind:      Member
 Member of: the consent state
 Role:      Outcome
+Projection: expired
 
 Term expiry instant: the optional instant a consent record's agreement runs out — an [Expiry Instant]; set at [Grant], never stamped later.
 
@@ -241,7 +249,7 @@ Instance 4: The atom MUST NOT accept a database name as an input.
 Instance 5: A consent record MUST NOT carry a database name.
 ```
 
-Term consent record: one data subject's agreement to one named processing purpose — the record this atom holds.
+Term consent record: one data subject's agreement to one named processing purpose — a [Consent]; the record this atom holds.
 
 Term database instance: one named database a call is routed to; consent id uniqueness ranges over one instance.
 
@@ -793,13 +801,13 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the transition; the implementation; the deployment; a composing pattern (also: a pattern); a business caller; a caller; a guard; a data subject; an auditor; a reader; the database; a consent record; a state; a database name; a query; a filter key; a time range; a reference filter; a later write; a processing act; a lawful basis; a purpose taxonomy; a purpose hierarchy.
 
-Term records: consent record — one agreement to one purpose, carrying consent id, subject reference, purpose, granting actor, grant instant, state, the expiry instant and metadata [Grant] recorded, and, once withdrawn, revoking actor, revocation reason and revocation instant.
+Term records: consent record — one agreement to one purpose.
 
 Term record verbs: share, name, accept, carry, identify, allocate, reuse, change, interpret, confirm, record, stand, answer, stamp, resolve, refuse, write, evaluate, order, ignore, leave, supply, rest, offer, remove, suppress, hold, poll, appear, find, compose, define, expand, enforce, propagate, gate, establish, seal, bound, guarantee, own, declare, call, run, merge.
 
-Term value sets: state = granted | revoked | expired. action outcome = granted | revoked | expired | not-known. action rejection = invalid-request | storage-failure. Revoke rejection = not-known | already-revoked | already-expired. Read answer = consent_records. Read rejection = invalid-query. supported filter axes and grant field are declared above and cited here (Closed vocabulary 15).
+Term value sets: state = granted | revoked | expired; action outcome = granted | revoked | expired | not-known; action rejection = invalid-request | storage-failure. Revoke rejection = not-known | already-revoked | already-expired. Read answer = consent_records. Read rejection = invalid-query.
 
-Term bounds: string cap (the bound on the length in Unicode code points of a string input, of a reference filter's value and of the allocated consent id, counted PER Execution Contract Input 2 on a write input and on the consent id as the host allocates it, and PER Execution Contract Query 5 on a reference filter's value, 1,024 where a deployment declares none).
+Term bounds: string cap.
 
 Term cadences: empty.
 
@@ -844,6 +852,7 @@ Term cited: malformed: Shared vocabulary.
 [Already Revoked]: #already-revoked
 [Already Expired]: #already-expired
 [Invalid Query]: #invalid-query
+[Consent]: #consent
 
 ---
 

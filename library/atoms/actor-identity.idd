@@ -95,6 +95,7 @@ Term attested: the atom's one state — recorded, and nothing further to become.
 Kind:      Member
 Member of: the attestation state
 Role:      Outcome
+Projection: attested
 
 ```
 State 1: EVERY attestation MUST stand in attested.
