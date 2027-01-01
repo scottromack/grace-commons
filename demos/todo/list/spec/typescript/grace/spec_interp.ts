@@ -13,9 +13,9 @@ import * as $mod_core_lib_optionals from "./core/overlay/typescript/lib/optional
 import * as $mod_core_lib_strings from "./core/overlay/typescript/lib/strings.js";
 
 /**
- * one input of a call: a string, or a value that is none
+ * one input of a call: a string, a value that is no string, or nothing at all, the place the call carries nothing in (left out: blank, GRACE-lang Term blank)
  */
-export type Input = { readonly tag: "text"; readonly value: string } | { readonly tag: "notText" };
+export type Input = { readonly tag: "text"; readonly value: string } | { readonly tag: "notText" } | { readonly tag: "leftOut" };
 
 
 /**
@@ -129,6 +129,7 @@ export interface ActDecl {
   readonly name: string;
   readonly no: string;
   readonly ins: ReadonlyArray<ReadonlyArray<string>>;
+  readonly opts: ReadonlyArray<boolean>;
   readonly arms: ReadonlyArray<$type_spec_tree.Arm>;
   readonly refuses: ReadonlyArray<string>;
 }
@@ -193,7 +194,7 @@ export interface Keyed {
 
 
 /**
- * what a place of a rule comes to: a text, blank, a bound's value, or nothing
+ * what a place of a rule comes to: a text, blank (an input left out, a field a record that stands lacks, or the word blank), a bound's value, or nothing (absent)
  */
 export type Operand = { readonly tag: "text"; readonly value: string } | { readonly tag: "blank" } | { readonly tag: "bound"; readonly value: number } | { readonly tag: "absent" };
 
@@ -258,12 +259,37 @@ export function actsOf (es: ReadonlyArray<$type_spec_tree.Entry>) : any {
           }
         }) (v1);
       }
+      function _hoist_sg_body_2 (v1: $type_spec_tree.Snake) : boolean {
+        return ((u) => {
+          switch ((u as any).tag) {
+            case "MkSnake" :
+            return ((ws: any) => false) ((u as any).value);
+            case "MkSnakeOpt" :
+            return ((ws: any) => true) ((u as any).value);
+            default:
+            return (() => { throw new Error('unmatched case'); }) ();
+          }
+        }) (v1);
+      }
+      function _hoist_sg_body_3 (v1: $type_spec_tree.SigC) : any {
+        return ((u) => {
+          switch ((u as any).tag) {
+            case "SigCall" :
+            return ((k: any) => k.snake2) ((u as any).value);
+            case "SigCall0" :
+            return ((k: any) => ([] as any)) ((u as any).value);
+            default:
+            return (() => { throw new Error('unmatched case'); }) ();
+          }
+        }) (v1);
+      }
       const c = sigCall (x.sig);
       const sg = x.sig;
       return {
         name : $mod_core_lib_strings.concat2 ("act_", $mod_core_lib_literals.printInt32 (n)),
         no : $mod_core_lib_literals.printInt32 (n),
         ins : $mod_core_lib_lists.map ((sn: any) => snakeWords (sn), _hoist_sg_body_1 (c)),
+        opts : $mod_core_lib_lists.map ((sn: any) => _hoist_sg_body_2 (sn), _hoist_sg_body_3 (c)),
         arms : sigArms (sg),
         refuses : sigRefuses (sg)};
     }) (),
@@ -348,12 +374,12 @@ export function boundsOf (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
 }
 
 /**
- * the inputs of a call, as the action's signature has them: an input the call does not carry is an input that is no string (Execution Contract Input 3), and one the signature does not have is not an input of the action
+ * the inputs of a call, as the action's signature has them: an input the call does not carry is left out, which is blank (GRACE-lang Term blank; Execution Contract Input 8), and one the signature does not have is not an input of the action
  */
 export function callInputs (a: ActDecl, is_: ReadonlyArray<Input>) : any {
   return $mod_core_lib_lists.map (
     (k: any) => $mod_core_lib_optionals.match ($mod_core_lib_lists.at ($mod_core_lib_math.sub (k, 1), is_), () => ({
-      tag : "notText"} as any), (i: any) => i),
+      tag : "leftOut"} as any), (i: any) => i),
     indices ($mod_core_lib_lists.length (a.ins)));
 }
 
@@ -702,7 +728,7 @@ export function condHolds (cx: Ctx, c: $type_spec_tree.Cond) : any {
 }
 
 /**
- * Input 3 and Input 10: an input is no string or is malformed, or over the page's one bound with no rule naming an answer for it; Input 8: an input is blank with no rule naming an answer for it
+ * Input 3 and Input 10: an input is no string or is malformed, or over the page's one bound with no rule naming an answer for it; Input 8: an input, left out or a text the host calls blank, that the signature does not mark optional, with no rule naming an answer for it
  */
 export function contractRefuses (cx: Ctx) : any {
   function _hoist_grace_spec_interp_contractRefuses_1 (cx: Ctx, k: number, v1: Input) : boolean {
@@ -710,6 +736,10 @@ export function contractRefuses (cx: Ctx) : any {
       switch ((u as any).tag) {
         case "notText" :
         return ((u: any) => true) ((u as any).value);
+        case "leftOut" :
+        return ((u: any) => $mod_core_lib_logic.and (
+          $mod_core_lib_logic.not (optionalAt (cx, k)),
+          $mod_core_lib_logic.not (named (cx, $mod_core_lib_strings.concat (["inp_", cx.act.no, "_", $mod_core_lib_literals.printInt32 (k)]), true)))) ((u as any).value);
         case "text" :
         return ((t: any) => $mod_core_lib_logic.or (
           $mod_core_lib_logic.or (
@@ -720,7 +750,7 @@ export function contractRefuses (cx: Ctx) : any {
                 $mod_core_lib_logic.not (named (cx, $mod_core_lib_strings.concat (["inp_", cx.act.no, "_", $mod_core_lib_literals.printInt32 (k)]), false))),
               $mod_core_lib_optionals.match ($mod_core_lib_lists.head (cx.host.bounds), () => false, (cap: any) => gtZ (cx.host.length (t), cap)))),
           $mod_core_lib_logic.and (
-            cx.host.isBlank (t),
+            $mod_core_lib_logic.and (cx.host.isBlank (t), $mod_core_lib_logic.not (optionalAt (cx, k))),
             $mod_core_lib_logic.not (named (cx, $mod_core_lib_strings.concat (["inp_", cx.act.no, "_", $mod_core_lib_literals.printInt32 (k)]), true))))) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
@@ -876,16 +906,23 @@ export function fieldWords (cx: Ctx, r: string, f: string) : any {
  * the cells a new record carries: the key the host allocated and each input the signature spells as a field spells
  */
 export function givenCells (cx: Ctx, r: string, kf: string, k: string) : any {
-  function _hoist_grace_spec_interp_givenCells_1 (g: FldDecl, v1: Input) : any {
+  function _hoist_grace_spec_interp_givenCells_1 (cx: Ctx, g: FldDecl, v1: Input) : any {
     return ((u) => {
       switch ((u as any).tag) {
         case "text" :
-        return ((t: any) => ({
-          tag : "given",
-          value : {
-            name : g.name,
-            value : t}} as any)) ((u as any).value);
+        return ((t: any) => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_logic.and (optionalByWords (cx, g.words), cx.host.isBlank (t)),
+          () => ({
+            tag : "none"} as any),
+          () => ({
+            tag : "given",
+            value : {
+              name : g.name,
+              value : t}} as any))) ((u as any).value);
         case "notText" :
+        return ((u: any) => ({
+          tag : "none"} as any)) ((u as any).value);
+        case "leftOut" :
         return ((u: any) => ({
           tag : "none"} as any)) ((u as any).value);
         default:
@@ -905,7 +942,7 @@ export function givenCells (cx: Ctx, r: string, kf: string, k: string) : any {
           inputByWords (cx, g.words),
           () => ({
             tag : "none"} as any),
-          (i: any) => _hoist_grace_spec_interp_givenCells_1 (g, i)),
+          (i: any) => _hoist_grace_spec_interp_givenCells_1 (cx, g, i)),
         $mod_core_lib_lists.filter ((g: any) => $mod_core_lib_logic.not (eqStr (g.name, kf)), d.fields)))));
 }
 
@@ -955,13 +992,15 @@ export function indices (n: number) : any {
 }
 
 /**
- * an input is no string, is malformed, or is over its cap (Execution Contract Input 3, Input 10)
+ * an input is no string, is malformed, or is over its cap (Execution Contract Input 3, Input 10); an input left out is none of the three, it is blank
  */
 export function inputBad (cx: Ctx, n: string, i: Input) : boolean {
   return ((u) => {
     switch ((u as any).tag) {
       case "notText" :
       return ((u: any) => true) ((u as any).value);
+      case "leftOut" :
+      return ((u: any) => false) ((u as any).value);
       case "text" :
       return ((t: any) => $mod_core_lib_logic.or (cx.host.isMalformed (t), overCap (cx, n, t))) ((u as any).value);
       default:
@@ -1159,7 +1198,7 @@ export function keyIndex (cx: Ctx, r: string) : any {
 }
 
 /**
- * the key the call names the record of r by
+ * the key the call names the record of r by: none where the input is no string or is left out (it names no record)
  */
 export function keyText (cx: Ctx, r: string) : any {
   function _hoist_grace_spec_interp_keyText_1 (v1: Input) : any {
@@ -1170,6 +1209,9 @@ export function keyText (cx: Ctx, r: string) : any {
           tag : "given",
           value : t} as any)) ((u as any).value);
         case "notText" :
+        return ((u: any) => ({
+          tag : "none"} as any)) ((u as any).value);
+        case "leftOut" :
         return ((u: any) => ({
           tag : "none"} as any)) ((u as any).value);
         default:
@@ -1385,7 +1427,7 @@ export function operandOf (cx: Ctx, v: $type_spec_tree.Val) : any {
         (s: any) => $mod_core_lib_optionals.match (
           cellOf (s, x.fld),
           () => ({
-            tag : "absent"} as any),
+            tag : "blank"} as any),
           (t: any) => ({
             tag : "text",
             value : t} as any)))) ((u as any).value);
@@ -1416,7 +1458,7 @@ export function operandOf (cx: Ctx, v: $type_spec_tree.Val) : any {
 }
 
 /**
- * an input as an operand: a text, or nothing
+ * an input as an operand: a text, nothing (an input that is no string), or blank (an input left out: GRACE-lang Term blank, a value that is absent)
  */
 export function operandOfInput (i: any | any) : any {
   function _hoist_grace_spec_interp_operandOfInput_1 (v1: Input) : Operand {
@@ -1429,6 +1471,9 @@ export function operandOfInput (i: any | any) : any {
         case "notText" :
         return ((u: any) => ({
           tag : "absent"} as any)) ((u as any).value);
+        case "leftOut" :
+        return ((u: any) => ({
+          tag : "blank"} as any)) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
       }
@@ -1453,6 +1498,25 @@ export function operandText (o: Operand) : any {
         tag : "none"} as any);
     }
   }) (o);
+}
+
+/**
+ * the k-th input of the action is marked optional in its declaration (Execution Contract Input 8 speaks of the others alone)
+ */
+export function optionalAt (cx: Ctx, k: number) : any {
+  return $mod_core_lib_optionals.match ($mod_core_lib_lists.at ($mod_core_lib_math.sub (k, 1), cx.act.opts), () => false, (o: any) => o);
+}
+
+/**
+ * the input whose words are these is marked optional in the action's declaration
+ */
+export function optionalByWords (cx: Ctx, w: ReadonlyArray<string>) : any {
+  return $mod_core_lib_optionals.match (
+    $mod_core_lib_lists.find (
+      (k: any) => $mod_core_lib_optionals.match ($mod_core_lib_lists.at ($mod_core_lib_math.sub (k, 1), cx.act.ins), () => false, (x: any) => eqWords (x, w)),
+      indices ($mod_core_lib_lists.length (cx.act.ins))),
+    () => false,
+    (k: any) => $mod_core_lib_optionals.match ($mod_core_lib_lists.at ($mod_core_lib_math.sub (k, 1), cx.act.opts), () => false, (o: any) => o));
 }
 
 /**

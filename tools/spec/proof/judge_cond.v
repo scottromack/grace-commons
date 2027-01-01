@@ -21,7 +21,9 @@ Definition text_is (o p : Operand) : bool := match o, p with Operand_Text s, Ope
 Definition bound_is (o p : Operand) : bool := match o, p with Operand_Bound m, Operand_Bound n => Z.eqb m n | _, _ => false end.
 
 (* GRACE lang, a comparison, EQUALS: two operands are equal where they are the same text, or the same bound, or where one is the word `blank`
-   and the other is blank as the host judges it. An input that is no string (an absent operand) equals nothing. *)
+   and the other is blank as the host judges it. An input that is no string, and a field of a record that does not stand (an absent operand), equals
+   nothing. An input LEFT OUT, and a field a record that stands lacks, is blank (GRACE-lang Term blank: a value that is absent, empty, or carries only
+   whitespace): its operand is `blank`, which equals the word `blank` and a text the host calls blank, and nothing else. *)
 Definition equal_m (cx : Ctx) (l r : Operand) : bool :=
   text_is l r || bound_is l r || (is_blank_literal r && blank_value cx l) || (is_blank_literal l && blank_value cx r).
 
@@ -29,6 +31,28 @@ Definition equal_m (cx : Ctx) (l r : Operand) : bool :=
    exceeds anything. *)
 Definition exceeds_m (cx : Ctx) (l r : Operand) : bool :=
   match l, r with Operand_Text s, Operand_Bound n => Z.gtb (host_length (ctx_host cx) s) n | _, _ => false end.
+
+(* What a stored field is, said in words (the operand of `the list's author`): where the record the call names stands, the text of its cell, or, the field
+   being one the record lacks, blank; where no record stands, nothing is read and the operand is absent. An input is: its text, blank where the call leaves it
+   out, absent where it is no string or the call has no such input. *)
+Definition stored_operand_m (cx : Ctx) (r f : string) : Operand :=
+  match addressed cx r with
+  | None => Operand_Absent tt
+  | Some s => match cellOf s f with Some t => Operand_Text t | None => Operand_Blank tt end
+  end.
+Definition input_operand_m (o : option Input) : Operand :=
+  match o with
+  | Some (Input_Text t) => Operand_Text t
+  | Some (Input_LeftOut _) => Operand_Blank tt
+  | Some (Input_NotText _) => Operand_Absent tt
+  | None => Operand_Absent tt
+  end.
+
+Lemma operand_stored_eq : forall cx r f, operandOf cx (Val_VStored (Build_VStoredArgs r f)) = stored_operand_m cx r f.
+Proof. intros cx r f. unfold stored_operand_m. cbn. unfold hydra.core.lib.optionals.match_. destruct (addressed cx r) as [s|]; [|reflexivity]. destruct (cellOf s f); reflexivity. Qed.
+
+Lemma operand_input_eq : forall o, operandOfInput o = input_operand_m o.
+Proof. intros [[t|u|u]|]; reflexivity. Qed.
 
 Definition cmp_holds_m (cx : Ctx) (c : Cmp) : bool :=
   match c with
@@ -45,6 +69,30 @@ Definition cmp_holds_m (cx : Ctx) (c : Cmp) : bool :=
   | Cmp_CMalOf _ => false
   | Cmp_CNmalOf _ => false
   end.
+
+(* what a blank operand is, in the comparisons (GRACE lang, a comparison): it EQUALS blank, DOES NOT EQUAL nothing blank, EXCEEDS nothing, and EQUALS another
+   value only where that value is blank too; an absent operand equals nothing, not blank either *)
+Lemma blank_equals_blank : forall cx, equal_m cx (Operand_Blank tt) (Operand_Blank tt) = true.
+Proof. intros cx. reflexivity. Qed.
+Lemma blank_equals_text : forall cx t, equal_m cx (Operand_Blank tt) (Operand_Text t) = host_isBlank (ctx_host cx) t.
+Proof. intros cx t. unfold equal_m. simpl. destruct (host_isBlank (ctx_host cx) t); reflexivity. Qed.
+Lemma blank_equals_no_bound : forall cx n, equal_m cx (Operand_Blank tt) (Operand_Bound n) = false.
+Proof. intros cx n. reflexivity. Qed.
+Lemma blank_exceeds_nothing : forall cx r, exceeds_m cx (Operand_Blank tt) r = false.
+Proof. intros cx r. reflexivity. Qed.
+Lemma absent_equals_nothing : forall cx r, equal_m cx (Operand_Absent tt) r = false.
+Proof. intros cx [t|u|u|n]; reflexivity. Qed.
+Lemma equal_blank_sym : forall cx r, equal_m cx r (Operand_Blank tt) = blank_value cx r.
+Proof. intros cx [t|u|u|n]; unfold equal_m; simpl; try reflexivity; destruct (host_isBlank (ctx_host cx) t); reflexivity. Qed.
+
+(* an input left out, and a field a record that stands lacks, is blank: EQUALS blank holds of it and DOES NOT EQUAL blank does not *)
+Lemma left_out_is_blank : forall cx n u, inputOf cx n = Some (Input_LeftOut u) -> forall ref, refName ref = n -> refOperand cx ref = Operand_Blank tt.
+Proof. intros cx n u H ref Hr. unfold refOperand. rewrite Hr, H. reflexivity. Qed.
+Lemma lacking_field_equals_blank : forall cx r f s, addressed cx r = Some s -> cellOf s f = None ->
+  equal_m cx (stored_operand_m cx r f) (Operand_Blank tt) = true /\ negb (equal_m cx (stored_operand_m cx r f) (Operand_Blank tt)) = false.
+Proof. intros cx r f s Ha Hc. unfold stored_operand_m. rewrite Ha, Hc. split; reflexivity. Qed.
+Lemma no_record_reads_absent : forall cx r f, addressed cx r = None -> stored_operand_m cx r f = Operand_Absent tt.
+Proof. intros cx r f Ha. unfold stored_operand_m. rewrite Ha. reflexivity. Qed.
 
 (* GRACE lang, EXISTS / NO ... EXISTS: a record of kind r exists for the id the call carries where that input is a text and the database holds a
    record of that kind under it. *)

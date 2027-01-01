@@ -34,7 +34,9 @@ Definition say (ans : Answer) (o : Outcome) : Outcome := match o with Outcome_An
 Definition calls : list Call :=
   [call RENAME ["L1"; "b"]; call RENAME ["L2"; "b"]; call RENAME ["L2"; ""]; call RENAME ["L1"; ""]; call RENAME ["!x"; "b"];
    call MAKE ["x"; "y"]; call MAKE ["x"]; call DELETE ["L1"]; call DELETE ["L2"]; call READ ["L1"]; call READ ["L2"];
-   call "act_9" []; call_i READ [Input_NotText tt]; call_i READ [txt "!x"]; call_i RENAME [Input_NotText tt; txt "b"]; call_i DELETE []].
+   call "act_9" []; call_i READ [Input_NotText tt]; call_i READ [txt "!x"]; call_i RENAME [Input_NotText tt; txt "b"]; call_i DELETE [];
+   call_i MAKE [Input_LeftOut tt; txt "y"]; call_i MAKE [txt "x"; Input_LeftOut tt]; call MAKE []; call_i RENAME [Input_LeftOut tt; txt "b"];
+   call_i RENAME [txt "L1"; Input_LeftOut tt]; call_i READ [Input_LeftOut tt]; call_i DELETE [Input_LeftOut tt]].
 Example interpreter_keeps_every_rule_on_these_calls : forallb (fun c => kept lst host3 store1 c (at_call interp c)) calls = true.
 Proof. vm_compute. reflexivity. Qed.
 
@@ -120,4 +122,77 @@ Proof. vm_compute. reflexivity. Qed.
 Example no_action_kept : kept lst host3 store1 (call "act_9" []) (at_call interp (call "act_9" [])) = true.
 Proof. vm_compute. reflexivity. Qed.
 Example no_action_broken_by_an_answer : kept lst host3 store1 (call "act_9" []) (Outcome_Answered (Build_Answered (Answer_Member "ok") [])) = false.
+Proof. vm_compute. reflexivity. Qed.
+
+(* An input the call leaves out is blank (GRACE-lang Term blank), and is neither no string nor malformed: [Make List] with no name is answered invalid-name
+   (Operation 2, rule 11) and not invalid-request. The refusal line is kept by the interpreter and by a build that answers invalid-name; it is broken by one
+   that answers invalid-request, which holds of no call that carries a string or leaves one out where a rule names the blank (Refusal 1). *)
+Definition no_name := call_i MAKE [Input_LeftOut tt; txt "y"].
+Example left_out_name_is_invalid_name : at_call interp no_name = Outcome_Refused "invalid-name".
+Proof. vm_compute. reflexivity. Qed.
+Example left_out_name_kept : form 11 interp no_name = true /\ line keeps_refusal_line interp no_name = true.
+Proof. split; vm_compute; reflexivity. Qed.
+Example left_out_name_kept_by_invalid_name : line keeps_refusal_line (after interp (fun _ => Outcome_Refused "invalid-name")) no_name = true.
+Proof. vm_compute. reflexivity. Qed.
+Example left_out_name_broken_by_invalid_request : line keeps_refusal_line (after interp (fun _ => Outcome_Refused "invalid-request")) no_name = false.
+Proof. vm_compute. reflexivity. Qed.
+Example left_out_id_is_invalid_id : at_call interp (call_i RENAME [Input_LeftOut tt; txt "b"]) = Outcome_Refused "invalid-id" /\
+  at_call interp (call_i DELETE [Input_LeftOut tt]) = Outcome_Refused "invalid-id" /\ at_call interp (call MAKE []) = Outcome_Refused "invalid-name".
+Proof. repeat split; vm_compute; reflexivity. Qed.
+Example left_out_id_broken_by_invalid_request : line keeps_refusal_line (after interp (fun _ => Outcome_Refused "invalid-request")) (call_i RENAME [Input_LeftOut tt; txt "b"]) = false.
+Proof. vm_compute. reflexivity. Qed.
+(* what no rule names is refused as the contract says: Read List has no rule on a blank id and no refusal but the contract's, so an id left out is read as none *)
+Example left_out_read_id_is_none : at_call interp (call_i READ [Input_LeftOut tt]) = Outcome_Answered (Build_Answered (Answer_Member "none") []).
+Proof. vm_compute. reflexivity. Qed.
+Example no_string_is_still_invalid_request : at_call interp (call_i MAKE [Input_NotText tt; txt "y"]) = Outcome_Refused "invalid-request".
+Proof. vm_compute. reflexivity. Qed.
+
+(* A field a record lacks is blank where the record stands: a stored list that has no author EQUALS blank; where no record stands the operand is absent *)
+Definition L0 : Stored := Build_Stored "rec_1" [Build_Cell "fld_1_1" "L1"; Build_Cell "fld_1_2" "a"].
+Definition cx0 : option Ctx := read_call lst host3 [L0] (call RENAME ["L1"; "b"]).
+Example lacking_field_is_blank : match cx0 with Some cx => operandOf cx (Val_VStored (Build_VStoredArgs "rec_1" "fld_1_3")) | None => Operand_Absent tt end = Operand_Blank tt.
+Proof. vm_compute. reflexivity. Qed.
+Example no_record_reads_nothing : match read_call lst host3 store1 (call RENAME ["L2"; "b"]) with Some cx => operandOf cx (Val_VStored (Build_VStoredArgs "rec_1" "fld_1_3")) | None => Operand_Blank tt end = Operand_Absent tt.
+Proof. vm_compute. reflexivity. Qed.
+
+(* The `optional` mark is kept in the action's declaration: [Make List] with its author optional and no rule on a blank author records no field of an author
+   left out or blank, and is not refused for it (Input 8, Input 4, Input 18). The build that records the blank author breaks the writes' line (Read 8). *)
+Fixpoint opt_second (sn : list Snake) : list Snake :=
+  match sn with [a; Snake_MkSnake w] => [a; Snake_MkSnakeOpt w] | [a; Snake_MkSnakeOpt w] => [a; Snake_MkSnakeOpt w] | x :: r => x :: opt_second r | [] => [] end.
+Definition opt_sig (g : Sig) : Sig :=
+  match g with
+  | Sig_SigOf x => match sigOfArgs_sigc x with
+                   | SigC_SigCall y => Sig_SigOf (Build_SigOfArgs (SigC_SigCall (Build_SigCallArgs (sigCallArgs_snake y) (opt_second (sigCallArgs_snake2 y)))) (sigOfArgs_siga x) (sigOfArgs_sigr x))
+                   | _ => g end
+  | _ => g end.
+Fixpoint opt_first_op (es : list Entry) : list Entry :=
+  match es with
+  | [] => []
+  | Entry_EntryOp x :: rest => Entry_EntryOp (Build_EntryOpArgs (entryOpArgs_hd x) (opt_sig (entryOpArgs_sig x))) :: rest
+  | e :: rest => e :: opt_first_op rest
+  end.
+(* List with Make's author optional, and the rule Operation 3 gives Make (rule 13, invalid-author) taken out: no page says this, it is a plant of the unit's *)
+Definition lst_opt : Spec := Build_Spec (spec_lines lst) (opt_first_op (spec_entries lst)) (firstn 13 (spec_rules lst) ++ skipn 14 (spec_rules lst)).
+Definition interp_o : Build := fun h st c => interpret lst_opt h c st.
+Definition line_o (f : Ctx -> Outcome -> bool) (b : Build) (c : Call) : bool :=
+  match read_call lst_opt host3 store1 c with Some cx => f cx (b host3 store1 c) | None => false end.
+Definition made (cells : list Cell) : Outcome := Outcome_Answered (Build_Answered (Answer_Value "N1") [Write_Put (Build_Stored "rec_1" cells)]).
+Example optional_mark_is_kept : match read_call lst_opt host3 store1 (call MAKE ["x"; "y"]) with Some cx => actDecl_opts (ctx_act cx) | None => [] end = [false; true].
+Proof. vm_compute. reflexivity. Qed.
+Example optional_left_out_is_not_refused_nor_recorded :
+  at_call interp_o (call_i MAKE [txt "x"; Input_LeftOut tt]) = made [Build_Cell "fld_1_1" "N1"; Build_Cell "fld_1_2" "x"] /\
+  at_call interp_o (call MAKE ["x"; ""]) = made [Build_Cell "fld_1_1" "N1"; Build_Cell "fld_1_2" "x"] /\
+  at_call interp_o (call MAKE ["x"; "y"]) = made [Build_Cell "fld_1_1" "N1"; Build_Cell "fld_1_2" "x"; Build_Cell "fld_1_3" "y"] /\
+  at_call interp_o (call MAKE ["x"]) = made [Build_Cell "fld_1_1" "N1"; Build_Cell "fld_1_2" "x"] /\
+  at_call interp_o (call_i MAKE [txt "x"; Input_NotText tt]) = Outcome_Refused "invalid-request" /\
+  at_call interp_o (call MAKE ["x"; "!y"]) = Outcome_Refused "invalid-request" /\
+  at_call interp_o (call_i MAKE [Input_LeftOut tt; txt "y"]) = Outcome_Refused "invalid-name".
+Proof. repeat split; vm_compute; reflexivity. Qed.
+Example optional_left_out_writes_line_kept : line_o keeps_writes_named interp_o (call_i MAKE [txt "x"; Input_LeftOut tt]) = true.
+Proof. vm_compute. reflexivity. Qed.
+Example optional_left_out_writes_line_broken_by_recording_it :
+  line_o keeps_writes_named (after interp_o (with_writes [Write_Put (Build_Stored "rec_1" [Build_Cell "fld_1_1" "N1"; Build_Cell "fld_1_2" "x"; Build_Cell "fld_1_3" ""])])) (call_i MAKE [txt "x"; Input_LeftOut tt]) = false.
+Proof. vm_compute. reflexivity. Qed.
+Example optional_blank_writes_line_broken_by_recording_it :
+  line_o keeps_writes_named (after interp_o (with_writes [Write_Put (Build_Stored "rec_1" [Build_Cell "fld_1_1" "N1"; Build_Cell "fld_1_2" "x"; Build_Cell "fld_1_3" ""])])) (call MAKE ["x"; ""]) = false.
 Proof. vm_compute. reflexivity. Qed.

@@ -15,6 +15,10 @@
    (judge_cond.v `cond_holds_m`), that it is decided (Refusal 2: `cond_decided_m`), the fields of a new record (Input 4: judge_new.v
    `new_record_m`), and what an answer's arm says (Closed vocabulary 37 and the execution pipeline's Step 4: `arm_says_m`).
 
+   AN ABSENT VALUE IS BLANK (GRACE-lang, Term blank: "a value that is absent, empty, or carries only whitespace"): an input the call leaves out is blank
+   and is not malformed, a field a record that stands lacks is blank, and only an input that is no string, and a field of a record that does not stand, is
+   read as nothing at all.
+
    WHAT THIS DOES NOT SAY (planning, 2026-12-31 03:02Z): Read 1, Read 9 and Input 17 are the runner's. A build here is a function of a store that was
    read, and its outcome is what it hands over to be written. That the database fails (Read 1, Read 9), or that no id is left to allocate
    (Input 17), is the runner's (step 3 of the plan): `storage-failure` and `state-unavailable` are answered by no outcome of a build here. That the

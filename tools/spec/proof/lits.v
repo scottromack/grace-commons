@@ -230,7 +230,7 @@ Proof.
   assert (Hlen : hydra.core.lib.lists.length (ctx_inputs cx) = hydra.core.lib.lists.length (actDecl_ins (ctx_act cx))) by (rewrite Hi; apply callInputs_length).
   unfold hydra.core.lib.lists.cons_. rewrite (input_name cx j) by lia. unfold hydra.core.lib.math.sub.
   destruct (hydra.core.lib.lists.at_ (j - 1) (ctx_inputs cx)) as [i|]; [|reflexivity].
-  destruct i as [t|u]; reflexivity.
+  destruct i as [t|u|u]; reflexivity.
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ the check's `exclusive` *)

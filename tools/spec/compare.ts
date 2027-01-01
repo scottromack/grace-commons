@@ -21,7 +21,9 @@ import { decode } from "./decode.js";
 const CAP = 3;
 const rt = { ...shared, stringCap: CAP };
 const NOT = Symbol("not a string");
-type Val = string | typeof NOT;
+const LEFT = Symbol("left out");   // an input the call carries nothing in: blank (GRACE-lang Term blank), beside NOT, a value that is no string
+type Val = string | typeof NOT | typeof LEFT;
+const show_ = (x: Val) => (x === NOT ? "NOT" : x === LEFT ? "LEFT" : JSON.stringify(x));
 
 // ---- the spec term as Hydra's TypeScript holds it
 const spec: I.Spec = decode(JSON.parse(fs.readFileSync(new URL("./spec.json", import.meta.url), "utf8")));
@@ -44,8 +46,8 @@ const cellName = (k: number) => `fld_1_${k + 1}`;
 const host: I.Host = {
   isBlank: (s: string) => rt.isBlank(s), isMalformed: (s: string) => rt.isMalformed(s), length: (s: string) => S.length(s), bounds: [CAP],
 } as any;
-const input = (v: Val): I.Input => (v === NOT ? ({ tag: "notText" } as any) : ({ tag: "text", value: v } as any));
-const old = (v: Val): any => (v === NOT ? undefined : v);
+const input = (v: Val): I.Input => (v === NOT ? ({ tag: "notText" } as any) : v === LEFT ? ({ tag: "leftOut" } as any) : ({ tag: "text", value: v } as any));
+const old = (v: Val): any => (v === NOT || v === LEFT ? undefined : v);
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
 
 type Rec = { listId: string; name: string; author: string };
@@ -94,7 +96,7 @@ function newStep(kind: keyof typeof ACT, args: Val[], store: I.Stored[], id: str
 const sameStore = (a: Rec[], b: Rec[]) => JSON.stringify(a.map(show).sort()) === JSON.stringify(b.map(show).sort());
 
 // ---- the generated calls: every run up to three deep over small fixed values
-const TEXTS: Val[] = ["", "a", "b", "abcd", NOT];
+const TEXTS: Val[] = ["", "a", "b", "abcd", NOT, LEFT];
 const CORNERS: Val[] = ["  ", "\u0085", "abc", "\ud83d\ude00\ud83d\ude00\ud83d\ude00", "\ud800", "\u00e9"];
 function callsOver(vals: Val[], ids: Val[]): [keyof typeof ACT, Val[]][] {
   const out: [keyof typeof ACT, Val[]][] = [];
@@ -106,6 +108,7 @@ function callsOver(vals: Val[], ids: Val[]): [keyof typeof ACT, Val[]][] {
 }
 const reached = new Map<string, number>();
 const throws = new Map<string, number>();
+const leftOut = new Map<string, number>();   // calls with an input left out: today's print answers or throws as it does, the interpreter as the page says (counted, not compared)
 const diffs: any[] = [];
 let compared = 0, runs = 0;
 function walk(depth: number, calls: [keyof typeof ACT, Val[]][], oldStore: Rec[], newStore: I.Stored[], trail: string[]) {
@@ -115,13 +118,21 @@ function walk(depth: number, calls: [keyof typeof ACT, Val[]][], oldStore: Rec[]
     const o = oldStep(kind, args, oldStore, id);
     const n = newStep(kind, args, newStore, id);
     compared++;
+    if (args.includes(LEFT)) {
+      // the page says a left-out input is blank, so the interpreter answers what the rule on a blank input says (invalid-name, invalid-id) or invalid-request;
+      // today's print knows a left-out input as no string: it refuses invalid-request or throws, and leaves at step 5 of the plan
+      const k = `${kind}(${args.map(show_).join(",")}): today ${o.out.threw !== undefined ? "throws" : JSON.stringify(o.out)}, interpreter ${JSON.stringify(n.out)}`
+        .replace(/[^\x20-\x7e]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));   // one line: a corner string has U+0085 in it
+      leftOut.set(k, (leftOut.get(k) ?? 0) + 1);
+      continue;
+    }
     if (o.out.threw !== undefined) {   // today's printed code throws where the page answers invalid-request (a non-string id, the strict `or`): counted, and the interpreter must answer as the page says
       throws.set(`${kind}: ${o.out.threw}`, (throws.get(`${kind}: ${o.out.threw}`) ?? 0) + 1);
       if (JSON.stringify(n.out) !== JSON.stringify({ refused: "invalid-request" }) && diffs.length < 20)
-        diffs.push({ calls: [...trail, `${kind}(${args.map((x) => (x === NOT ? "NOT" : JSON.stringify(x))).join(",")})`], today: o.out, interpreter: n.out, page: "invalid-request" });
+        diffs.push({ calls: [...trail, `${kind}(${args.map(show_).join(",")})`], today: o.out, interpreter: n.out, page: "invalid-request" });
       continue;
     }
-    const here = [...trail, `${kind}(${args.map((x) => (x === NOT ? "NOT" : JSON.stringify(x))).join(",")})`];
+    const here = [...trail, `${kind}(${args.map(show_).join(",")})`];
     const key = `${kind}: ${"refused" in o.out ? "refused " + o.out.refused : (o.out.writes.length ? "answered, writes " + o.out.writes.map((w: string) => w.split(" ")[0]).join("+") : "answered, no write") + (kind === "read" ? ", " + (o.out.answer === "none" ? "none" : "found") : "")}`;
     reached.set(key, (reached.get(key) ?? 0) + 1);
     const nstore = n.store.map(fromCells);
@@ -134,14 +145,14 @@ function walk(depth: number, calls: [keyof typeof ACT, Val[]][], oldStore: Rec[]
 }
 const t0 = Date.now();
 const DEPTH = Number(process.env.SPEC_DEPTH ?? "3");
-walk(DEPTH, callsOver(TEXTS, ["", "L1", "L2", "abcd", NOT]), [], [], []);
+walk(DEPTH, callsOver(TEXTS, ["", "L1", "L2", "abcd", NOT, LEFT]), [], [], []);
 const mainRuns = runs, mainCompared = compared;
 walk(2, callsOver([...TEXTS, ...CORNERS], ["", "L1", "abc", ...CORNERS]), [], [], []);
 
 // ---- the eleven runs of List's table, as the page says them (no run reads today's code): tools/spec/rows.json
 type Run = { row: number; calls: [keyof typeof ACT, Val[]][]; expect: any[] };
 const T: Run[] = JSON.parse(fs.readFileSync(new URL("./rows.json", import.meta.url), "utf8")).map((r: any) => ({   // tools/spec/rows.json: the runs, as calls.ts reads them too
-  row: r.row, expect: r.expect, calls: r.calls.map(([k, a]: [keyof typeof ACT, (string | null)[]]) => [k, a.map((x) => (x === null ? NOT : x))]) }));
+  row: r.row, expect: r.expect, calls: r.calls.map(([k, a]: [keyof typeof ACT, (string | null | false)[]]) => [k, a.map((x) => (x === null ? NOT : x === false ? LEFT : x))]) }));
 const table: any[] = [];
 for (const r of T) {
   let st: I.Stored[] = []; const got: any[] = []; let makes = 0;   // the host allocates the next id to each make: L1, L2, ...
@@ -174,6 +185,6 @@ function bench() {
 
 const speed = process.env.SPEC_BENCH ? bench() : undefined;
 console.log(JSON.stringify({
-  speed, actions: ACT, cap: CAP, depth: {depth: DEPTH, calls: callsOver(TEXTS, ["", "L1", "L2", "abcd", NOT]).length, runs: mainRuns, compared: mainCompared },
-  compared, differences: diffs, todayThrows: Object.fromEntries([...throws.entries()].sort()), reached: Object.fromEntries([...reached.entries()].sort()), table, ms: Date.now() - t0,
+  speed, actions: ACT, cap: CAP, depth: {depth: DEPTH, calls: callsOver(TEXTS, ["", "L1", "L2", "abcd", NOT, LEFT]).length, runs: mainRuns, compared: mainCompared },
+  compared, leftOut: Object.fromEntries([...leftOut.entries()].sort()), differences: diffs, todayThrows: Object.fromEntries([...throws.entries()].sort()), reached: Object.fromEntries([...reached.entries()].sort()), table, ms: Date.now() - t0,
 }));

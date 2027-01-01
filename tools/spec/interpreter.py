@@ -18,8 +18,12 @@ printed to Rocq and to TypeScript`, step 3).
   3. the answer rule whose condition holds. An answer that carries a field the record does not have is no answer: the call has no outcome
      (`unreadable`), as a call that names no action does.
 
-A call has the inputs its action's signature has: an input the call does not carry is an input that is no string (Execution Contract Input 3),
-and one the signature does not have is no input of the action.
+A call has the inputs its action's signature has: an input the call does not carry is LEFT OUT, and a value that is absent is blank (GRACE-lang Term blank),
+so a left-out input is blank, is not malformed (Input 1), names no record, and is refused with what the page's rule on a blank input says or else invalid-request
+(Input 8); an input handed over as nothing at all is left out, and one handed over as a value that is no string is still no string (Input 3). An input the signature
+marks `optional` is not refused for being blank (Input 8 speaks of the others alone), and no field is recorded of it where it is blank, left out or a text the host
+calls blank (Input 4, Input 18). A field a record that stands lacks is blank too; where no record stands the operand is absent, and reads as nothing. One the signature
+does not have is no input of the action.
 
 The interpreter is handed the spec's own term and nothing else. It holds no table of frames and no table of names:
 a constant of the tree is the place of a declaration (`act_2`: the second action entry; `inp_2_1`: its first input; `rfs_2_3`;
@@ -33,7 +37,7 @@ leaves by one case each, a list by map, bind, find and fold), and equality is by
 their code points are, whole numbers by `math.sub`, and nothing else is asked of the library that Hydra's Rocq library does
 not define (tools/spec/test_interpreter.py reads the printed Rocq for an axiom).
 
-A call is `{action: "act_2", inputs: [text | notText], allocated}` and a store a list of records, each a record constant
+A call is `{action: "act_2", inputs: [text | notText | leftOut], allocated}` and a store a list of records, each a record constant
 and its cells by field constant. The host's own judgments (a text blank, a text malformed, a text's length, the value of
 each bound) are the arguments of `host`: they are the host rules of Execution Contract Input 1, Input 2 and GRACE-lang
 Term blank, taken as given and named in the report.
@@ -123,7 +127,8 @@ def any_of(xs):
 def types() -> list[dict]:
     Words = L(S)
     return [
-        tdef("Input", {"union": [fld("text", S), fld("notText", UNIT)]}, "one input of a call: a string, or a value that is none"),
+        tdef("Input", {"union": [fld("text", S), fld("notText", UNIT), fld("leftOut", UNIT)]},
+             "one input of a call: a string, a value that is no string, or nothing at all, the place the call carries nothing in (left out: blank, GRACE-lang Term blank)"),
         tdef("Host", {"record": [fld("isBlank", fn(S, B)), fld("isMalformed", fn(S, B)), fld("length", fn(S, I32)),
                                  fld("bounds", L(I32))]},
              "what the host judges (GRACE-lang Term blank; Execution Contract Input 1 and Input 2): a string blank, a string malformed, "
@@ -143,7 +148,7 @@ def types() -> list[dict]:
              "a call's end: refused with a word, answered, or no outcome (a call that names no action of the spec, an answer no rule holds)"),
         tdef("Spec", {"record": [fld("lines", L(TT("Line"))), fld("entries", L(TT("Entry"))), fld("rules", L(TT("Rule")))]},
              "a spec: the trees of its lines, of its entries and of its rules, each in the order of the page"),
-        tdef("ActDecl", {"record": [fld("name", S), fld("no", S), fld("ins", L(Words)), fld("arms", L(TT("Arm"))), fld("refuses", Words)]},
+        tdef("ActDecl", {"record": [fld("name", S), fld("no", S), fld("ins", L(Words)), fld("opts", L(B)), fld("arms", L(TT("Arm"))), fld("refuses", Words)]},
              "an action's declaration: its constant, its place, the words of each input, its answers, its refuses line"),
         tdef("FldDecl", {"record": [fld("name", S), fld("words", Words)]}, "a field's declaration: its constant and its words"),
         tdef("RecDecl", {"record": [fld("name", S), fld("fields", L(TY("FldDecl")))]}, "a record's declaration"),
@@ -155,7 +160,7 @@ def types() -> list[dict]:
              "the declarations of a spec, found by counting"),
         tdef("Keyed", {"record": [fld("rec", S), fld("fld", S)]}, "a record and the field the atom identifies it by"),
         tdef("Operand", {"union": [fld("text", S), fld("blank", UNIT), fld("bound", I32), fld("absent", UNIT)]},
-             "what a place of a rule comes to: a text, blank, a bound's value, or nothing"),
+             "what a place of a rule comes to: a text, blank (an input left out, a field a record that stands lacks, or the word blank), a bound's value, or nothing (absent)"),
         tdef("Ctx", {"record": [fld("host", TY("Host")), fld("decls", TY("Decls")), fld("rules", L(TT("Rule"))), fld("act", TY("ActDecl")),
                                 fld("inputs", L(TY("Input"))), fld("store", L(TY("Stored"))), fld("allocated", S)]},
              "what one call is read in"),
@@ -248,6 +253,9 @@ def decl_defs() -> list[dict]:
                          ins=prim("lists.map", lam("sn", TT("Snake"), call("snakeWords", V("sn"))),
                                   tcases("SigC", V("c"), [("SigCall", "k", TT("SigCallArgs"), tget("SigCallArgs", "snake2", V("k"))),
                                                  ("SigCall0", "k", TT("Snake"), lst())])),
+                         opts=prim("lists.map", lam("sn", TT("Snake"), tcases("Snake", V("sn"), [("MkSnake", "ws", L(TT("Sw")), FALSE), ("MkSnakeOpt", "ws", L(TT("Sw")), TRUE)])),
+                                   tcases("SigC", V("c"), [("SigCall", "k", TT("SigCallArgs"), tget("SigCallArgs", "snake2", V("k"))),
+                                                  ("SigCall0", "k", TT("Snake"), lst())])),
                          arms=call("sigArms", V("sg")), refuses=call("sigRefuses", V("sg")))))),
                      indices(prim("lists.length", V("os"))), V("os"))),
              "the actions of a spec: the n-th action entry is `act_n`")
@@ -385,8 +393,9 @@ def read_defs() -> list[dict]:
                  named(prefix_of("inp_"), get("Ctx", "inputs", cx), V("c"), TY("Input")), "the input a constant `inp_n_k` names: the k-th of the call"))
     out.append(F("operandOfInput", [("i", O(TY("Input")))], TY("Operand"),
                  match(V("i"), inj("Operand", "absent"), "x", TY("Input"),
-                       cases(f"{NS}.Input", V("x"), [("text", "t", S, inj("Operand", "text", V("t"))), ("notText", "u", UNIT, inj("Operand", "absent"))])),
-                 "an input as an operand: a text, or nothing"))
+                       cases(f"{NS}.Input", V("x"), [("text", "t", S, inj("Operand", "text", V("t"))), ("notText", "u", UNIT, inj("Operand", "absent")),
+                                                      ("leftOut", "u", UNIT, inj("Operand", "blank"))])),
+                 "an input as an operand: a text, nothing (an input that is no string), or blank (an input left out: GRACE-lang Term blank, a value that is absent)"))
     out.append(F("refName", [("r", TT("Ref"))], S,
                  tcases("Ref", V("r"), [("RBare", "s", S, V("s")), ("RCarried", "s", S, V("s"))]), "the input constant a reference names"))
     out.append(F("refOperand", [("cx", TY("Ctx")), ("r", TT("Ref"))], TY("Operand"),
@@ -409,12 +418,17 @@ def read_defs() -> list[dict]:
                             indices(prim("lists.length", get("ActDecl", "ins", act())))),
                        NONE(), "k", I32, nth(get("Ctx", "inputs", cx), V("k"))),
                  "the input of the call whose words are these (Execution Contract Input 4: an input and a field sharing a name)"))
+    out.append(F("optionalByWords", [("cx", TY("Ctx")), ("w", L(S))], B,
+                 match(prim("lists.find", lam("k", I32, match(nth(get("ActDecl", "ins", act()), V("k")), FALSE, "x", L(S), call("eqWords", V("x"), V("w")))),
+                            indices(prim("lists.length", get("ActDecl", "ins", act())))),
+                       FALSE, "k", I32, match(nth(get("ActDecl", "opts", act()), V("k")), FALSE, "o", B, V("o"))),
+                 "the input whose words are these is marked optional in the action's declaration"))
     out.append(F("keyText", [("cx", TY("Ctx")), ("r", S)], O(S),
                  match(call("keyField", cx, V("r")), NONE(), "kf", S,
                        match(call("fieldWords", cx, V("r"), V("kf")), NONE(), "w", L(S),
                              match(call("inputByWords", cx, V("w")), NONE(), "i", TY("Input"),
-                                   cases(f"{NS}.Input", V("i"), [("text", "t", S, SOME(V("t"))), ("notText", "u", UNIT, NONE())])))),
-                 "the key the call names the record of r by"))
+                                   cases(f"{NS}.Input", V("i"), [("text", "t", S, SOME(V("t"))), ("notText", "u", UNIT, NONE()), ("leftOut", "u", UNIT, NONE())])))),
+                 "the key the call names the record of r by: none where the input is no string or is left out (it names no record)"))
     out.append(F("cellOf", [("s", TY("Stored")), ("f", S)], O(S),
                  match(prim("lists.find", lam("c", TY("Cell"), eqs(get("Cell", "name", V("c")), V("f"))), get("Stored", "cells", V("s"))),
                        NONE(), "c", TY("Cell"), SOME(get("Cell", "value", V("c")))), "a cell of a stored record"))
@@ -440,7 +454,7 @@ def cond_defs() -> list[dict]:
                      ("VRef", "r", TT("Ref"), call("refOperand", cx, V("r"))),
                      ("VStored", "x", TT("VStoredArgs"),
                       match(call("addressed", cx, tget("VStoredArgs", "r", V("x"))), inj("Operand", "absent"), "s", TY("Stored"),
-                            match(call("cellOf", V("s"), tget("VStoredArgs", "fld", V("x"))), inj("Operand", "absent"), "t", S, inj("Operand", "text", V("t"))))),
+                            match(call("cellOf", V("s"), tget("VStoredArgs", "fld", V("x"))), inj("Operand", "blank"), "t", S, inj("Operand", "text", V("t"))))),
                      ("VBlank", "u", UNIT, inj("Operand", "blank")),
                      ("VBound", "b", S,
                       match(named(lit("bnd_"), get("Host", "bounds", get("Ctx", "host", cx)), V("b"), I32), inj("Operand", "absent"), "n", I32,
@@ -548,6 +562,9 @@ def run_defs() -> list[dict]:
                              prim("lists.bind", call("refusalRules", cx), lam("x", TT("RDoArgs"), call("cndNameCmps", tget("RDoArgs", "cnd", V("x"))))))),
                  "a refusal rule of the action names an answer for the input `n` blank (blank), or over its bound (Input 8, Input 10)"))
     # the contract's refusals
+    out.append(F("optionalAt", [("cx", TY("Ctx")), ("k", I32)], B,
+                 match(nth(get("ActDecl", "opts", get("Ctx", "act", cx)), V("k")), FALSE, "o", B, V("o")),
+                 "the k-th input of the action is marked optional in its declaration (Execution Contract Input 8 speaks of the others alone)"))
     nm = lambda: prim("strings.concat", lst(lit("inp_"), get("ActDecl", "no", act()), lit("_"), prim("literals.printInt32", V("k"))))
     per_input = lambda body: any_of(prim("lists.zipWith", lam("k", I32, lam("i", TY("Input"), body)),
                                          indices(prim("lists.length", get("Ctx", "inputs", cx))), get("Ctx", "inputs", cx)))
@@ -555,13 +572,14 @@ def run_defs() -> list[dict]:
     out.append(F("contractRefuses", [("cx", TY("Ctx"))], B,
                  per_input(cases(f"{NS}.Input", V("i"), [
                      ("notText", "u", UNIT, TRUE),
+                     ("leftOut", "u", UNIT, and_(not_(call("optionalAt", cx, V("k"))), not_(call("named", cx, nm(), TRUE)))),
                      ("text", "t", S, or_(or_(app(get("Host", "isMalformed", host()), V("t")),
                                               and_(and_(call("oneBound", cx), not_(call("named", cx, nm(), FALSE))),
                                                    match(prim("lists.head", get("Host", "bounds", host())), FALSE, "cap", I32,
                                                          call("gtZ", app(get("Host", "length", host()), V("t")), V("cap"))))),
-                                          and_(app(get("Host", "isBlank", host()), V("t")), not_(call("named", cx, nm(), TRUE)))))])),
+                                          and_(and_(app(get("Host", "isBlank", host()), V("t")), not_(call("optionalAt", cx, V("k")))), not_(call("named", cx, nm(), TRUE)))))])),
                  "Input 3 and Input 10: an input is no string or is malformed, or over the page's one bound with no rule naming an answer for it; "
-                 "Input 8: an input is blank with no rule naming an answer for it"))
+                 "Input 8: an input, left out or a text the host calls blank, that the signature does not mark optional, with no rule naming an answer for it"))
     return out
 
 
@@ -581,9 +599,9 @@ def run2_defs() -> list[dict]:
                                  prim("lists.bind", call("refusalRules", cx), lam("x", TT("RDoArgs"), call("cndNameCmps", tget("RDoArgs", "cnd", V("x")))))))),
                  "a text is over the cap of the input n: over the page's one bound, or a refusal rule of the action says the input exceeds a bound and does"))
     out.append(F("inputBad", [("cx", TY("Ctx")), ("n", S), ("i", TY("Input"))], B,
-                 cases(f"{NS}.Input", V("i"), [("notText", "u", UNIT, TRUE),
+                 cases(f"{NS}.Input", V("i"), [("notText", "u", UNIT, TRUE), ("leftOut", "u", UNIT, FALSE),
                                                ("text", "t", S, or_(app(get("Host", "isMalformed", host()), V("t")), call("overCap", cx, V("n"), V("t"))))]),
-                 "an input is no string, is malformed, or is over its cap (Execution Contract Input 3, Input 10)"))
+                 "an input is no string, is malformed, or is over its cap (Execution Contract Input 3, Input 10); an input left out is none of the three, it is blank"))
     out.append(F("refBad", [("cx", TY("Ctx")), ("r", TT("Ref"))], B,
                  match(call("inputOf", cx, call("refName", V("r"))), FALSE, "i", TY("Input"), call("inputBad", cx, call("refName", V("r")), V("i"))),
                  "the input a reference names is bad"))
@@ -641,8 +659,10 @@ def run2_defs() -> list[dict]:
                             prim("optionals.givens", prim("lists.map", lam("g", TY("FldDecl"),
                                                                            match(call("inputByWords", cx, get("FldDecl", "words", V("g"))), NONE(), "i", TY("Input"),
                                                                                  cases(f"{NS}.Input", V("i"), [
-                                                                                     ("text", "t", S, SOME(rec("Cell", name=get("FldDecl", "name", V("g")), value=V("t")))),
-                                                                                     ("notText", "u", UNIT, NONE())]))),
+                                                                                     ("text", "t", S, ite(and_(call("optionalByWords", cx, get("FldDecl", "words", V("g"))),
+                                                                                                               app(get("Host", "isBlank", get("Ctx", "host", cx)), V("t"))), NONE(),
+                                                                                                          SOME(rec("Cell", name=get("FldDecl", "name", V("g")), value=V("t"))))),
+                                                                                     ("notText", "u", UNIT, NONE()), ("leftOut", "u", UNIT, NONE())]))),
                                                       prim("lists.filter", lam("g", TY("FldDecl"), not_(eqs(get("FldDecl", "name", V("g")), V("kf")))),
                                                            get("RecDecl", "fields", V("d"))))))),
                  "the cells a new record carries: the key the host allocated and each input the signature spells as a field spells"))
@@ -776,9 +796,9 @@ def run3_defs() -> list[dict]:
                              NONE(), "arm", TT("Arm"), call("payAnswer", cx, V("ws"), V("arm")))),
                  "the answer of the call"))
     out.append(F("callInputs", [("a", TY("ActDecl")), ("is", L(TY("Input")))], L(TY("Input")),
-                 prim("lists.map", lam("k", I32, match(nth(V("is"), V("k")), inj("Input", "notText"), "i", TY("Input"), V("i"))),
+                 prim("lists.map", lam("k", I32, match(nth(V("is"), V("k")), inj("Input", "leftOut"), "i", TY("Input"), V("i"))),
                       indices(prim("lists.length", get("ActDecl", "ins", V("a"))))),
-                 "the inputs of a call, as the action's signature has them: an input the call does not carry is an input that is no string (Execution Contract Input 3), and one the signature does not have is not an input of the action"))
+                 "the inputs of a call, as the action's signature has them: an input the call does not carry is left out, which is blank (GRACE-lang Term blank; Execution Contract Input 8), and one the signature does not have is not an input of the action"))
     out.append(F("interpret", [("sp", TY("Spec")), ("host", TY("Host")), ("call", TY("Call")), ("store", L(TY("Stored")))], TY("Outcome"),
                  let([("ds", call("declsOf", V("sp")))],
                      match(prim("lists.find", lam("a", TY("ActDecl"), eqs(get("ActDecl", "name", V("a")), get("Call", "action", V("call")))), get("Decls", "acts", V("ds"))),

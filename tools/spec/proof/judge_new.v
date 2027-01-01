@@ -7,17 +7,31 @@
    field's words are the words of (inputByWords), the record a call names (addressed), the value of a record's cell (cellOf). Written by hand, once. *)
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool hydra.lib.base.
 Require Import grace.spec_tree grace.spec_interp reading.
+Require Import judge_inputs.
+From Stdlib Require Import micromega.Lia.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 
 (* ------------------------------------------------------------------------------------------------ the fields of a new record (Input 4) *)
 (* Input 4: "IF the signature does not mark a kept input optional OR the kept input DOES NOT EQUAL blank THEN the action MUST record the kept input
    as the field the kept input is tied to." A kept input is an input of the call spelled as a field of the record (Term kept input: the input and
-   the field sharing a name). A kept input is recorded as the text it carries; an input that is no string carries none (Input 3), so no field is
-   recorded of it. The record's own key is the id the host allocated (Identity 2), under the field the atom identifies the record by. *)
+   the field sharing a name). A kept input is recorded as the text it carries; an input that is no string carries none (Input 3), and an input left
+   out carries none either: no field is recorded of it. A kept input the signature marks optional, and that is blank, is not recorded (Input 4's
+   own condition: the signature does not mark it optional OR it DOES NOT EQUAL blank). The record's own key is the id the host allocated (Identity 2),
+   under the field the atom identifies the record by. *)
+
+(* the signature marks optional the first input whose words these are (the mark MkSnakeOpt, kept in the action's declaration beside the words) *)
+Fixpoint optional_spelled (ins : list (list string)) (opts : list bool) (w : list string) : bool :=
+  match ins with
+  | [] => false
+  | i :: rest => if eqWords i w then match opts with o :: _ => o | [] => false end else optional_spelled rest (List.tl opts) w
+  end.
+
 Definition kept_text (cx : Ctx) (g : FldDecl) : option string :=
   match inputByWords cx (fldDecl_words g) with
-  | Some (Input_Text t) => Some t
+  | Some (Input_Text t) =>
+      if optional_spelled (actDecl_ins (ctx_act cx)) (actDecl_opts (ctx_act cx)) (fldDecl_words g) && host_isBlank (ctx_host cx) t then None else Some t
   | Some (Input_NotText _) => None
+  | Some (Input_LeftOut _) => None
   | None => None
   end.
 
@@ -81,18 +95,90 @@ Definition arm_says_m (cx : Ctx) (ws : list Write) (arm : Arm) : option Answer :
   end.
 
 (* ------------------------------------------------------------------------------------------------ equal to the interpreter's, on every call *)
+Lemma atNat_nth_j : forall {A} (xs : list A) (n : nat), hydra.core.lib.lists.atNat n xs = nth_error xs n.
+Proof. intros A xs. induction xs as [|h t IH]; intros [|n]; simpl; try reflexivity. apply IH. Qed.
+
+Lemma at_nth_j : forall {A} (xs : list A) (k : Z), 1 <= k -> hydra.core.lib.lists.at_ (k - 1) xs = nth_error xs (Z.to_nat (k - 1)).
+Proof.
+  intros A xs k Hk. unfold hydra.core.lib.lists.at_. destruct (Z.ltb (k - 1) 0) eqn:E; [apply Z.ltb_lt in E; lia|]. apply atNat_nth_j.
+Qed.
+
+Lemma optional_spelled_nil : forall ins w, optional_spelled ins [] w = false.
+Proof. induction ins as [|i rest IH]; intros w; simpl; [reflexivity|]. destruct (eqWords i w); [reflexivity|]. exact (IH w). Qed.
+
+Lemma count_from_ge : forall n k j, In j (count_from k n) -> k <= j.
+Proof. induction n as [|n IH]; intros k j H; simpl in H; [contradiction|]. destruct H as [<-|H]; [lia|]. apply IH in H. lia. Qed.
+
+(* the interpreter finds the place of the input by counting from k over the whole signature; the second reading walks the signature's tail, the
+   places before k being `pre` of the signature and `prefo` of its marks *)
+Lemma optional_find : forall w ins pre ins0 prefo opts opts0 k,
+  ins0 = (pre ++ ins)%list -> opts0 = (prefo ++ opts)%list -> List.length pre = Z.to_nat (k - 1) -> List.length prefo = Z.to_nat (k - 1) -> 1 <= k ->
+  match List.find (fun j => match hydra.core.lib.lists.at_ (j - 1) ins0 with Some x => eqWords x w | None => false end) (count_from k (List.length ins)) with
+  | Some j => match hydra.core.lib.lists.at_ (j - 1) opts0 with Some o => o | None => false end
+  | None => false
+  end = optional_spelled ins opts w.
+Proof.
+  intros w ins. induction ins as [|i rest IH]; intros pre ins0 prefo opts opts0 k H0 Ho0 Hp Hq Hk; [reflexivity|].
+  assert (Hat : hydra.core.lib.lists.at_ (k - 1) ins0 = Some i).
+  { rewrite (at_nth_j ins0 k Hk), H0, nth_error_app2 by lia. replace (Z.to_nat (k - 1) - List.length pre)%nat with 0%nat by lia. reflexivity. }
+  cbn [List.length count_from List.find optional_spelled]. rewrite Hat. destruct (eqWords i w) eqn:Ew.
+  - rewrite (at_nth_j opts0 k Hk), Ho0, nth_error_app2 by lia. replace (Z.to_nat (k - 1) - List.length prefo)%nat with 0%nat by lia.
+    destruct opts as [|o os]; reflexivity.
+  - destruct opts as [|o os]; cbn [List.tl].
+    + rewrite optional_spelled_nil.
+      destruct (List.find _ (count_from (k + 1) (List.length rest))) as [j|] eqn:Ef; [|reflexivity].
+      apply List.find_some in Ef. destruct Ef as [Hin _]. apply count_from_ge in Hin.
+      rewrite (at_nth_j opts0 j ltac:(lia)), Ho0. rewrite List.app_nil_r. rewrite (proj2 (nth_error_None prefo (Z.to_nat (j - 1)))) by lia. reflexivity.
+    + apply (IH (pre ++ [i])%list ins0 (prefo ++ [o])%list os opts0 (k + 1)).
+      * rewrite H0, <- List.app_assoc. reflexivity.
+      * rewrite Ho0, <- List.app_assoc. reflexivity.
+      * rewrite List.length_app. simpl. lia.
+      * rewrite List.length_app. simpl. lia.
+      * lia.
+Qed.
+
+Lemma optionalByWords_eq : forall cx w, optionalByWords cx w = optional_spelled (actDecl_ins (ctx_act cx)) (actDecl_opts (ctx_act cx)) w.
+Proof.
+  intros cx w. unfold optionalByWords. rewrite <- (optional_find w (actDecl_ins (ctx_act cx)) [] (actDecl_ins (ctx_act cx)) [] (actDecl_opts (ctx_act cx)) (actDecl_opts (ctx_act cx)) 1)
+    by (simpl; reflexivity || lia).
+  unfold hydra.core.lib.optionals.match_, hydra.core.lib.lists.length. rewrite indices_count, lists_find. reflexivity.
+Qed.
+
 Lemma recorded_eq : forall cx kf fs,
   recorded cx kf fs = hydra.core.lib.optionals.givens
     (List.map (fun g => match inputByWords cx (fldDecl_words g) with
-                        | Some i => match i with Input_Text t => Some (Build_Cell (fldDecl_name g) t) | Input_NotText _ => None end
+                        | Some i => match i with
+                                    | Input_Text t => hydra.core.lib.logic.ifElse (hydra.core.lib.logic.and (optionalByWords cx (fldDecl_words g)) (host_isBlank (ctx_host cx) t))
+                                                        None (Some (Build_Cell (fldDecl_name g) t))
+                                    | Input_NotText _ => None
+                                    | Input_LeftOut _ => None end
                         | None => None end)
               (List.filter (fun g => negb (eqStr (fldDecl_name g) kf)) fs)).
 Proof.
   intros cx kf. induction fs as [|g rest IH]; [reflexivity|]. simpl. rewrite eqStr_spec.
   destruct (String.eqb (fldDecl_name g) kf); simpl; [exact IH|].
   unfold kept_text. destruct (inputByWords cx (fldDecl_words g)) as [i|]; [|exact IH].
-  destruct i as [t|u]; simpl; [f_equal; exact IH|exact IH].
+  destruct i as [t|u|u]; simpl; [|exact IH|exact IH].
+  unfold hydra.core.lib.logic.ifElse, hydra.core.lib.logic.and. rewrite optionalByWords_eq.
+  destruct (optional_spelled (actDecl_ins (ctx_act cx)) (actDecl_opts (ctx_act cx)) (fldDecl_words g) && host_isBlank (ctx_host cx) t); simpl; [exact IH|].
+  f_equal. exact IH.
 Qed.
+
+(* what Input 4 and Input 18 say of a kept input, in the second reading: no field is recorded of an input left out, nor of an optional input that is blank; a
+   required input, or an optional one that is not blank, is recorded as the text it carries *)
+Lemma kept_left_out_records_nothing : forall cx g u, inputByWords cx (fldDecl_words g) = Some (Input_LeftOut u) -> kept_text cx g = None.
+Proof. intros cx g u H. unfold kept_text. rewrite H. reflexivity. Qed.
+
+Lemma kept_optional_blank_records_nothing : forall cx g t, inputByWords cx (fldDecl_words g) = Some (Input_Text t) ->
+  optional_spelled (actDecl_ins (ctx_act cx)) (actDecl_opts (ctx_act cx)) (fldDecl_words g) = true -> host_isBlank (ctx_host cx) t = true -> kept_text cx g = None.
+Proof. intros cx g t H Ho Hb. unfold kept_text. rewrite H, Ho, Hb. reflexivity. Qed.
+
+Lemma kept_required_is_recorded : forall cx g t, inputByWords cx (fldDecl_words g) = Some (Input_Text t) ->
+  optional_spelled (actDecl_ins (ctx_act cx)) (actDecl_opts (ctx_act cx)) (fldDecl_words g) = false -> kept_text cx g = Some t.
+Proof. intros cx g t H Ho. unfold kept_text. rewrite H, Ho. reflexivity. Qed.
+
+Lemma kept_text_not_blank_is_recorded : forall cx g t, inputByWords cx (fldDecl_words g) = Some (Input_Text t) -> host_isBlank (ctx_host cx) t = false -> kept_text cx g = Some t.
+Proof. intros cx g t H Hb. unfold kept_text. rewrite H, Hb. rewrite andb_false_r. reflexivity. Qed.
 
 Lemma new_record_eq : forall cx r kf k, new_record_m cx r kf k = givenCells cx r kf k.
 Proof.

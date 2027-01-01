@@ -22,6 +22,15 @@ Require Import wf_link stores_kept answered_total.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 Definition lst : Spec := grace.spec_data.List.
 Definition rules := spec_rules lst.
+
+(* List marks no input optional (the mark is kept in each action's declaration, and none of List's four has one) *)
+Lemma list_no_optional : NoOptional lst.
+Proof.
+  intros a Ha o Ho.
+  assert (H : forallb (fun a => forallb (fun o => negb o) (actDecl_opts a)) (decls_acts (declsOf lst)) = true) by (vm_compute; reflexivity).
+  rewrite forallb_forall in H. specialize (H a Ha). rewrite forallb_forall in H. specialize (H o Ho). apply negb_true_iff in H. exact H.
+Qed.
+
 Definition x_give : RDoArgs := Build_RDoArgs "act_1" (Cnd_CNone tt) (Eff_ESet (Build_ESetArgs (Verb_VGive tt) "rec_1" "fld_1_1" (Src_SHost tt))).
 Definition x_take : RDoArgs := Build_RDoArgs "act_3" (Cnd_CNone tt) (Eff_ETakeOut "rec_1").
 Definition x_repl : RDoArgs := Build_RDoArgs "act_2"
@@ -146,15 +155,15 @@ Qed.
 Lemma keyField_lst : forall cx, ctx_decls cx = declsOf lst -> keyField cx "rec_1" = Some "fld_1_1".
 Proof. intros cx H. unfold keyField. rewrite H. vm_compute. reflexivity. Qed.
 
-Lemma givenCells_lst : forall cx k t1 t2, ctx_decls cx = declsOf lst -> actDecl_ins (ctx_act cx) = [["name"];["author"]] ->
+Lemma givenCells_lst : forall cx k t1 t2, ctx_decls cx = declsOf lst -> actDecl_ins (ctx_act cx) = [["name"];["author"]] -> actDecl_opts (ctx_act cx) = [false; false] ->
   ctx_inputs cx = [Input_Text t1; Input_Text t2] ->
   givenCells cx "rec_1" "fld_1_1" k = [Build_Cell "fld_1_1" k; Build_Cell "fld_1_2" t1; Build_Cell "fld_1_3" t2].
 Proof.
-  intros cx k t1 t2 Hd Hi Hs. unfold givenCells, recDecl, inputByWords. rewrite Hd, Hi, Hs.
+  intros cx k t1 t2 Hd Hi Ho Hs. unfold givenCells, recDecl, inputByWords, optionalByWords. rewrite Hd, Hi, Ho, Hs.
   vm_compute. reflexivity.
 Qed.
 
-Definition dflt_act : ActDecl := Build_ActDecl "" "" [] [] [].
+Definition dflt_act : ActDecl := Build_ActDecl "" "" [] [] [] [].
 Definition A (n : nat) : ActDecl := nth n (decls_acts (declsOf lst)) dflt_act.
 Lemma acts_four : decls_acts (declsOf lst) = [A 0; A 1; A 2; A 3]%nat.
 Proof. vm_compute. reflexivity. Qed.
@@ -163,6 +172,8 @@ Lemma A_facts :
   (actDecl_name (A 1) = "act_2" /\ actDecl_ins (A 1) = [["list";"id"];["name"]] /\ List.length (actDecl_refuses (A 1)) = 5%nat /\ hydra.core.lib.lists.at_ 0 (actDecl_refuses (A 1)) = Some "invalid-request") /\
   (actDecl_name (A 2) = "act_3" /\ actDecl_ins (A 2) = [["list";"id"]] /\ List.length (actDecl_refuses (A 2)) = 3%nat /\ hydra.core.lib.lists.at_ 0 (actDecl_refuses (A 2)) = Some "invalid-request") /\
   (actDecl_name (A 3) = "act_4" /\ actDecl_ins (A 3) = [["list";"id"]] /\ actDecl_refuses (A 3) = []).
+Proof. vm_compute. repeat split; reflexivity. Qed.
+Lemma A_opts : actDecl_opts (A 0) = [false; false] /\ actDecl_opts (A 1) = [false; false] /\ actDecl_opts (A 2) = [false] /\ actDecl_opts (A 3) = [false].
 Proof. vm_compute. repeat split; reflexivity. Qed.
 Opaque A.
 
@@ -207,17 +218,14 @@ Proof. vm_compute. reflexivity. Qed.
 Lemma idx1 : indices 1 = [1].
 Proof. vm_compute. reflexivity. Qed.
 
-Lemma inputs_text2 : forall cx, (exists i1 i2, ctx_inputs cx = [i1; i2]) -> contractRefuses cx = false -> exists t1 t2, ctx_inputs cx = [Input_Text t1; Input_Text t2].
+(* a call of List that no refusal refuses carries only strings: an input left out is blank, and each of List's rules names an answer for a blank input of the
+   actions with two (answered_total.v's inputs_text_of; List marks no input optional) *)
+Lemma inputs_text2 : forall h st c cx, read_call lst h st c = Some cx -> (exists i1 i2, ctx_inputs cx = [i1; i2]) -> refusalOf cx = None -> contractRefuses cx = false ->
+  exists t1 t2, ctx_inputs cx = [Input_Text t1; Input_Text t2].
 Proof.
-  intros cx [i1 [i2 H]] Hc. unfold contractRefuses in Hc. rewrite H in Hc. unfold hydra.core.lib.lists.foldl, hydra.core.lib.lists.length in Hc. simpl List.length in Hc. change (Z.of_nat 2) with 2 in Hc. rewrite idx2 in Hc.
-  destruct i1 as [t1|u1]; destruct i2 as [t2|u2]; try (exists t1, t2; exact H);
-  exfalso; unfold hydra.core.lib.lists.zipWith in Hc; simpl in Hc; unfold hydra.core.lib.logic.or in Hc; rewrite ?orb_true_r, ?orb_true_l in Hc; discriminate.
-Qed.
-
-Lemma inputs_text1 : forall cx, (exists i1, ctx_inputs cx = [i1]) -> contractRefuses cx = false -> exists t1, ctx_inputs cx = [Input_Text t1].
-Proof.
-  intros cx [i1 H] Hc. unfold contractRefuses in Hc. rewrite H in Hc.
-  destruct i1 as [t1|u1]; try (vm_compute in Hc; discriminate); exists t1; exact H.
+  intros h st c cx Hr [i1 [i2 H]] Hn Hc. destruct (wf_of_check lst list_passes_the_check h st c cx Hr) as [Hwf _].
+  destruct (inputs_text_of cx Hwf Hn Hc (optnone_of lst h st c cx list_no_optional Hr)) as [Hall _]. rewrite H in Hall.
+  destruct (Hall i1 (or_introl eq_refl)) as [t1 ->]. destruct (Hall i2 (or_intror (or_introl eq_refl))) as [t2 ->]. exists t1, t2. exact H.
 Qed.
 
 Lemma storedFor_in : forall cx r k s, ctx_decls cx = declsOf lst -> r = "rec_1" -> storedFor cx r k = Some s ->
@@ -308,10 +316,10 @@ Proof.
     + (* Make *)
       destruct F0 as [Fn [Fi _]]. left. split; [rewrite <- Hn; exact Fn|].
       assert (Hc : contractRefuses cx = false) by (apply not_refused_contract; [left; exact Ha|exact Ef]).
-      destruct (inputs_text2 cx) as [t1 [t2 Hi]]; [|exact Hc|].
+      destruct (inputs_text2 h st c cx Er) as [t1 [t2 Hi]]; [| exact Ef | exact Hc |].
       { rewrite Hin, Ha. apply callInputs_two. right. left. exact Fi. }
       exists t1, t2. rewrite on_action_name, on_action_name, Ha, Fn. simpl. unfold put_of_give.
-      rewrite Hal. rewrite (givenCells_lst cx _ t1 t2 Hd); [reflexivity| |exact Hi]. rewrite Ha. exact Fi.
+      rewrite Hal. rewrite (givenCells_lst cx _ t1 t2 Hd); [reflexivity| | |exact Hi]. rewrite Ha. exact Fi. rewrite Ha. destruct A_opts as [O0 _]. exact O0.
     + (* Rename, no write *)
       destruct F1 as [Fn _]. right. left. split; [rewrite <- Hn; exact Fn|]. left. rewrite on_action_name, on_action_name, Ha, Fn. reflexivity.
     + (* Delete *)
@@ -713,7 +721,7 @@ Qed.
 (* State 1, Check 1.1: every list in the store carries list id, name and author. *)
 Theorem list_state_1 : forall st lg, Hist st lg -> forall s, In s st -> has3 s.
 Proof.
-  intros st lg H s Hs. pose proof (hist_is_hists st lg H) as Hh. pose proof (stores_kept lst list_passes_the_check st Hh) as Sk.
+  intros st lg H s Hs. pose proof (hist_is_hists st lg H) as Hh. pose proof (stores_kept lst list_passes_the_check list_no_optional st Hh) as Sk.
   destruct (kinds_kept lst list_passes_the_check st Hh s Hs) as [d [Hd Hn]].
   assert (Hr : stored_rec s = "rec_1").
   { assert (Hin : In (recDecl_name d) (List.map recDecl_name (decls_recs (declsOf lst)))) by (apply in_map; exact Hd).

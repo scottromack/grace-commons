@@ -63,7 +63,7 @@ Theorem list_total : forall h c st, state_1 st -> In (call_action c) list_action
   (exists w, interpret lst h c st = Outcome_Refused w) \/ (exists ans ws, interpret lst h c st = Outcome_Answered (Build_Answered ans ws)).
 Proof.
   intros h c st S1 Hn. destruct (read_exists h st c Hn) as [cx Er]. rewrite (interpret_some lst h c st cx Er).
-  destruct (answered_or_refused lst list_passes_the_check h st c cx Er (state_1_stores st S1)) as [[w E]|[ans E]].
+  destruct (answered_or_refused lst list_passes_the_check list_no_optional h st c cx Er (state_1_stores st S1)) as [[w E]|[ans E]].
   - left. exists w. exact E.
   - right. exists ans, (writesOf cx). exact E.
 Qed.
@@ -76,7 +76,7 @@ Theorem list_total_on_histories : forall st lg, Hist st lg -> forall h c, In (ca
   (exists w, interpret lst h c st = Outcome_Refused w) \/ (exists ans ws, interpret lst h c st = Outcome_Answered (Build_Answered ans ws)).
 Proof.
   intros st lg H h c Hn. destruct (read_exists h st c Hn) as [cx Er]. rewrite (interpret_some lst h c st cx Er).
-  destruct (answered_or_refused_after_history lst list_passes_the_check st (hist_is_hists st lg H) h c cx Er) as [[w E]|[ans E]].
+  destruct (answered_or_refused_after_history lst list_passes_the_check list_no_optional st (hist_is_hists st lg H) h c cx Er) as [[w E]|[ans E]].
   - left. exists w. exact E.
   - right. exists ans, (writesOf cx). exact E.
 Qed.
