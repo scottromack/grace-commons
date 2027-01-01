@@ -107,7 +107,8 @@
     if (jump) document.getElementById(jump.htmlFor)?.closest("details")?.setAttribute("open", "");
     // a tap of a control in an open menu takes the menu away, the focus left to the control's own call or link
     const item = e.target.closest?.("[popover] a, [popover] button");
-    if (item && !item.closest("[data-sharing]")) item.closest("[popover]")?.hidePopover?.();
+    // (a name the Assignee control greys out, `aria-disabled`, is no control to tap: it takes nothing away)
+    if (item && !item.closest("[data-sharing]") && item.getAttribute("aria-disabled") !== "true") item.closest("[popover]")?.hidePopover?.();
   });
   // Sharing opens from Share in ⋯'s menu and is anchored to ⋯, so ⋯ is its button (focus returns there; the list is open)
   const buttonOf = (menu) => menu.hasAttribute("data-sharing")

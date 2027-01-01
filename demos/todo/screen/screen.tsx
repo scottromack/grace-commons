@@ -33,8 +33,8 @@ export const COOKIE = "todo_session";
 // design round's component picks (council assets/design/component-picks.md and task-row-comp.md rule 26): every
 // button one height, 40px, with 16px text
 // and its side padding twice its top (16 against 8), never a small-text button; an icon button the same 40px square;
-// a field 40px too, so a field and its button line up. The primary is solid, one a screen; a row's action (Take, Drop,
-// an invitation's Cancel) is the soft secondary; outline only where a secondary sits beside a primary.
+// a field 40px too, so a field and its button line up. The primary is solid, one a screen; a row's action (an invitation's Cancel,
+// Add AI) is the soft secondary; outline only where a secondary sits beside a primary.
 const ui = {
   button: "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-base transition-all disabled:pointer-events-none disabled:opacity-50 outline-none focus-visible:border-ring focus-visible:ring-muted-foreground dark:focus-visible:ring-ring focus-visible:ring-[3px] touch-manipulation cursor-pointer",
   primary: "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 px-4 py-2",
@@ -120,6 +120,8 @@ const SAID: Record<string, string> = {
   leaveDenied: "Only people on this list can do that. Ask the author to invite you.",
   leaveAuthor: "The list's author cannot leave it. Delete the list, or keep it.",
   leaveNotKnown: "That list is gone. Make a new list.",
+  // the Assignee control's reassign, the author's: App check 22 refuses a person who left the list a moment before
+  reassignDenied: "They are not on this list any more.",
 };
 
 const said = (tag: string | undefined) => (tag ? SAID[tag] ?? "That was not done. Try again." : undefined);
@@ -494,8 +496,8 @@ const Avatar = ({ letter, colour, dashed, bot }: { letter: string; colour?: stri
  *  circle and its words, `.tip`, shadcn/ui's Tooltip on hover alone, and read by a screen reader from the text itself;
  *  no tab stop, no role, no label. Every circle that stands for a person and has no name printed beside it: the person
  *  on a task or its completer, the people and invitations on a list's top row. */
-const Who = ({ id, letter, colour, dashed, words }: { id?: string; letter: string; colour?: string; dashed?: boolean; words: string }) =>
-  <span id={id} data-col="who" class="who group/tip"><Avatar letter={letter} colour={colour} dashed={dashed} /><span class="tip">{words}</span></span>;
+const Who = ({ id, letter, colour, dashed, words, col = "who" }: { id?: string; letter: string; colour?: string; dashed?: boolean; words: string; col?: string | false }) =>
+  <span id={id} data-col={col || undefined} class="who group/tip"><Avatar letter={letter} colour={colour} dashed={dashed} /><span class="tip">{words}</span></span>;
 
 /** The lists piece: every list read my lists answers, in its order, each list's card from its own handler, one open at
  *  a time (the lists bullet), then a rule across the page and New list, a card shaped like a closed list, where a new
@@ -557,11 +559,11 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
   const mineIds = new Set<string>(((lists as any)?.agents ?? []).map((a: any) => a.actorId));   // the AIs the reader is the keeper of (App check 44)
   // the assistants the author keeps with an active key that are not on this list, offered beside Add AI (the Sharing bullet)
   const connected = own ? (kept ?? keptOf(lists ?? [])).filter((k) => !(read.persons ?? []).some((p) => p.actorId === k.actorId)) : [];
-  // Take and Drop show only on a list someone else is on (the Take and Drop bullet; App check 55)
+  // the Assignee control shows only on a list someone else is on (the Assignee bullet; App check 55)
   const shared = others.length > 0;
   const rows = (
     <ol id={`tasks-${l.listId}`} data-rows="" class="px-2">
-      {tasks.map((t) => <TaskRow t={t} listId={l.listId} focus={show.focus === `check-${t.taskId}`} own={own} reader={reader} shared={shared} />)}
+      {tasks.map((t) => <TaskRow t={t} listId={l.listId} focus={show.focus === `check-${t.taskId}`} own={own} reader={reader} shared={shared} persons={read.persons ?? []} refocus={show.focus === `assignee-${t.taskId}`} />)}
     </ol>
   );
   const isOpen = show.open === l.listId;
@@ -785,25 +787,15 @@ function Ring({ done, total, open, listId }: { done: number; total: number; open
  *  bullet): ♥ 🔥 🧊 👍 👎 👀, as heart, fire, ice, thumbs-up, thumbs-down and eyes. */
 export const EMOJI: [string, string][] = [["heart", "\u2665\uFE0F"], ["fire", "🔥"], ["ice", "🧊"], ["thumbs-up", "👍"], ["thumbs-down", "👎"], ["eyes", "👀"]];
 const glyphOf = (name: string) => EMOJI.find(([n]) => n === name)?.[1] ?? name;
-/** A task's row (the task row bullet; the task row comp's rule 1): its checkbox, its words, its date, the circle of the
- *  person on it, Take or Drop, its emoji and X, in that order, one row, opening no panel. To the author, on a pending
+/** A task's row (the task row bullet; the task row comp's rule 1): its checkbox, its words, its date, the Assignee
+ *  control, its emoji and X, in that order, one row, opening no panel. To the author, on a pending
  *  task, the words edit in place and the date is a button; a member's words and date are plain text (App permission
  *  1). The row lights on hover with shadcn/ui's table-row hover (comp rule 15), which Tailwind draws only where the
  *  device hovers. */
-function TaskRow({ t, listId, focus, own = true, reader, shared }: { t: any; listId: string; focus: boolean; own?: boolean; reader?: string; shared?: boolean }) {
+function TaskRow({ t, listId, focus, own = true, reader, shared, persons = [], refocus = false }: { t: any; listId: string; focus: boolean; own?: boolean; reader?: string; shared?: boolean; persons?: Person[]; refocus?: boolean }) {
   const done = t.state.tag === "done";
   const verb = done ? "reopen" : "complete";
   const card = `#list-${listId}`;
-  // who holds it (App check 24, 25) and who checked it off (App check 26): a circle on the row, the sentence its words
-  // (comp rule 7)
-  const whoId = done ? (t.completedBy?.tag === "given" ? t.completedBy.value : typeof t.completedBy === "string" ? t.completedBy : undefined)
-    : t.assignment?.assigneeRef;
-  const whoName = done ? t.completedByShownName : t.assignment?.assigneeShownName;
-  const who = whoName ? (done ? `Done by ${whoName}` : `${whoName} is on it`) : "";
-  // Take where no one holds it; Drop to the person on it, calling drop; to the author where another holds it, Drop calls
-  // unassign (drop answers not-held where another holds the claim: the drop row, the unassign row, Assignment Operation
-  // 66); none on a done task, and none on a list no one else is on (the Take and Drop bullet; App check 5, 53)
-  const hold = done || !shared ? undefined : !t.assignment ? "take" : t.assignment.assigneeRef === reader ? "drop" : own ? "unassign" : undefined;
   const editable = own && !done;
   const note = t.note?.tag === "given" ? t.note.value : "";
   return (
@@ -825,15 +817,8 @@ function TaskRow({ t, listId, focus, own = true, reader, shared }: { t: any; lis
           <input type="hidden" name="note" value={note} />
         </form>
       ) : <span id={`words-${t.taskId}`} data-col="name" class={`min-w-0 break-words px-3 py-2 ${done ? "line-through text-muted-foreground" : ""}`}>{t.description}</span>}
-      {who ? <Who id={`who-${t.taskId}`} letter={letterOf(whoName)} colour={whoId ? colourOf(whoId) : "bg-muted-foreground"} words={who} /> : ""}
       <DateCell t={t} listId={listId} own={own} />
-      {hold ? (
-        <form data-col="take" method="post" action={`/tasks/${t.taskId}/${hold}?list=${listId}`}
-              fx-action={`/tasks/${t.taskId}/${hold}?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-          <button id={`${hold === "take" ? "take" : "drop"}-${t.taskId}`} class={`${ui.button} ${ui.secondary}`}>
-            {hold === "take" ? "Take" : "Drop"}</button>
-        </form>
-      ) : ""}
+      <Assignee t={t} listId={listId} own={own} reader={reader} shared={shared} persons={persons} focus={refocus} />
       <Emoji t={t} listId={listId} own={own} reader={reader} />
       {own ? (
         <form data-col="x" method="post" action={`/tasks/${t.taskId}/delete?list=${listId}`}
@@ -842,6 +827,67 @@ function TaskRow({ t, listId, focus, own = true, reader, shared }: { t: any; lis
         </form>
       ) : ""}
     </li>
+  );
+}
+
+/** A task's Assignee control (the Assignee bullet; assets/design/assignee-comp.md): after the date, the circle of the
+ *  person on a pending task, or the word `Assignee` where no one is, opening the browser's own popover in the look of
+ *  shadcn/ui's Dropdown Menu with radio items, as the date picker and the emoji open theirs: the heading `Assignee`,
+ *  `Nobody`, then everyone on the list in the order read list answers them, each by shown name, the reader's own with
+ *  `(you)`, the one on the task marked. Each name that can be picked is a form posting to its route: take (yourself on
+ *  an open task), drop (`Nobody` on your own), unassign (`Nobody` on another's, the author), reassign (anyone else, the
+ *  author, on an open task or one someone is on); the one already marked closes the popover and posts nothing, and a
+ *  name that cannot be picked is `aria-disabled` and in no form (comp rules 2 to 4). A done task draws its completer's
+ *  circle in the same slot, plain, opening nothing (comp rule 8); a list no one else is on draws none on a pending
+ *  task. The slot is one width on every row, the grid column's own. */
+function Assignee({ t, listId, own, reader, shared, persons, focus }: { t: any; listId: string; own: boolean; reader?: string; shared?: boolean; persons: Person[]; focus?: boolean }) {
+  const done = t.state.tag === "done";
+  if (done) {
+    const name = t.completedByShownName;
+    const id = t.completedBy?.tag === "given" ? t.completedBy.value : typeof t.completedBy === "string" ? t.completedBy : undefined;
+    return name ? <Who id={`who-${t.taskId}`} col="assignee" letter={letterOf(name)} colour={id ? colourOf(id) : "bg-muted-foreground"} words={`Done by ${name}`} /> : <></>;
+  }
+  if (!shared) return <></>;
+  const card = `#list-${listId}`;
+  const cur: string | undefined = t.assignment?.assigneeRef;
+  const curName: string | undefined = t.assignment?.assigneeShownName;
+  const pop = `assignee-pop-${t.taskId}`;
+  // what a pick of each name calls (comp rule 4): none where it is the one marked or cannot be picked
+  type Pick = { key: string; label: string; checked: boolean; verb?: string; person?: string };
+  const nobody: Pick = { key: "nobody", label: "Nobody", checked: !cur, verb: !cur ? undefined : cur === reader ? "drop" : own ? "unassign" : undefined };
+  const picks: Pick[] = [nobody, ...persons.map((p): Pick => ({
+    key: p.actorId, label: p.actorId === reader ? `${p.shownName} (you)` : p.shownName, checked: cur === p.actorId,
+    verb: cur === p.actorId ? undefined : p.actorId === reader && !cur ? "take" : own ? "reassign" : undefined,
+    person: p.actorId }))];
+  const item = (k: Pick) => {
+    const mark = <span aria-hidden="true" class="mr-2 inline-grid size-4 shrink-0 place-items-center">{k.checked ? <span class="size-2 rounded-full bg-foreground" /> : ""}</span>;
+    // the id is the line's, not the button's: the page's morph (paxi) moves an element of one id from where it stood, so
+    // a button that is a direct child in one state and inside a form in the next would be pulled out of the line it is
+    // being replaced in (and after a pick focus goes to the control, by autofocus, as the button is no id to hold it)
+    const id = `assignee-${k.key}-${t.taskId}`;
+    if (k.checked) return <li id={id} role="none"><button type="button" role="menuitemradio" aria-checked="true" popovertarget={pop} popovertargetaction="hide" class={ui.menuItem}>{mark}{k.label}</button></li>;
+    if (!k.verb) return <li id={id} role="none"><button type="button" role="menuitemradio" aria-checked="false" aria-disabled="true" class={`${ui.menuItem} cursor-default opacity-50 hover:bg-transparent`}>{mark}{k.label}</button></li>;
+    const action = `/tasks/${t.taskId}/${k.verb}?list=${listId}`;
+    return (
+      <li id={id} role="none">
+        <form method="post" action={action} fx-action={action} fx-method="post" fx-target={card} fx-swap="morph">
+          <button role="menuitemradio" aria-checked="false" name={k.verb === "reassign" ? "new assignee" : undefined} value={k.verb === "reassign" ? k.person : undefined} class={ui.menuItem}>{mark}{k.label}</button>
+        </form>
+      </li>
+    );
+  };
+  return (
+    <span data-col="assignee" class="[anchor-scope:--assignee]">
+      <button type="button" id={`assignee-${t.taskId}`} popovertarget={pop} aria-haspopup="menu" autofocus={focus} aria-label={`Assignee: ${curName ?? "nobody"}: ${t.description}`}
+              class="flex w-full [anchor-name:--assignee] cursor-pointer items-center justify-center rounded-md text-base text-muted-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring touch-manipulation">
+        {curName ? <Who id={`who-${t.taskId}`} col={false} letter={letterOf(curName)} colour={cur ? colourOf(cur) : "bg-muted-foreground"} words={`${curName} is on it`} />
+          : <span class="px-2 py-2 sm:px-3">Assignee</span>}
+      </button>
+      <menu id={pop} popover="auto" role="menu" aria-label="Assignee" class={`${ui.menu} [position-anchor:--assignee]`}>
+        <li role="presentation" class="mb-0.5 border-b px-4 pt-2 pb-2 text-base text-muted-foreground">Assignee</li>
+        {picks.map(item)}
+      </menu>
+    </span>
   );
 }
 
@@ -1436,7 +1482,7 @@ export function screen(s: Screen) {
   // a task's change, then the list's card read again: the reply shows only what the commit made (pessimistic). A
   // delete's reply names the task it removed, for its Undo; Undo's and an edit's name the task's checkbox, for focus.
   const change = (path: string, action: string, input: (c: Context, f: FormData) => Record<string, unknown>,
-                  listOf: (c: Context) => string, after?: (c: Context) => Shown) =>
+                  listOf: (c: Context) => string, after?: (c: Context) => Shown, words?: Record<string, string>) =>
     app.post(path, async (c) => {
       const session = sessionOf(c);
       if (!session) return signedOut(c);
@@ -1446,7 +1492,7 @@ export function screen(s: Screen) {
       const tag = refusalOf(out);
       if (tag === "invalid") return signedOut(c);
       // a refusal of the add field says so under it (the comp's rule 21); every other refusal on the list that met it
-      const show: Shown = tag ? { said: tag, on: listId, ...(action === "add task" ? { at: "add" } : {}) }
+      const show: Shown = tag ? { said: words?.[tag] ?? tag, on: listId, ...(action === "add task" ? { at: "add" } : {}) }
         : after?.(c) ?? (action === "add task" ? { focus: `add-${listId}` } : {});
       return cardPiece(c, session, listId, { ...show, open: openOf(c) });
     });
@@ -1461,9 +1507,15 @@ export function screen(s: Screen) {
   change("/tasks/:taskId/edit", "edit task", (c, f) => ({ ...task(c), "new description": str(f, "description"), "new note": str(f, "note") }),
          (c) => c.req.query("list") ?? "", () => ({}));
   // take and drop (named claim and unclaim until the task row)
-  change("/tasks/:taskId/take", "take", task, (c) => c.req.query("list") ?? "");
-  change("/tasks/:taskId/drop", "drop", task, (c) => c.req.query("list") ?? "");
-  change("/tasks/:taskId/unassign", "unassign", task, (c) => c.req.query("list") ?? "");
+  // (each of the Assignee control's picks returns focus to the control: its popover is gone with the reply)
+  const assigneeFocus = (c: Context): Shown => ({ focus: `assignee-${c.req.param("taskId")}` });
+  change("/tasks/:taskId/take", "take", task, (c) => c.req.query("list") ?? "", assigneeFocus);
+  change("/tasks/:taskId/drop", "drop", task, (c) => c.req.query("list") ?? "", assigneeFocus);
+  change("/tasks/:taskId/unassign", "unassign", task, (c) => c.req.query("list") ?? "", assigneeFocus);
+  // reassign, the author's pick of a name in the Assignee control (the control's form posts the person's actor id): App
+  // check 22's `denied`, a person who left the list a moment before, has words of its own
+  change("/tasks/:taskId/reassign", "reassign", (c, f) => ({ ...task(c), "new assignee": str(f, "new assignee") }), (c) => c.req.query("list") ?? "",
+         assigneeFocus, { denied: "reassignDenied" });
   // the emoji: set reaction and clear reaction, anyone on the list's (App permission 2); replace reaction and clear any
   // reaction, the author's (their gate, `author` of the list)
   change("/tasks/:taskId/react", "set reaction", (c, f) => ({ ...task(c), "reaction name": str(f, "reaction name") }), (c) => c.req.query("list") ?? "",

@@ -10263,7 +10263,7 @@ export function readMyEmailOverEntries (
 }
 
 /**
- * reassign: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); refuse (App answer 10); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (Permissions' key need of actor id that pairs grants, Bonds Key 22); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Task's Read Active (the reassign row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Permissions's Permitted (the reassign row); refuse (App check 22); call Assignment's Reassign For Task (the reassign row, Bond instance 11); call list Ordering's Place Item (the reassign row, Bond instance 7); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * reassign: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); refuse (App answer 10); call List's Read List (Task's key need of list id that pairs tasks, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Task's key need of list id that pairs tasks, Bonds Key 22)); call Actor Identity's Read Actor (Permissions' key need of actor id that pairs grants, Bonds Key 22); call Actor Identity's Read Actor (list Ordering's key need of opaque that pairs sequences, Bonds Key 22, Bond instance 8); call Task's Read Active (the reassign row); refuse (App check 1, Bonds Key 24 (the Actions section)); call Permissions's Permitted (the reassign row); refuse (App check 22); call Assignment's Active For (the reassign row, Bond instance 11); call Assignment's Reassign For Task (the reassign row, Bond instance 11); call Assignment's Assign (the reassign row, Bond instance 11); call list Ordering's Place Item (the reassign row, Bond instance 7); answer (the reassign row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function reassignOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -10421,10 +10421,8 @@ export function reassignOverEntries (
                                   () => $mod_core_lib_logic.ifElse (
                                     $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 7),
                                     () => $mod_core_lib_logic.ifElse (
-                                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
-                                      () => ({
-                                        tag : "answer",
-                                        value : $mod_core_lib_optionals.withDefault (
+                                      $mod_core_lib_equality.equal (
+                                        rt.tagOf ($mod_core_lib_optionals.withDefault (
                                           () => rt.nothing,
                                           $mod_core_lib_lists.at (
                                             0,
@@ -10432,15 +10430,13 @@ export function reassignOverEntries (
                                               () => ({
                                                 own : ([] as any),
                                                 kept : ([] as any)}),
-                                              $mod_core_lib_lists.at (7, entries)).own))} as any),
-                                      () => ({
-                                        tag : "make",
-                                        value : [{
-                                          atom : "list Ordering",
-                                          action : "Place Item",
-                                          args : [rt.field (
-                                            "principalRef",
-                                            rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                              $mod_core_lib_lists.at (7, entries)).own))),
+                                        "assignment"),
+                                      () => $mod_core_lib_logic.ifElse (
+                                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
+                                        () => $mod_core_lib_logic.ifElse (
+                                          $mod_core_lib_equality.equal (
+                                            rt.tagOf ($mod_core_lib_optionals.withDefault (
                                               () => rt.nothing,
                                               $mod_core_lib_lists.at (
                                                 0,
@@ -10448,15 +10444,146 @@ export function reassignOverEntries (
                                                   () => ({
                                                     own : ([] as any),
                                                     kept : ([] as any)}),
-                                                  $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("list id", input)],
-                                          answersRefusal : false,
-                                          seam : rt.nothing}]} as any)),
+                                                  $mod_core_lib_lists.at (7, entries)).own))),
+                                            "none"),
+                                          () => $mod_core_lib_logic.ifElse (
+                                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 9),
+                                            () => $mod_core_lib_logic.ifElse (
+                                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 10),
+                                              () => ({
+                                                tag : "answer",
+                                                value : rt.arm ("ok")} as any),
+                                              () => ({
+                                                tag : "make",
+                                                value : [{
+                                                  atom : "list Ordering",
+                                                  action : "Place Item",
+                                                  args : [rt.field (
+                                                    "principalRef",
+                                                    rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                      () => rt.nothing,
+                                                      $mod_core_lib_lists.at (
+                                                        0,
+                                                        $mod_core_lib_optionals.withDefault (
+                                                          () => ({
+                                                            own : ([] as any),
+                                                            kept : ([] as any)}),
+                                                          $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("list id", input)],
+                                                  answersRefusal : false,
+                                                  seam : rt.nothing}]} as any)),
+                                            () => ({
+                                              tag : "make",
+                                              value : [{
+                                                atom : "Assignment",
+                                                action : "Assign",
+                                                args : [rt.field ("task id", input), rt.field ("new assignee", input)],
+                                                answersRefusal : false,
+                                                seam : rt.nothing}]} as any)),
+                                          () => $mod_core_lib_logic.ifElse (
+                                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 9),
+                                            () => ({
+                                              tag : "answer",
+                                              value : rt.arm ("ok")} as any),
+                                            () => ({
+                                              tag : "make",
+                                              value : [{
+                                                atom : "list Ordering",
+                                                action : "Place Item",
+                                                args : [rt.field (
+                                                  "principalRef",
+                                                  rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                    () => rt.nothing,
+                                                    $mod_core_lib_lists.at (
+                                                      0,
+                                                      $mod_core_lib_optionals.withDefault (
+                                                        () => ({
+                                                          own : ([] as any),
+                                                          kept : ([] as any)}),
+                                                        $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("list id", input)],
+                                                answersRefusal : false,
+                                                seam : rt.nothing}]} as any))),
+                                        () => ({
+                                          tag : "make",
+                                          value : [{
+                                            atom : "Assignment",
+                                            action : "Reassign For Task",
+                                            args : [rt.field ("task id", input), rt.field ("new assignee", input)],
+                                            answersRefusal : false,
+                                            seam : rt.nothing}]} as any)),
+                                      () => $mod_core_lib_logic.ifElse (
+                                        $mod_core_lib_equality.equal (
+                                          rt.tagOf ($mod_core_lib_optionals.withDefault (
+                                            () => rt.nothing,
+                                            $mod_core_lib_lists.at (
+                                              0,
+                                              $mod_core_lib_optionals.withDefault (
+                                                () => ({
+                                                  own : ([] as any),
+                                                  kept : ([] as any)}),
+                                                $mod_core_lib_lists.at (7, entries)).own))),
+                                          "none"),
+                                        () => $mod_core_lib_logic.ifElse (
+                                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
+                                          () => $mod_core_lib_logic.ifElse (
+                                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 9),
+                                            () => ({
+                                              tag : "answer",
+                                              value : rt.arm ("ok")} as any),
+                                            () => ({
+                                              tag : "make",
+                                              value : [{
+                                                atom : "list Ordering",
+                                                action : "Place Item",
+                                                args : [rt.field (
+                                                  "principalRef",
+                                                  rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                    () => rt.nothing,
+                                                    $mod_core_lib_lists.at (
+                                                      0,
+                                                      $mod_core_lib_optionals.withDefault (
+                                                        () => ({
+                                                          own : ([] as any),
+                                                          kept : ([] as any)}),
+                                                        $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("list id", input)],
+                                                answersRefusal : false,
+                                                seam : rt.nothing}]} as any)),
+                                          () => ({
+                                            tag : "make",
+                                            value : [{
+                                              atom : "Assignment",
+                                              action : "Assign",
+                                              args : [rt.field ("task id", input), rt.field ("new assignee", input)],
+                                              answersRefusal : false,
+                                              seam : rt.nothing}]} as any)),
+                                        () => $mod_core_lib_logic.ifElse (
+                                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
+                                          () => ({
+                                            tag : "answer",
+                                            value : rt.arm ("ok")} as any),
+                                          () => ({
+                                            tag : "make",
+                                            value : [{
+                                              atom : "list Ordering",
+                                              action : "Place Item",
+                                              args : [rt.field (
+                                                "principalRef",
+                                                rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                  () => rt.nothing,
+                                                  $mod_core_lib_lists.at (
+                                                    0,
+                                                    $mod_core_lib_optionals.withDefault (
+                                                      () => ({
+                                                        own : ([] as any),
+                                                        kept : ([] as any)}),
+                                                      $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("list id", input)],
+                                              answersRefusal : false,
+                                              seam : rt.nothing}]} as any)))),
                                     () => ({
                                       tag : "make",
                                       value : [{
                                         atom : "Assignment",
-                                        action : "Reassign For Task",
-                                        args : [rt.field ("task id", input), rt.field ("new assignee", input)],
+                                        action : "Active For",
+                                        args : [rt.field ("task id", input)],
                                         answersRefusal : false,
                                         seam : rt.nothing}]} as any))),
                                 () => ({

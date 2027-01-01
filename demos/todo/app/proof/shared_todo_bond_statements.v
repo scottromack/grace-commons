@@ -484,11 +484,27 @@ Definition bond_reassign_2_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
     (fun ck ky => grace.shared_todo_seam.call_atom ck = "List"%string /\ grace.shared_todo_seam.call_action ck = "Read List"%string /\ List.nth_error (grace.shared_todo_seam.call_args ck) 0 = Some ky)
     (fun _ a => grace.shared_todo_seam.runtime_tagOf rt a = "none"%string).
 
-(* Key check 33, call 1 (reassign): wherever the step over entries makes Assignment's Reassign For Task with the value in its argument 0, the step on the entries before it made Task's Read Active (whose answer holds that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (the reassign row). *)
+(* Key check 33, call 1 (reassign): wherever the step over entries makes Assignment's Active For with the value in its argument 0, the step on the entries before it made Task's Read Active (whose answer holds that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (the reassign row). *)
 Definition bond_reassign_5_w1 (rt : grace.shared_todo_seam.Runtime) : Prop :=
   bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
     (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.reassignOverEntries rt input session injected d)
+    (fun q ky => grace.shared_todo_seam.call_atom q = "Assignment"%string /\ grace.shared_todo_seam.call_action q = "Active For"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
+    (fun ck ky => grace.shared_todo_seam.call_atom ck = "Task"%string /\ grace.shared_todo_seam.call_action ck = "Read Active"%string)
+    (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
+
+(* Key check 33, call 2 (reassign): wherever the step over entries makes Assignment's Reassign For Task with the value in its argument 0, the step on the entries before it made Task's Read Active (whose answer holds that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (the reassign row). *)
+Definition bond_reassign_5_w2 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+  bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
+    (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.reassignOverEntries rt input session injected d)
     (fun q ky => grace.shared_todo_seam.call_atom q = "Assignment"%string /\ grace.shared_todo_seam.call_action q = "Reassign For Task"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
+    (fun ck ky => grace.shared_todo_seam.call_atom ck = "Task"%string /\ grace.shared_todo_seam.call_action ck = "Read Active"%string)
+    (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
+
+(* Key check 33, call 3 (reassign): wherever the step over entries makes Assignment's Assign with the value in its argument 0, the step on the entries before it made Task's Read Active (whose answer holds that value), its refusal not read as an answer, and the answer it was given does not say the parent is absent (the reassign row). *)
+Definition bond_reassign_5_w3 (rt : grace.shared_todo_seam.Runtime) : Prop :=
+  bond_in_step (grace.shared_todo_seam.Value * grace.shared_todo_seam.Value * grace.shared_todo_seam.Value)
+    (fun g d => let '(input, session, injected) := g in grace.shared_todo_service.reassignOverEntries rt input session injected d)
+    (fun q ky => grace.shared_todo_seam.call_atom q = "Assignment"%string /\ grace.shared_todo_seam.call_action q = "Assign"%string /\ List.nth_error (grace.shared_todo_seam.call_args q) 0 = Some ky)
     (fun ck ky => grace.shared_todo_seam.call_atom ck = "Task"%string /\ grace.shared_todo_seam.call_action ck = "Read Active"%string)
     (fun ky a => grace.shared_todo_seam.runtime_isAbsent rt (grace.shared_todo_seam.runtime_find rt "taskId"%string a ky) = true).
 
