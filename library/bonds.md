@@ -107,7 +107,7 @@ Term owed call: a call of a need's bond kind that the app makes for another call
 
 Term key check: of a call, a referential integrity check the call owes, or a confirm of Key 33 that stands before the call.
 
-Term deployment action: a run of calls that the app's page names as one action of the deployment, in one transaction, which every rule on this page that names an app action reads as an app action, and which takes the one clock reading and reads the commits made before it that Execution Contract Logic confinement 19 and Logic confinement 25 give an app action, the page's rule naming it standing for its row (Follow-up 8).
+Term deployment action: a run of calls that the app's page names as one action of the deployment, in one transaction, which every rule on this page that names an app action reads as an app action, and which takes the one clock reading and reads at the one reading commit that Execution Contract Logic confinement 19 and Logic confinement 25 give an app action, the page's rule naming it standing for its row (Follow-up 8).
 
 Term build: of an app, the making of the app from its page and the atoms its page lists; an app whose build fails is not made.
 

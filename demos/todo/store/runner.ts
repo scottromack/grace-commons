@@ -59,7 +59,6 @@ export async function run(store: Store, atom: Atom, deps: Deps, action: string, 
   const plan = atom.plans[action];
   const fn = fnOf(atom, action);
   if (!plan || !fn) throw new Error(`no action ${action} in the atom`);
-  const now = deps.clock();
   const id = deps.id();
   const more = (atom.table.read.allocatedMore ?? []).map(() => deps.id());
   const tries = deps.tries ?? 5;
@@ -72,7 +71,12 @@ export async function run(store: Store, atom: Atom, deps: Deps, action: string, 
       if (e instanceof Unavailable) return refusal(STATE_UNAVAILABLE); // Read 1, Read 3: nothing is written
       throw e;
     }
-    // 2. Decide: the generated function, on what was read and what was handed in.
+    // 2. Decide: the generated function, on what was read and what was handed in, at a clock reading of this try taken
+    // after its read (Logic confinement 3: the clock at the top of Step 2; a retry reads the clock again as it reads the
+    // database again, Logic confinement 20), so a grant that lands between a reading and the snapshot is never stamped
+    // after the call that revokes it. Logic confinement 20 places a read-only action's reading before its read; a plan
+    // says nothing of whether its action writes, so the reading is after the read for every action (left.md).
+    const now = deps.clock();
     // an atom whose key no host allocates (a key of several fields, each an input) has no allocated id in its Read
     const inj = { ...deps.seam, [atom.table.read.now]: now,
                   ...(atom.table.read.allocated ? { [atom.table.read.allocated]: id } : {}),
@@ -274,7 +278,7 @@ function overlay(table: Table, recs: Rec[], pending: Write[]): Rec[] {
 export async function runApp(store: Store, deps: Deps, flow: AppFlow, args: unknown[]): Promise<Outcome> {
   const tries = deps.tries ?? 5;
   for (let attempt = 1; attempt <= tries; attempt++) {
-    const now = deps.clock();
+    let now: string | undefined; // read once a try, after its first read is answered
     let decided: { answer: any; writes: Write[]; checks: Check[] } | Outcome;
     try {
       decided = await store.reading(async (snap) => {
@@ -290,6 +294,7 @@ export async function runApp(store: Store, deps: Deps, flow: AppFlow, args: unkn
           if (!plan || !fn) throw new Error(`no action ${action} in the atom`);
           const read = await readAt(store, snap, atom.table, plan, cargs, atom.tables, { ...deps.seam, ...opts?.seam }, atom.rt, asked);
           checks.push(...read.checks);
+          now ??= deps.clock();
           const others = Object.fromEntries(Object.entries(read.others).map(([n, rs]) => {
             const t = Object.values(atom.tables ?? {}).find((x) => x.read.records === n);
             return [n, t ? overlay(t, rs as Rec[], writes) : rs];
