@@ -120,7 +120,7 @@ Action wiring 11: EVERY action of this atom that reads the journal MUST make the
 | Source | Code the adopter exports | What the caller does with it |
 |---|---|---|
 | [Open] | invalid-credential | nothing was written anywhere; the credential is the caller's to fix |
-| [Open] | invalid-request | the act's inputs, an intent record over the substrate's max payload size among them; the caller's to fix |
+| [Open] | invalid-request | the act's inputs, and an intent record the append of open step 4.3 answers `invalid-payload` for (open step 4.6); the caller's to fix |
 | [Open] | `act-in-flight(invocation_id)` ([Act In Flight]) | another invocation of this act is live or awaiting the sweep; retry later |
 | [Open] | `act-landed(outcome_event_id)` ([Act Landed]) | the act is done; take the adopter's own re-entry arm, not a second act |
 | [Open] | section-unavailable ([Critical Section Unavailable]) | the critical section could not be acquired, or too little of its lease was left to read or write; nothing written; retry |
@@ -158,7 +158,7 @@ Term credential check: passed | failed — the deployment's credential mechanism
 
 Term actor reference: actor_ref — the acting actor the caller names with a credential, which the credential check validates at the seam before the record is appended (Term attested append, Term credential check).
 
-Opens one invocation of the act: acquires the critical section, writes the intent record — where the caller's credential is verified — and returns the pair the adopter carries through the commit to [Close]. The order of step 1's rules is no order of work (GRACE-lang Timing 13): open step 1.6 places the read of open invocations before an acquire, not before step 1's refusals, so an unbound kind is refused with no read and no acquire (open step 1.9), and where a read's answer meets another refusal, [Open]'s refuses line decides which answers (Execution Contract Refusal 1).
+Opens one invocation of the act: acquires the critical section, writes the intent record — where the caller's credential is verified — and returns the pair the adopter carries through the commit to [Close]. The order of step 1's rules is no order of work (GRACE-lang Timing 13): open step 1.6 places the read of open invocations before an acquire, not before step 1's refusals, so an unbound kind is refused with no read and no acquire (open step 1.9), and where a read's answer, journal-unavailable for a failed read included (open step 1.8, open step 3.13b), meets another refusal, [Open]'s refuses line decides which answers (Execution Contract Refusal 1, Read 1).
 
 Steps:
 
@@ -396,6 +396,7 @@ Steps:
        refuse step 3.13a: [Refuse] MUST NOT write the refusal record (journal write bound 1).
        refuse step 3.13b: [Refuse] MUST land `recording-failure(refusal, constituent code)` with the intent left open.
    refuse step 3.14: [Refuse] MUST query `time_left((kind, act key), invocation id)` for the refusal record ONLY AFTER the step-2 re-read.
+   refuse step 3.15: IF the append of refuse step 3.1 answers `invalid-payload` THEN [Refuse] MUST land `recording-failure(refusal, constituent code)` with the intent left open and nothing written (Bonds journal 10, Event Log Operation 5).
    ```
 ### Yield
 
@@ -495,7 +496,7 @@ read invocation 21: IF the read of read invocation 20 answers no answer THEN [Re
   ```
   Invariant 6.1: IF outcome envelope EQUALS the true maximum THEN an act MUST NOT commit with an outcome record or an `<kind>.escalated` record the substrate's max payload size could refuse.
   ```
-  *Rests on:* Primitive policy 13a, which holds every closing written after any start to the settings of that start (Execution Contract Logic confinement 17), so an intent opened earlier still fits; the adopter's caps under reference length cap. outcome envelope's truth is an externally-clearable check.
+  *Rests on:* Primitive policy 13a, which holds every closing the sweep or [Resolve] writes after any start to the settings of that start (Execution Contract Logic confinement 17), so an intent opened earlier still fits; the adopter's caps under reference length cap. outcome envelope's truth is an externally-clearable check.
 
 
 ## When something happens
@@ -523,7 +524,7 @@ Primitive policy 9: intent data MUST carry the invocation's parameters and pairi
 Primitive policy 10: intent data MUST NOT carry a field the substrate or the constituent stamps or mints.
 Primitive policy 10a: intent data MUST NOT carry a field named for invocation id, kind and act key, the fields the intent payload adds to intent data.
 Primitive policy 10b: outcome data MUST NOT carry a field named for invocation id, intent event id, kind and act key, the fields the outcome payload adds to outcome data.
-Primitive policy 10c: The adopter MUST NOT pass [Close] outcome data carrying a field named for recovery, acting actor reference, resolving actor and supersedes, the fields a closing adds to outcome data in the outcome shape.
+Primitive policy 10c: The adopter MUST NOT pass [Close] outcome data carrying a field named for recovery, acting actor reference, resolving actor or supersedes, the fields a closing adds to outcome data in the outcome shape.
 Primitive policy 11: The composition MUST write invocation id, kind and act key into EVERY record the composition appends.
 Primitive policy 11a: The composition MUST write intent event id into EVERY record of the invocation but the intent.
 Primitive policy 13a: IF the largest record of any kind in the bindings table, on the settings the start reads, EXCEEDS the substrate's max payload size THEN the instance MUST NOT start.
@@ -944,8 +945,8 @@ Term terms: (named expressions, each declared where it is used) credential check
 ```
 status: doing
 formal: pending — no model; the proof of record is Rocq against the generated code; the rewrite changed the pattern's rules on 2026-12-25 (bindings table 1 said as a setting in the one form, with its bound; the seal's read placed in [Open], [Close], [Refuse] and [Read Invocation], and the start condition invocation completion bound 1 said), so its proofs are generated again in the rewrite's last stage
-last gate: 2026-12-30 — Final Critique 39, a delta round, frozen at 8265032b — foundational count 1, not clean
-foundational: 2026-12-30 — Final Critique 39 — Term as the substrate measures a payload gave the closings' invocation id the reference length cap but the intent payload's invocation id no width, so one build sized the intent payload with the id at the cap and answered invalid-request where another sized it at the host's id and admitted the act (open step 1.4, Primitive policy 12, Term as the substrate measures a payload)
+last gate: 2027-01-01 — Final Critique 40, a delta round, frozen at f7721af0 — foundational count 1, not clean
+foundational: 2027-01-01 — Final Critique 40 — [Refuse]'s refusal record carries a reason and a constituent code no rule caps and Term largest record leaves it out, and no rule said what [Refuse] answers when the append of refuse step 3.1 answers invalid-payload, so one build landed recording-failure(refusal) and another storage-failure (Execution Contract Read 9), a code [Refuse]'s refuses line does not list (refuse step 3.1, Primitive policy 13a, Term largest record)
 retired labels: 12
 open: none
 ```
