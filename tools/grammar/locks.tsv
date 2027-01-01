@@ -19,7 +19,7 @@ deletion-record	93	2	10	0	13
 dropped-connection	34	6			18
 due-date	37	0	0	0	1
 duplicate-prevention	40	0			15
-durable-intent	317	38			42
+durable-intent	313	38			42
 erasable-content	45	0			7
 escalation	89	21			35
 event-log	95	0	0	0	27
