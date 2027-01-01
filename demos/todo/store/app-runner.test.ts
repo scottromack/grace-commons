@@ -3,7 +3,7 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { rt } from "../runtime/runtime.js";
-import { runApp, type Atom, type Deps } from "./runner.js";
+import { runApp, STORAGE_FAILURE, type Atom, type Deps } from "./runner.js";
 import { type Store, type Write } from "./store.js";
 import { T, end, fresh, thing } from "./fixtures.js";
 import * as listService from "../list/gen/list_service.js";
@@ -134,4 +134,45 @@ test("a check the action made twice is sent once", async () => {
   const checks = sent.at(-1)!.checks.map((c) => JSON.stringify(c, (_k, v) => (typeof v === "object" && v && "columns" in v ? v.name : v)));
   assert.equal(new Set(checks).size, checks.length);
   assert.ok(checks.length > 0);
+});
+
+// An app action's clock is read once a try, after its first read is answered (Logic confinement 19); a call's try is made
+// again, a new reading with it, up to five times (Logic confinement 28).
+test("a grant that commits between a revoke's start and its first read is stamped no later than the revocation", async () => {
+  const s = await store();
+  let tick = Date.parse("2026-12-31T10:00:00.000Z");
+  const shared = (idOf: () => string): Deps => ({ clock: () => new Date((tick += 10)).toISOString(), id: idOf });
+  let late = true;
+  // the store the revoke reads from lets a grant commit just before the revoke's snapshot is taken: after the revoke
+  // has begun, before its first read is answered
+  const racing = new Proxy(s, { get: (t, k) => k === "reading"
+    ? async (f: any, a: any) => {
+      if (late) {
+        late = false;
+        const g: any = await runApp(s, shared(() => "grant-1"), async (call: any) => call(Permissions, "grant", ["ana", "member"]), []);
+        assert.equal(g.tag, "right", JSON.stringify(g));
+      }
+      return t.reading(f, a);
+    }
+    : (t as any)[k] instanceof Function ? (t as any)[k].bind(t) : (t as any)[k] });
+  const r: any = await runApp(racing as Store, shared(() => "revoke-1"), async (call: any) => call(Permissions, "revoke", ["grant-1"]), []);
+  assert.equal(r.tag, "right", JSON.stringify(r));
+  const [grant] = await all(s, Permissions);
+  assert.equal(grant.status.tag, "revoked");
+  assert.ok(grant.revokedAt.value >= grant.grantedAt, `revoked at ${grant.revokedAt.value}, before it was granted at ${grant.grantedAt}`);
+});
+
+test("a record another call changes before every try answers storage-failure after five", async () => {
+  const s = await store();
+  await runApp(s, deps({ clock: () => "2026-12-31T10:00:00.000Z", id: () => "grant-2" }), async (call: any) => call(Permissions, "grant", ["bea", "member"]), []);
+  let tries = 0;
+  const changed = async (k: number) => {
+    tries = k;
+    const found = await s.readKey(await s.snapshot(), Permissions.table, "grant-2");
+    await s.commit([{ kind: "put", table: Permissions.table, record: { ...found!.record } }], []);
+  };
+  const r: any = await runApp(s, deps({ clock: () => "2026-12-31T10:00:00.050Z", beforeCommit: changed }),
+    async (call: any) => call(Permissions, "revoke", ["grant-2"]), []);
+  assert.equal(tries, 5, "five tries");
+  assert.deepEqual(r, { tag: "left", value: { tag: STORAGE_FAILURE } });
 });
