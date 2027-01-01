@@ -11,7 +11,7 @@ Term foreign key: a value one atom's records carry that another atom's records a
 
 Term key need fields: key, the value the needing atom pairs on; pairs, the records it pairs on the key; on end, the one action of the needing atom's own that the app calls when an action the parent key's ends names ends a value the need pairs on, where the need names one.
 
-Term key offer fields: key, the value the offering atom mints; carried by, the offering atom's own records that carry the value; ends, the offering atom's own actions that end the record a value names, every such action but one Key 31 bars, where the atom has any such action Key 31 does not bar, each taking that value as an input or answering it; calls, the offering atom's existence check.
+Term key offer fields: key, the value the offering atom mints; carried by, the offering atom's own records that carry the value; ends, the offering atom's own actions that end the record a value names for good, so that an action another of them undoes is not one, every such action but one Key 31 bars, where the atom has any such action Key 31 does not bar, each taking that value as an input or answering it; calls, the offering atom's existence check.
 
 Term deleted parent key: the value, no offer, whose record an action an offer's ends names ends; from that end, no record of the offering atom carries it (Key 21, Key 24, Term existence check).
 
@@ -55,7 +55,7 @@ Key 18: EVERY surrogate key's word MUST stand in the shared vocabulary.
 Key 19: An action MUST NOT take an id as the action's authority to act.
 Key 20: An atom MUST NOT use a name, an email address or a token digest as a record's id.
 Key 21: An action of the needing atom MUST take a key ONLY IF a record of the offering atom carries that key at that call, a take that owes no referential integrity check (Term referential integrity check, Bond 15) excepted.
-Key 22: The app MUST make the referential integrity check for EVERY take of a foreign key value that owes one (Term referential integrity check, Bond 15), inside the transaction of the app action, through the offering atom's existence check (Term existence check).
+Key 22: The app MUST make the referential integrity check for EVERY take of a foreign key value that owes one (Term referential integrity check, Bond 15), inside the transaction of the app action, through the offering atom's existence check (Term existence check), a check Bond 27 bars excepted.
 Key 23: The needing atom MUST NOT call the offering atom.
 Key 24: IF the referential integrity check finds no record carrying the foreign key value THEN the app action MUST answer not-known AND MUST commit nothing, an app action in which a referential integrity check or a confirm of Key 33 answers no answer excepted (Bond 20, Execution Contract Refusal 3).
 Key 25: The app action MUST NOT answer storage-failure for a foreign key value no record carries (Execution Contract Refusal 3).
@@ -64,7 +64,7 @@ Key 27: An atom MUST declare a key need for EVERY reference the atom holds to a 
 Key 29: IF two key needs of one atom each name an on end action THEN the two key needs MUST NOT name one record under pairs.
 Key 31: A key offer MUST NOT name under ends an action that shreds a record or a value, or that hands a value to a party outside the deployment (Execution Contract Undo 1).
 Key 32: IF one call of an action an offer's ends names ends several values for which on end calls of one atom instance are owed (Key 3) THEN the app MUST make the instance's on end calls in code-point order of the deleted parent keys (Execution Contract Logic confinement 10), and the records those calls leave, up to the ids the host supplies (Key 15), MUST NOT depend on any other order.
-Key 33: IF an app action calls an atom's action with a key value AND the id of a child row THEN the app MUST confirm, through a declared read of that atom and with no step of the app action other than another confirm of this rule between the confirm and that atom call, that the child row carries that key value, a key value that atom action writes onto the child row excepted.
+Key 33: IF an app action calls an atom's action with a key value AND the id of a child row THEN the app MUST confirm, through a declared read of that atom and with no step of the app action other than another confirm of this rule between the confirm and that atom call, that the child row carries that key value, a key value that atom action writes onto the child row and a confirm Bond 27 bars excepted.
 Key 34: IF the child row does not carry the key value THEN the app action MUST answer not-known AND MUST commit nothing, an app action in which a referential integrity check or a confirm of Key 33 answers no answer excepted (Bond 20, Execution Contract Refusal 3).
 Key 35: A key need MUST NOT name under on end an action that shreds a record or a value, or that hands a value to a party outside the deployment (Execution Contract Undo 1).
 ```
