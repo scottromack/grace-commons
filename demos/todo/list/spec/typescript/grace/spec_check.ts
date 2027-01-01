@@ -364,9 +364,7 @@ export function boundNamePoints (ds: $type_spec_interp.Decls, act: string, infos
       switch ((u as any).tag) {
         case "CmpOf" :
         return ((x: any) => _hoist_grace_spec_check_boundNamePoints_1 (act, ds, r, x.val2)) ((u as any).value);
-        case "CMalOf" :
-        return ((x: any) => ([] as any)) ((u as any).value);
-        case "CNmalOf" :
+        case "CLat" :
         return ((x: any) => ([] as any)) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
@@ -556,9 +554,7 @@ export function cmpReads (m: $type_spec_tree.Cmp) : any {
     switch ((u as any).tag) {
       case "CmpOf" :
       return ((x: any) => $mod_core_lib_lists.concat2 (_hoist_grace_spec_check_cmpReads_1 (x.val), _hoist_grace_spec_check_cmpReads_2 (x.val2))) ((u as any).value);
-      case "CMalOf" :
-      return ((x: any) => ([] as any)) ((u as any).value);
-      case "CNmalOf" :
+      case "CLat" :
       return ((x: any) => ([] as any)) ((u as any).value);
       default:
       return (() => { throw new Error('unmatched case'); }) ();
@@ -1193,11 +1189,7 @@ export function litOfCmp (c: $type_spec_tree.Cmp) : any {
           atom : $mod_core_lib_lists.concat2 ([_hoist_op_body_1 (op)], $mod_core_lib_lists.concat2 (showVal (x.val), showVal (x.val2))),
           positive : _hoist_op_body_2 (op)};
       }) ()) ((u as any).value);
-      case "CMalOf" :
-      return ((x: any) => ({
-        atom : ["?"],
-        positive : true})) ((u as any).value);
-      case "CNmalOf" :
+      case "CLat" :
       return ((x: any) => ({
         atom : ["?"],
         positive : true})) ((u as any).value);
@@ -1227,7 +1219,7 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
   function _hoist_grace_spec_check_newFormPoints_10 (v1: $type_spec_tree.Val) : boolean {
     return ((u) => {
       switch ((u as any).tag) {
-        case "VMember" :
+        case "VLat" :
         return ((x4: any) => true) ((u as any).value);
         default:
         return false;
@@ -1237,7 +1229,7 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
   function _hoist_grace_spec_check_newFormPoints_11 (v1: $type_spec_tree.Val) : boolean {
     return ((u) => {
       switch ((u as any).tag) {
-        case "VMember" :
+        case "VLat" :
         return ((x4: any) => true) ((u as any).value);
         default:
         return false;
@@ -1263,9 +1255,7 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
         return ((x3: any) => $mod_core_lib_logic.or (
           $mod_core_lib_logic.or (_hoist_grace_spec_check_newFormPoints_10 (x3.val), _hoist_grace_spec_check_newFormPoints_11 (x3.val2)),
           _hoist_grace_spec_check_newFormPoints_12 (x3.op))) ((u as any).value);
-        case "CMalOf" :
-        return ((x3: any) => true) ((u as any).value);
-        case "CNmalOf" :
+        case "CLat" :
         return ((x3: any) => true) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
@@ -1285,7 +1275,7 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
   function _hoist_grace_spec_check_newFormPoints_15 (v1: $type_spec_tree.Val) : boolean {
     return ((u) => {
       switch ((u as any).tag) {
-        case "VMember" :
+        case "VLat" :
         return ((x4: any) => true) ((u as any).value);
         default:
         return false;
@@ -1295,7 +1285,7 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
   function _hoist_grace_spec_check_newFormPoints_16 (v1: $type_spec_tree.Val) : boolean {
     return ((u) => {
       switch ((u as any).tag) {
-        case "VMember" :
+        case "VLat" :
         return ((x4: any) => true) ((u as any).value);
         default:
         return false;
@@ -1321,9 +1311,7 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
         return ((x3: any) => $mod_core_lib_logic.or (
           $mod_core_lib_logic.or (_hoist_grace_spec_check_newFormPoints_15 (x3.val), _hoist_grace_spec_check_newFormPoints_16 (x3.val2)),
           _hoist_grace_spec_check_newFormPoints_17 (x3.op))) ((u as any).value);
-        case "CMalOf" :
-        return ((x3: any) => true) ((u as any).value);
-        case "CNmalOf" :
+        case "CLat" :
         return ((x3: any) => true) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
@@ -1333,7 +1321,7 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
   function _hoist_grace_spec_check_newFormPoints_19 (v1: $type_spec_tree.Val) : boolean {
     return ((u) => {
       switch ((u as any).tag) {
-        case "VMember" :
+        case "VLat" :
         return ((x4: any) => true) ((u as any).value);
         default:
         return false;
@@ -1343,7 +1331,7 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
   function _hoist_grace_spec_check_newFormPoints_2 (v1: $type_spec_tree.Val) : boolean {
     return ((u) => {
       switch ((u as any).tag) {
-        case "VMember" :
+        case "VLat" :
         return ((x3: any) => true) ((u as any).value);
         default:
         return false;
@@ -1353,7 +1341,7 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
   function _hoist_grace_spec_check_newFormPoints_20 (v1: $type_spec_tree.Val) : boolean {
     return ((u) => {
       switch ((u as any).tag) {
-        case "VMember" :
+        case "VLat" :
         return ((x4: any) => true) ((u as any).value);
         default:
         return false;
@@ -1379,9 +1367,7 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
         return ((x3: any) => $mod_core_lib_logic.or (
           $mod_core_lib_logic.or (_hoist_grace_spec_check_newFormPoints_19 (x3.val), _hoist_grace_spec_check_newFormPoints_20 (x3.val2)),
           _hoist_grace_spec_check_newFormPoints_21 (x3.op))) ((u as any).value);
-        case "CMalOf" :
-        return ((x3: any) => true) ((u as any).value);
-        case "CNmalOf" :
+        case "CLat" :
         return ((x3: any) => true) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
@@ -1401,7 +1387,7 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
   function _hoist_grace_spec_check_newFormPoints_3 (v1: $type_spec_tree.Val) : boolean {
     return ((u) => {
       switch ((u as any).tag) {
-        case "VMember" :
+        case "VLat" :
         return ((x3: any) => true) ((u as any).value);
         default:
         return false;
@@ -1427,9 +1413,7 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
         return ((x2: any) => $mod_core_lib_logic.or (
           $mod_core_lib_logic.or (_hoist_grace_spec_check_newFormPoints_2 (x2.val), _hoist_grace_spec_check_newFormPoints_3 (x2.val2)),
           _hoist_grace_spec_check_newFormPoints_4 (x2.op))) ((u as any).value);
-        case "CMalOf" :
-        return ((x2: any) => true) ((u as any).value);
-        case "CNmalOf" :
+        case "CLat" :
         return ((x2: any) => true) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
@@ -1439,7 +1423,7 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
   function _hoist_grace_spec_check_newFormPoints_6 (v1: $type_spec_tree.Val) : boolean {
     return ((u) => {
       switch ((u as any).tag) {
-        case "VMember" :
+        case "VLat" :
         return ((x4: any) => true) ((u as any).value);
         default:
         return false;
@@ -1449,7 +1433,7 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
   function _hoist_grace_spec_check_newFormPoints_7 (v1: $type_spec_tree.Val) : boolean {
     return ((u) => {
       switch ((u as any).tag) {
-        case "VMember" :
+        case "VLat" :
         return ((x4: any) => true) ((u as any).value);
         default:
         return false;
@@ -1475,9 +1459,7 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
         return ((x3: any) => $mod_core_lib_logic.or (
           $mod_core_lib_logic.or (_hoist_grace_spec_check_newFormPoints_6 (x3.val), _hoist_grace_spec_check_newFormPoints_7 (x3.val2)),
           _hoist_grace_spec_check_newFormPoints_8 (x3.op))) ((u as any).value);
-        case "CMalOf" :
-        return ((x3: any) => true) ((u as any).value);
-        case "CNmalOf" :
+        case "CLat" :
         return ((x3: any) => true) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
@@ -1531,7 +1513,7 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
   function _hoist_grace_spec_check_newFormPoints_27 (v1: $type_spec_tree.Val) : boolean {
     return ((u) => {
       switch ((u as any).tag) {
-        case "VMember" :
+        case "VLat" :
         return ((x2: any) => true) ((u as any).value);
         default:
         return false;
@@ -1963,7 +1945,7 @@ export function showVal (v: $type_spec_tree.Val) : ReadonlyArray<string> {
       return ((u: any) => ["blank"]) ((u as any).value);
       case "VBound" :
       return ((b: any) => ["bnd", b]) ((u as any).value);
-      case "VMember" :
+      case "VLat" :
       return ((x: any) => ["mem"]) ((u as any).value);
       default:
       return (() => { throw new Error('unmatched case'); }) ();

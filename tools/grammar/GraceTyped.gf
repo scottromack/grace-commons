@@ -42,7 +42,7 @@ abstract GraceTyped = {
     Rsn Rec ; Vs ; Cit ; [Cit]{1} ; Trm ;
     Inp Act ; Rfs Act ; Pay Act ;
     Mode ; Op ;
-    Ref Mode Act ; Val Mode Act ; Cmp Mode Act ; Cond Mode Act ; Conj Mode Act ; [Conj Mode Act]{1} ; Disj Mode Act ; [Disj Mode Act]{1} ;
+    Ref Mode Act ; Val Mode Act ; UVal Mode Act ; Cmp Mode Act ; UCmp Mode Act ; Cond Mode Act ; Conj Mode Act ; [Conj Mode Act]{1} ; Disj Mode Act ; [Disj Mode Act]{1} ;
     Cnd Mode Act ; Eff Mode Act ; Src Mode Act Rec ; Verb ;
     FaE Rec ; [FaE Rec]{2} ; FaaE Rec ; [FaaE Rec]{2} ; FlE Rec ; [FlE Rec]{1} ;
 
@@ -258,13 +258,15 @@ abstract GraceTyped = {
     VStored : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> Val m a ;   -- the list's name: always with its owner, one level
     VBlank : ({m} : Mode) -> ({a} : Act) -> Val m a ;    -- blank
     VBound : ({m} : Mode) -> ({a} : Act) -> Bnd -> Val m a ;   -- the string cap
-    VMember : ({m} : Mode) -> ({a} : Act) -> Mem -> Val m a ;   -- done: a member of a value set (no run gives it a meaning yet)
+    VLat : ({m} : Mode) -> ({a} : Act) -> UVal m a -> Val m a ;   -- a value no run gives a meaning yet (UVal is its kind: the proofs look at this one constructor and never inside it)
+    UMember : ({m} : Mode) -> ({a} : Act) -> Mem -> UVal m a ;   -- done: a member of a value set
 
     -- ---------------------------------------------------------------- the condition
     OEq, ONeq, OExc, ONexc : Op ;
     OPre, ONpre : Op ;                                   -- PRECEDES, DOES NOT PRECEDE (an instant before another): no run gives it a meaning yet
     CmpOf : ({m} : Mode) -> ({a} : Act) -> Val m a -> Op -> Val m a -> Cmp m a ;
-    CMalOf, CNmalOf : ({m} : Mode) -> ({a} : Act) -> Ref m a -> Cmp m a ;      -- the task id is malformed   |   the note is not malformed (the host's answer; no run gives it a meaning yet)
+    CLat : ({m} : Mode) -> ({a} : Act) -> UCmp m a -> Cmp m a ;      -- a comparison no run gives a meaning yet (UCmp is its kind: the proofs look at this one constructor and never inside it)
+    UMal, UNmal : ({m} : Mode) -> ({a} : Act) -> Ref m a -> UCmp m a ;      -- the task id is malformed   |   the note is not malformed (the host's answer)
     CCmp : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> Cond m a ;
     CAnd : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> [Conj m a] -> Cond m a ;      -- c AND c AND c
     ConjOf : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> Conj m a ;

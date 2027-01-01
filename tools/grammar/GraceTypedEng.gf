@@ -20,9 +20,9 @@ concrete GraceTypedEng of GraceTyped = {
     Act, Rec, Actor, Bnd = Str ;
     Rsn, Vs, Cit, [Cit], Trm = Str ;
     Fld = FldR ;
-    Inp, Rfs, Pay, Mode, Op, Cmp, Cond, Conj, [Conj], Disj, [Disj] = Str ;
+    Inp, Rfs, Pay, Mode, Op, Cmp, UCmp, Cond, Conj, [Conj], Disj, [Disj] = Str ;
     -- a reference and a value: as they stand, and as they lead a comparison (`IF principal reference EQUALS blank`: an input may lose its article there, an older spelling)
-    Ref, Val = { s : Str ; l : Str } ;
+    Ref, Val, UVal = { s : Str ; l : Str } ;
     Cnd, Eff, Src = Str ;
     Verb = { s : Str ; k : Kind } ;
     FaE, [FaE], FaaE, [FaaE], FlE, [FlE] = Str ;
@@ -308,7 +308,8 @@ concrete GraceTypedEng of GraceTyped = {
     VStored m a r f = let t : Str = variants { owned r f.sg ; ownerless f } in { s = t ; l = t } ;      -- the field with its owner, or an older spelling: the field said with no owner (the task state)
     VBlank m a = { s = "blank" ; l = "blank" } ;
     VBound m a b = { s = "the" ++ b ; l = "the" ++ b } ;
-    VMember m a w = { s = w ; l = w } ;
+    VLat m a u = u ;
+    UMember m a w = { s = w ; l = w } ;
 
     -- ---------------------------------------------------------------- the condition
     OEq = "EQUALS" ;
@@ -318,8 +319,9 @@ concrete GraceTypedEng of GraceTyped = {
     OPre = "PRECEDES" ;
     ONpre = "DOES" ++ "NOT" ++ "PRECEDE" ;
     CmpOf m a x o y = x.l ++ o ++ y.s ;
-    CMalOf m a x = x.l ++ "is" ++ "malformed" ;
-    CNmalOf m a x = x.l ++ "is" ++ "not" ++ "malformed" ;
+    CLat m a u = u ;
+    UMal m a x = x.l ++ "is" ++ "malformed" ;
+    UNmal m a x = x.l ++ "is" ++ "not" ++ "malformed" ;
     CCmp m a c = c ;
     CAnd m a c t = c ++ "AND" ++ t ;
     ConjOf m a c = c ;

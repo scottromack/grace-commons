@@ -114,8 +114,11 @@ class Module(unittest.TestCase):
         self.assertEqual(set(interpreter.NEW_OPS), set(self.ab.constructors("Op")) - {"OEq", "ONeq", "OExc", "ONexc"})
         self.assertEqual({c for c, _ in interpreter.NEW_CMPS}, set(self.ab.constructors("Cmp")) - {"CmpOf"})
         self.assertEqual({c for c, _ in interpreter.NEW_VALS}, set(self.ab.constructors("Val")) - {"VRef", "VStored", "VBlank", "VBound"})
-        for c, a in interpreter.NEW_CMPS:
-            self.assertEqual(a, "Ref", c)
+        # each of the three is one constructor of its own, whose argument is the kind of what no run gives a meaning yet: the proofs look at that constructor and never inside the kind
+        self.assertEqual(interpreter.NEW_CMPS, [("CLat", "UCmp")])
+        self.assertEqual(interpreter.NEW_VALS, [("VLat", "UVal")])
+        self.assertEqual(set(self.ab.constructors("UCmp")), {"UMal", "UNmal"})
+        self.assertEqual(set(self.ab.constructors("UVal")), {"UMember"})
         self.assertIn("BMayCarry", self.ab.constructors("Chk"))       # a check the interpreter does not run: the check refuses it (form-without-a-meaning)
 
     def test_the_tools_name_no_constructor(self):

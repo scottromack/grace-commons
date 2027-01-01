@@ -169,6 +169,9 @@ Inductive Ref : Type :=
 | Ref_RBare : forall (_ : string) , Ref
 | Ref_RCarried : forall (_ : string) , Ref.
 
+Inductive UVal : Type :=
+| UVal_UMember : forall (_ : string) , UVal.
+
 Record VStoredArgs : Type := Build_VStoredArgs {
 vStoredArgs_r : string ;
 vStoredArgs_fld : string ;
@@ -179,7 +182,7 @@ Inductive Val : Type :=
 | Val_VStored : forall (_ : grace.spec_tree.VStoredArgs) , Val
 | Val_VBlank : forall (_ : unit) , Val
 | Val_VBound : forall (_ : string) , Val
-| Val_VMember : forall (_ : string) , Val.
+| Val_VLat : forall (_ : grace.spec_tree.UVal) , Val.
 
 Record CmpOfArgs : Type := Build_CmpOfArgs {
 cmpOfArgs_val : grace.spec_tree.Val ;
@@ -187,10 +190,13 @@ cmpOfArgs_op : grace.spec_tree.Op ;
 cmpOfArgs_val2 : grace.spec_tree.Val ;
 }.
 
+Inductive UCmp : Type :=
+| UCmp_UMal : forall (_ : grace.spec_tree.Ref) , UCmp
+| UCmp_UNmal : forall (_ : grace.spec_tree.Ref) , UCmp.
+
 Inductive Cmp : Type :=
 | Cmp_CmpOf : forall (_ : grace.spec_tree.CmpOfArgs) , Cmp
-| Cmp_CMalOf : forall (_ : grace.spec_tree.Ref) , Cmp
-| Cmp_CNmalOf : forall (_ : grace.spec_tree.Ref) , Cmp.
+| Cmp_CLat : forall (_ : grace.spec_tree.UCmp) , Cmp.
 
 Inductive Conj : Type :=
 | Conj_ConjOf : forall (_ : grace.spec_tree.Cmp) , Conj.

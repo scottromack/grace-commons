@@ -395,9 +395,9 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     # unit `spec-first: every rule of Credential and Task has one tree, or is named`, step 5: the grammar reads an operator, a comparison and a value no run gives a meaning yet
     for what, cmp_plant in (("an operator that says an instant comes before another", cmp_(ref("inp_2_2"), "OPre", ref("inp_2_2"))),
                             ("the opposite operator", cmp_(ref("inp_2_2"), "ONpre", ref("inp_2_2"))),
-                            ("a comparison that says an id is malformed", V("Cmp", "CMalOf", V("Ref", "RCarried", "inp_2_1"))),
-                            ("a comparison that says a name is not malformed", V("Cmp", "CNmalOf", V("Ref", "RCarried", "inp_2_2"))),
-                            ("a value that is a member of a value set", cmp_(ref("inp_2_2"), "OEq", V("Val", "VMember", "mem_1")))):
+                            ("a comparison that says an id is malformed", V("Cmp", "CLat", V("UCmp", "UMal", V("Ref", "RCarried", "inp_2_1")))),
+                            ("a comparison that says a name is not malformed", V("Cmp", "CLat", V("UCmp", "UNmal", V("Ref", "RCarried", "inp_2_2")))),
+                            ("a value that is a member of a value set", cmp_(ref("inp_2_2"), "OEq", V("Val", "VLat", V("UVal", "UMember", "mem_1"))))):
         make_(f"a refusal rule has {what}: a form no run gives a meaning",
               lambda v, c=cmp_plant: rs(v).append(run("RRefuse", a="act_2", cond=V("Cond", "CCmp", c), rfs="rfs_2_4")), [("form-without-a-meaning", "act_2")])
 

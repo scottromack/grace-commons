@@ -118,8 +118,7 @@ Definition names_answer_m (blank : bool) (n : string) (m : Cmp) : bool :=
                       end
       | _ => false
       end
-  | Cmp_CMalOf _ => false      (* a comparison no run gives a meaning yet names no answer *)
-  | Cmp_CNmalOf _ => false
+  | Cmp_CLat _ => false      (* a comparison no run gives a meaning yet names no answer *)
   end.
 
 (* the conditions of the action's refusal rules *)
@@ -141,7 +140,7 @@ Proof. intros A B f g xs. induction xs as [|x xs IH]; simpl; [reflexivity|]. rew
 
 Lemma cmpSays_eq : forall m n blank, cmpSays m n blank = names_answer_m blank n m.
 Proof.
-  intros [x| | ] n blank; [| reflexivity | reflexivity]. unfold cmpSays, names_answer_m, hydra.core.lib.logic.and, hydra.core.lib.logic.not.
+  intros [x| ] n blank; [| reflexivity]. unfold cmpSays, names_answer_m, hydra.core.lib.logic.and, hydra.core.lib.logic.not.
   destruct (cmpOfArgs_val x); try reflexivity. rewrite eqStr_spec.
   destruct (cmpOfArgs_op x), (cmpOfArgs_val2 x); simpl; destruct (String.eqb (refName r) n); simpl; try reflexivity;
     destruct blank; reflexivity.
@@ -174,8 +173,7 @@ Definition exceeds_named_bound (cx : Ctx) (m : Cmp) (t : string) : bool :=
                    | Val_VBound w => match operandOf cx (Val_VBound w) with Operand_Bound b => Z.gtb (length_of cx t) b | _ => false end
                    | _ => false
                    end
-  | Cmp_CMalOf _ => false
-  | Cmp_CNmalOf _ => false
+  | Cmp_CLat _ => false
   end.
 
 Definition over_cap_m (cx : Ctx) (n : string) (t : string) : bool :=
@@ -194,7 +192,7 @@ Definition bad_input_m (cx : Ctx) (n : string) (i : Input) : bool :=
 Lemma cmp_says_cap_holds : forall cx n t m, inputOf cx n = Some (Input_Text t) -> names_answer_m false n m = true ->
   cmpHolds cx m = exceeds_named_bound cx m t.
 Proof.
-  intros cx n t [x| | ] Hin Hn; [| discriminate Hn | discriminate Hn]. unfold names_answer_m in Hn.
+  intros cx n t [x| ] Hin Hn; [| discriminate Hn]. unfold names_answer_m in Hn.
   destruct (cmpOfArgs_val x) as [r| | | |] eqn:Ev; try discriminate.
   destruct (cmpOfArgs_op x) eqn:Eo; destruct (cmpOfArgs_val2 x) eqn:Ev2; simpl in Hn; try (rewrite andb_false_r in Hn; discriminate);
     try (destruct (String.eqb (refName r) n); discriminate).

@@ -1086,7 +1086,13 @@ export interface VStoredArgs {
 /**
  * A Val of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type Val = { readonly tag: "VRef"; readonly value: Ref } | { readonly tag: "VStored"; readonly value: VStoredArgs } | { readonly tag: "VBlank" } | { readonly tag: "VBound"; readonly value: string } | { readonly tag: "VMember"; readonly value: string };
+export type Val = { readonly tag: "VRef"; readonly value: Ref } | { readonly tag: "VStored"; readonly value: VStoredArgs } | { readonly tag: "VBlank" } | { readonly tag: "VBound"; readonly value: string } | { readonly tag: "VLat"; readonly value: UVal };
+
+
+/**
+ * A UVal of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type UVal = { readonly tag: "UMember"; readonly value: string };
 
 
 /**
@@ -1102,7 +1108,13 @@ export interface CmpOfArgs {
 /**
  * A Cmp of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type Cmp = { readonly tag: "CmpOf"; readonly value: CmpOfArgs } | { readonly tag: "CMalOf"; readonly value: Ref } | { readonly tag: "CNmalOf"; readonly value: Ref };
+export type Cmp = { readonly tag: "CmpOf"; readonly value: CmpOfArgs } | { readonly tag: "CLat"; readonly value: UCmp };
+
+
+/**
+ * A UCmp of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type UCmp = { readonly tag: "UMal"; readonly value: Ref } | { readonly tag: "UNmal"; readonly value: Ref };
 
 
 /**

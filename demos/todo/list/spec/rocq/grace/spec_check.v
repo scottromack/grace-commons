@@ -81,8 +81,7 @@ Definition boundNamePoints : forall (_ : grace.spec_interp.Decls) , forall (_ : 
 | grace.spec_tree.Val_VBound v_ => (fun (w : string) => (((hydra.core.lib.logic.ifElse) ((((hydra.core.lib.lists.foldl) (fun (a : bool) => fun (b : bool) => ((hydra.core.lib.logic.or) (a)) (b))) (false)) (((hydra.core.lib.lists.map) (fun (b : string) => ((grace.spec_interp.eqStr) (b)) (w))) ((fun r_ => (decls_bounds) (r_)) (ds))))) (nil)) ((cons) ((grace.spec_check.Build_Problem) ("bound-undeclared"%string) (act) ((cons) ((fun r_ => (rInfo_at_) (r_)) (r)) (nil))) (nil))) (v_)
 | _ => nil
 end) ((fun r_ => (cmpOfArgs_val2) (r_)) (x))) (v_)
-| grace.spec_tree.Cmp_CMalOf v_ => (fun (x : grace.spec_tree.Ref) => nil) (v_)
-| grace.spec_tree.Cmp_CNmalOf v_ => (fun (x : grace.spec_tree.Ref) => nil) (v_)
+| grace.spec_tree.Cmp_CLat v_ => (fun (x : grace.spec_tree.UCmp) => nil) (v_)
 end) (m))).
 Definition boundPoints : forall (_ : grace.spec_interp.Decls) , forall (_ : string) , forall (_ : (list) (grace.spec_check.RInfo)) , (list) (grace.spec_check.Problem) := fun (ds : grace.spec_interp.Decls) => fun (act : string) => fun (infos : (list) (grace.spec_check.RInfo)) => (((match_) (((grace.spec_check.actOf) (ds)) (act))) (nil)) (fun (d : grace.spec_interp.ActDecl) => (((hydra.core.lib.logic.ifElse) (((hydra.core.lib.logic.and) (((grace.spec_interp.gtZ) ((hydra.core.lib.lists.length) ((fun r_ => (decls_bounds) (r_)) (ds)))) ((1)%Z))) ((((hydra.core.lib.lists.foldl) (fun (a : bool) => fun (b : bool) => ((hydra.core.lib.logic.or) (a)) (b))) (false)) (((hydra.core.lib.lists.map) (fun (j : Z) => (hydra.core.lib.logic.not) ((((hydra.core.lib.lists.foldl) (fun (a : bool) => fun (b : bool) => ((hydra.core.lib.logic.or) (a)) (b))) (false)) (((hydra.core.lib.lists.bind) (((hydra.core.lib.lists.filter) (fun (r : grace.spec_check.RInfo) => ((hydra.core.lib.logic.and) (((grace.spec_interp.eqStr) ((fun r_ => (rInfo_action) (r_)) (r))) (act))) (((grace.spec_interp.eqStr) ((fun r_ => (rInfo_kind) (r_)) (r))) ("refuse"%string)))) (infos))) (fun (r : grace.spec_check.RInfo) => ((hydra.core.lib.lists.map) (fun (m : grace.spec_tree.Cmp) => (((grace.spec_interp.cmpSays) (m)) ((hydra.core.lib.strings.concat) ((cons) ("inp_"%string) ((cons) ((fun r_ => (actDecl_no) (r_)) (d)) ((cons) ("_"%string) ((cons) ((hydra.core.lib.literals.printInt32) (j)) (nil))))))) (false))) ((fun r_ => (rInfo_cmps) (r_)) (r))))))) ((grace.spec_interp.indices) ((hydra.core.lib.lists.length) ((fun r_ => (actDecl_ins) (r_)) (d)))))))) ((cons) ((grace.spec_check.Build_Problem) ("bound-unnamed"%string) (act) (nil)) (nil))) (nil)).
 Definition fldWords : forall (_ : grace.spec_interp.Decls) , forall (_ : string) , forall (_ : string) , (option) ((list) (string)) := fun (ds : grace.spec_interp.Decls) => fun (r : string) => fun (f : string) => (((match_) (((hydra.core.lib.lists.find) (fun (d : grace.spec_interp.RecDecl) => ((grace.spec_interp.eqStr) ((fun r_ => (recDecl_name) (r_)) (d))) (r))) ((fun r_ => (decls_recs) (r_)) (ds)))) (None)) (fun (d : grace.spec_interp.RecDecl) => (((match_) (((hydra.core.lib.lists.find) (fun (g : grace.spec_interp.FldDecl) => ((grace.spec_interp.eqStr) ((fun r_ => (fldDecl_name) (r_)) (g))) (f))) ((fun r_ => (recDecl_fields) (r_)) (d)))) (None)) (fun (g : grace.spec_interp.FldDecl) => (Some) ((fun r_ => (fldDecl_words) (r_)) (g)))).
@@ -143,79 +142,74 @@ end) (c)) (v_)
 | grace.spec_tree.Cnd_CIf v_ => (fun (c : grace.spec_tree.Cond) => (fun x_ => match x_ with
 | grace.spec_tree.Cond_CCmp v_ => (fun (m : grace.spec_tree.Cmp) => (fun x_ => match x_ with
 | grace.spec_tree.Cmp_CmpOf v_ => (fun (x2 : grace.spec_tree.CmpOfArgs) => ((hydra.core.lib.logic.or) (((hydra.core.lib.logic.or) ((fun x_ => match x_ with
-| grace.spec_tree.Val_VMember v_ => (fun (x3 : string) => true) (v_)
+| grace.spec_tree.Val_VLat v_ => (fun (x3 : grace.spec_tree.UVal) => true) (v_)
 | _ => false
 end) ((fun r_ => (cmpOfArgs_val) (r_)) (x2)))) ((fun x_ => match x_ with
-| grace.spec_tree.Val_VMember v_ => (fun (x3 : string) => true) (v_)
+| grace.spec_tree.Val_VLat v_ => (fun (x3 : grace.spec_tree.UVal) => true) (v_)
 | _ => false
 end) ((fun r_ => (cmpOfArgs_val2) (r_)) (x2))))) ((fun x_ => match x_ with
 | grace.spec_tree.Op_OPre _ => true
 | grace.spec_tree.Op_ONpre _ => true
 | _ => false
 end) ((fun r_ => (cmpOfArgs_op) (r_)) (x2)))) (v_)
-| grace.spec_tree.Cmp_CMalOf v_ => (fun (x2 : grace.spec_tree.Ref) => true) (v_)
-| grace.spec_tree.Cmp_CNmalOf v_ => (fun (x2 : grace.spec_tree.Ref) => true) (v_)
+| grace.spec_tree.Cmp_CLat v_ => (fun (x2 : grace.spec_tree.UCmp) => true) (v_)
 end) (m)) (v_)
 | grace.spec_tree.Cond_CAnd v_ => (fun (x2 : grace.spec_tree.CAndArgs) => ((hydra.core.lib.logic.or) ((fun x_ => match x_ with
 | grace.spec_tree.Cmp_CmpOf v_ => (fun (x3 : grace.spec_tree.CmpOfArgs) => ((hydra.core.lib.logic.or) (((hydra.core.lib.logic.or) ((fun x_ => match x_ with
-| grace.spec_tree.Val_VMember v_ => (fun (x4 : string) => true) (v_)
+| grace.spec_tree.Val_VLat v_ => (fun (x4 : grace.spec_tree.UVal) => true) (v_)
 | _ => false
 end) ((fun r_ => (cmpOfArgs_val) (r_)) (x3)))) ((fun x_ => match x_ with
-| grace.spec_tree.Val_VMember v_ => (fun (x4 : string) => true) (v_)
+| grace.spec_tree.Val_VLat v_ => (fun (x4 : grace.spec_tree.UVal) => true) (v_)
 | _ => false
 end) ((fun r_ => (cmpOfArgs_val2) (r_)) (x3))))) ((fun x_ => match x_ with
 | grace.spec_tree.Op_OPre _ => true
 | grace.spec_tree.Op_ONpre _ => true
 | _ => false
 end) ((fun r_ => (cmpOfArgs_op) (r_)) (x3)))) (v_)
-| grace.spec_tree.Cmp_CMalOf v_ => (fun (x3 : grace.spec_tree.Ref) => true) (v_)
-| grace.spec_tree.Cmp_CNmalOf v_ => (fun (x3 : grace.spec_tree.Ref) => true) (v_)
+| grace.spec_tree.Cmp_CLat v_ => (fun (x3 : grace.spec_tree.UCmp) => true) (v_)
 end) ((fun r_ => (cAndArgs_cmp) (r_)) (x2)))) ((((hydra.core.lib.lists.foldl) (fun (a : bool) => fun (b : bool) => ((hydra.core.lib.logic.or) (a)) (b))) (false)) (((hydra.core.lib.lists.map) (fun (y : grace.spec_tree.Conj) => (fun x_ => match x_ with
 | grace.spec_tree.Conj_ConjOf v_ => (fun (m : grace.spec_tree.Cmp) => (fun x_ => match x_ with
 | grace.spec_tree.Cmp_CmpOf v_ => (fun (x3 : grace.spec_tree.CmpOfArgs) => ((hydra.core.lib.logic.or) (((hydra.core.lib.logic.or) ((fun x_ => match x_ with
-| grace.spec_tree.Val_VMember v_ => (fun (x4 : string) => true) (v_)
+| grace.spec_tree.Val_VLat v_ => (fun (x4 : grace.spec_tree.UVal) => true) (v_)
 | _ => false
 end) ((fun r_ => (cmpOfArgs_val) (r_)) (x3)))) ((fun x_ => match x_ with
-| grace.spec_tree.Val_VMember v_ => (fun (x4 : string) => true) (v_)
+| grace.spec_tree.Val_VLat v_ => (fun (x4 : grace.spec_tree.UVal) => true) (v_)
 | _ => false
 end) ((fun r_ => (cmpOfArgs_val2) (r_)) (x3))))) ((fun x_ => match x_ with
 | grace.spec_tree.Op_OPre _ => true
 | grace.spec_tree.Op_ONpre _ => true
 | _ => false
 end) ((fun r_ => (cmpOfArgs_op) (r_)) (x3)))) (v_)
-| grace.spec_tree.Cmp_CMalOf v_ => (fun (x3 : grace.spec_tree.Ref) => true) (v_)
-| grace.spec_tree.Cmp_CNmalOf v_ => (fun (x3 : grace.spec_tree.Ref) => true) (v_)
+| grace.spec_tree.Cmp_CLat v_ => (fun (x3 : grace.spec_tree.UCmp) => true) (v_)
 end) (m)) (v_)
 end) (y))) ((fun r_ => (cAndArgs_conj) (r_)) (x2))))) (v_)
 | grace.spec_tree.Cond_COr v_ => (fun (x2 : grace.spec_tree.COrArgs) => ((hydra.core.lib.logic.or) ((fun x_ => match x_ with
 | grace.spec_tree.Cmp_CmpOf v_ => (fun (x3 : grace.spec_tree.CmpOfArgs) => ((hydra.core.lib.logic.or) (((hydra.core.lib.logic.or) ((fun x_ => match x_ with
-| grace.spec_tree.Val_VMember v_ => (fun (x4 : string) => true) (v_)
+| grace.spec_tree.Val_VLat v_ => (fun (x4 : grace.spec_tree.UVal) => true) (v_)
 | _ => false
 end) ((fun r_ => (cmpOfArgs_val) (r_)) (x3)))) ((fun x_ => match x_ with
-| grace.spec_tree.Val_VMember v_ => (fun (x4 : string) => true) (v_)
+| grace.spec_tree.Val_VLat v_ => (fun (x4 : grace.spec_tree.UVal) => true) (v_)
 | _ => false
 end) ((fun r_ => (cmpOfArgs_val2) (r_)) (x3))))) ((fun x_ => match x_ with
 | grace.spec_tree.Op_OPre _ => true
 | grace.spec_tree.Op_ONpre _ => true
 | _ => false
 end) ((fun r_ => (cmpOfArgs_op) (r_)) (x3)))) (v_)
-| grace.spec_tree.Cmp_CMalOf v_ => (fun (x3 : grace.spec_tree.Ref) => true) (v_)
-| grace.spec_tree.Cmp_CNmalOf v_ => (fun (x3 : grace.spec_tree.Ref) => true) (v_)
+| grace.spec_tree.Cmp_CLat v_ => (fun (x3 : grace.spec_tree.UCmp) => true) (v_)
 end) ((fun r_ => (cOrArgs_cmp) (r_)) (x2)))) ((((hydra.core.lib.lists.foldl) (fun (a : bool) => fun (b : bool) => ((hydra.core.lib.logic.or) (a)) (b))) (false)) (((hydra.core.lib.lists.map) (fun (y : grace.spec_tree.Disj) => (fun x_ => match x_ with
 | grace.spec_tree.Disj_DisjOf v_ => (fun (m : grace.spec_tree.Cmp) => (fun x_ => match x_ with
 | grace.spec_tree.Cmp_CmpOf v_ => (fun (x3 : grace.spec_tree.CmpOfArgs) => ((hydra.core.lib.logic.or) (((hydra.core.lib.logic.or) ((fun x_ => match x_ with
-| grace.spec_tree.Val_VMember v_ => (fun (x4 : string) => true) (v_)
+| grace.spec_tree.Val_VLat v_ => (fun (x4 : grace.spec_tree.UVal) => true) (v_)
 | _ => false
 end) ((fun r_ => (cmpOfArgs_val) (r_)) (x3)))) ((fun x_ => match x_ with
-| grace.spec_tree.Val_VMember v_ => (fun (x4 : string) => true) (v_)
+| grace.spec_tree.Val_VLat v_ => (fun (x4 : grace.spec_tree.UVal) => true) (v_)
 | _ => false
 end) ((fun r_ => (cmpOfArgs_val2) (r_)) (x3))))) ((fun x_ => match x_ with
 | grace.spec_tree.Op_OPre _ => true
 | grace.spec_tree.Op_ONpre _ => true
 | _ => false
 end) ((fun r_ => (cmpOfArgs_op) (r_)) (x3)))) (v_)
-| grace.spec_tree.Cmp_CMalOf v_ => (fun (x3 : grace.spec_tree.Ref) => true) (v_)
-| grace.spec_tree.Cmp_CNmalOf v_ => (fun (x3 : grace.spec_tree.Ref) => true) (v_)
+| grace.spec_tree.Cmp_CLat v_ => (fun (x3 : grace.spec_tree.UCmp) => true) (v_)
 end) (m)) (v_)
 end) (y))) ((fun r_ => (cOrArgs_disj) (r_)) (x2))))) (v_)
 | _ => false
@@ -230,7 +224,7 @@ end) ((fun r_ => (eSetArgs_src) (r_)) (y))
 | grace.spec_tree.Verb_VReplace _ => (fun x_ => match x_ with
 | grace.spec_tree.Src_SHost _ => true
 | grace.spec_tree.Src_SVal v_ => (fun (v : grace.spec_tree.Val) => (fun x_ => match x_ with
-| grace.spec_tree.Val_VMember v_ => (fun (x2 : string) => true) (v_)
+| grace.spec_tree.Val_VLat v_ => (fun (x2 : grace.spec_tree.UVal) => true) (v_)
 | _ => false
 end) (v)) (v_)
 end) ((fun r_ => (eSetArgs_src) (r_)) (y))
@@ -357,8 +351,7 @@ end) ((fun r_ => (cmpOfArgs_val) (r_)) (x)))) ((fun x_ => match x_ with
 | grace.spec_tree.Val_VStored v_ => (fun (x2 : grace.spec_tree.VStoredArgs) => (cons) ((fun r_ => (vStoredArgs_r) (r_)) (x2)) (nil)) (v_)
 | _ => nil
 end) ((fun r_ => (cmpOfArgs_val2) (r_)) (x)))) (v_)
-| grace.spec_tree.Cmp_CMalOf v_ => (fun (x : grace.spec_tree.Ref) => nil) (v_)
-| grace.spec_tree.Cmp_CNmalOf v_ => (fun (x : grace.spec_tree.Ref) => nil) (v_)
+| grace.spec_tree.Cmp_CLat v_ => (fun (x : grace.spec_tree.UCmp) => nil) (v_)
 end) (m).
 Definition condReads : forall (_ : grace.spec_tree.Cond) , (list) (string) := fun (c : grace.spec_tree.Cond) => (fun x_ => match x_ with
 | grace.spec_tree.Cond_CCmp v_ => (fun (m : grace.spec_tree.Cmp) => (grace.spec_check.cmpReads) (m)) (v_)
@@ -392,7 +385,7 @@ Definition showVal : forall (_ : grace.spec_tree.Val) , (list) (string) := fun (
 | grace.spec_tree.Val_VStored v_ => (fun (x : grace.spec_tree.VStoredArgs) => (cons) ("st"%string) ((cons) ((fun r_ => (vStoredArgs_r) (r_)) (x)) ((cons) ((fun r_ => (vStoredArgs_fld) (r_)) (x)) (nil)))) (v_)
 | grace.spec_tree.Val_VBlank _ => (cons) ("blank"%string) (nil)
 | grace.spec_tree.Val_VBound v_ => (fun (b : string) => (cons) ("bnd"%string) ((cons) (b) (nil))) (v_)
-| grace.spec_tree.Val_VMember v_ => (fun (x : string) => (cons) ("mem"%string) (nil)) (v_)
+| grace.spec_tree.Val_VLat v_ => (fun (x : grace.spec_tree.UVal) => (cons) ("mem"%string) (nil)) (v_)
 end) (v).
 Definition litOfCmp : forall (_ : grace.spec_tree.Cmp) , grace.spec_check.Lit := fun (c : grace.spec_tree.Cmp) => (fun x_ => match x_ with
 | grace.spec_tree.Cmp_CmpOf v_ => (fun (x : grace.spec_tree.CmpOfArgs) => let op := (fun r_ => (cmpOfArgs_op) (r_)) (x) in (grace.spec_check.Build_Lit) (((hydra.core.lib.lists.concat2) ((cons) ((fun x_ => match x_ with
@@ -410,8 +403,7 @@ end) (op)) (nil))) (((hydra.core.lib.lists.concat2) ((grace.spec_check.showVal) 
 | grace.spec_tree.Op_OPre _ => true
 | grace.spec_tree.Op_ONpre _ => true
 end) (op))) (v_)
-| grace.spec_tree.Cmp_CMalOf v_ => (fun (x : grace.spec_tree.Ref) => (grace.spec_check.Build_Lit) ((cons) ("?"%string) (nil)) (true)) (v_)
-| grace.spec_tree.Cmp_CNmalOf v_ => (fun (x : grace.spec_tree.Ref) => (grace.spec_check.Build_Lit) ((cons) ("?"%string) (nil)) (true)) (v_)
+| grace.spec_tree.Cmp_CLat v_ => (fun (x : grace.spec_tree.UCmp) => (grace.spec_check.Build_Lit) ((cons) ("?"%string) (nil)) (true)) (v_)
 end) (c).
 Definition condLits : forall (_ : grace.spec_tree.Cond) , (list) (grace.spec_check.Lit) := fun (c : grace.spec_tree.Cond) => (fun x_ => match x_ with
 | grace.spec_tree.Cond_CCmp v_ => (fun (m : grace.spec_tree.Cmp) => (cons) ((grace.spec_check.litOfCmp) (m)) (nil)) (v_)
