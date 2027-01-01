@@ -19,7 +19,7 @@ Compensating Workflow keeps the account of a multi-step act that has no one tran
 <details markdown="block">
 <summary>WHY</summary>
 
-Where an act's steps touch several systems, a write that fails leaves the earlier steps' writes standing, and the app does not roll them back (Execution Contract, *Parallel calls carry no rollback guarantee*): the undoing is a state machine of its own, which the app calls. No atom kept one: [State Machine](./state-machine.idd) decides no right state for a workflow, as its own Non-goals say, and the rule stood in an app's own wiring, with a replay, effect keys, a lock and settings no atom declared. This atom is that rule at its smallest: steps recorded as they complete, undone newest first, each once, with no attempt state, no halt and no definition declared up front.
+Where an act's steps touch several systems, a write that fails leaves the earlier steps' writes standing, and the app does not roll them back (Execution Contract, *The meta-rule*): the undoing is a state machine of its own, which the app calls. No atom kept one: [State Machine](./state-machine.idd) decides no right state for a workflow, as its own Non-goals say, and the rule stood in an app's own wiring, with a replay, effect keys, a lock and settings no atom declared. This atom is that rule at its smallest: steps recorded as they complete, undone newest first, each once, with no attempt state, no halt and no definition declared up front.
 
 </details>
 
