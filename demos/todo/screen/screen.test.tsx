@@ -10,7 +10,7 @@ import { MemoryStore } from "../store/memory.js";
 import type { Deps } from "../store/runner.js";
 import { act, openAgentSession, TABLES } from "../app/app.js";
 import type { Mail } from "../app/host.js";
-import { COOKIE, nextFreeName, screen } from "./screen.js";
+import { COOKIE, nextFreeName, REPLY_WINDOW, screen } from "./screen.js";
 import { providers, settingsOf } from "../app/provider.js";
 import { rt } from "../runtime/runtime.js";
 import "./dates.js";
@@ -1520,4 +1520,33 @@ test("who I act for (Contact Layer's page map, /who-i-act-for): a person who ope
   assert.doesNotMatch(html, /id="who-keeper"/);
   const out = await req(a, "/who-i-act-for");
   assert.match(await out.text(), /who-i-act-for/);
+});
+
+test("no answer (Dropped Connection; the settings table's reply window): every page carries the window, 30 seconds from the table, a test's shorter one where it hands one; a page that has a read holds the message with its line and Check again, the lists page's the page's own read, Your account's a link to its address; a page that has none holds the words alone; the lists piece marks the records it answers", async () => {
+  const a = await fresh();
+  const me = await person(a);
+  await withLists(a, me, [["Groceries", ["Milk"]]]);
+  const template = (html: string) => /<template id="no-answer">(.*?)<\/template>/s.exec(html)?.[1];
+  const words = "No connection. That may not have gone through. Your words are still here.";
+  // the number is the table's, read once (the settings table's row of Dropped Connection): a window the page prints
+  assert.equal(REPLY_WINDOW, 30);
+  const lists = await text(req(a, "/lists", { session: me }));
+  assert.match(lists, /<meta name="reply-window" content="30"\/?>/);
+  assert.equal(lists.match(/name="reply-window"/g)?.length, 1, "in the head once");
+  // the lists page: the words, the line, Check again calling the page's own read and morphing it in
+  assert.match(template(lists)!, new RegExp(`<span>${words} Tap Check again when you are back\\.</span><button type="button" data-check-again="" fx-action="/lists/piece" fx-method="get" fx-target="#lists" fx-swap="morph" class="[^"]*">Check again</button>`));
+  // Your account: the same words, Check again a link to the page's address
+  const account = await text(req(a, "/account", { session: me }));
+  assert.match(template(account)!, new RegExp(`<span>${words} Tap Check again when you are back\\.</span><a data-check-again="" href="/account" class="[^"]*">Check again</a>`));
+  // the signed-out cards have no read: the words alone, no line, no control
+  for (const path of ["/signin", "/signup", "/reset"]) {
+    const t = template(await text(req(a, path)))!;
+    assert.match(t, new RegExp(`<span>${words}</span>`), path);
+    assert.doesNotMatch(t, /Check again|data-check-again/, path);
+  }
+  // the lists piece marks the records its read answered, the read the guard's Check again needs to see
+  assert.match(await text(req(a, "/lists/piece", { session: me, fx: true })), /<section id="lists"[^>]* data-records=""/);
+  // a window a test hands the screen
+  const short = screen({ store: a.store, deps, replyWindow: 2 });
+  assert.match(await text(short.request("/signin")), /<meta name="reply-window" content="2"\/?>/);
 });

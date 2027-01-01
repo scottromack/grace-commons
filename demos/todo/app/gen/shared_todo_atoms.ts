@@ -87,6 +87,9 @@ export const SETTINGS: Record<string, Record<string, unknown>> = {
    "all"
   ]
  },
+ "Dropped Connection": {
+  "reply window": 30
+ },
  "Execution Contract": {
   "irreversible actions": "request sign up, request reset, delete account"
  }

@@ -13,6 +13,7 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { act } from "../app/app.js";
 import { ANSWER_PATH, relayAnswer, signInRouter } from "../app/oauth.js";
 import { mountConnector } from "../app/connector.js";
+import { SETTINGS } from "../app/gen/shared_todo_atoms.js";
 import { rt } from "../runtime/runtime.js";
 import type { Mail } from "../app/host.js";
 import type { Provider, Providers } from "../app/provider.js";
@@ -23,7 +24,14 @@ import type { Store } from "../store/store.js";
 /** The store, the seam's clock and ids, and the mail transport: what the app hands it once an action commits (App
  *  answer 19), with the address the link opens. The deployment's transport sends it; a test's keeps it. */
 export type Screen = { store: Store; deps: () => Deps; mail?: (m: Mail, link: string) => void; secure?: boolean;
-                       providers?: Providers; origin?: string };
+                       providers?: Providers; origin?: string;
+                       /** The reply window in seconds, for a test that sets it short; the app's is the settings table's row */
+                       replyWindow?: number };
+
+/** How long a call waits for its answer before the page counts it as having met no answer: the settings table's row of
+ *  Dropped Connection's reply window, printed in SETTINGS. The one place the number is read; every page carries it in a
+ *  `meta` and the guard hands it to each call (`AbortSignal.timeout`), so it is typed nowhere else (screen.sdd). */
+export const REPLY_WINDOW = SETTINGS["Dropped Connection"]["reply window"] as number;
 
 /** The cookie that carries the session the app's actions are called with (App answer 1): what Session's Validate takes,
  *  as the slices' tests hand it. HttpOnly, SameSite Lax, so no other site's page can post with it. */
@@ -176,7 +184,7 @@ const DESCRIPTION = "Your own to-do lists: add tasks, put them in your order and
 /** The layout every page and the not-found screen sit in. Where script does not run, the browser reads the `noscript`
  * parts: one style that hides every part of
  *  the body but the notice, and the notice, one `p`. Where script runs it reads neither. */
-function Page({ title, children }: { title: string; children: Child }) {
+function Page({ title, children, read }: { title: string; children: Child; read?: "lists" | "account" }) {
   return (
     <html lang="en">
       <head>
@@ -198,10 +206,35 @@ function Page({ title, children }: { title: string; children: Child }) {
       <body class="min-h-dvh bg-background text-foreground antialiased">
         <noscript><p id="script-notice" class="grid min-h-dvh place-items-center p-4 text-lg font-semibold">{SCRIPT_NOTICE}</p></noscript>
         {children}
+        <NoAnswer read={read} />
       </body>
     </html>
   );
 }
+
+/** The rest of the no answer row's words and its control's (Contact Layer Term no answer row). */
+const CHECK_AGAIN_LINE = "Tap Check again when you are back.";
+const CHECK_AGAIN = "Check again";
+
+/** The no answer message a call of the page meets (Dropped Connection No answer 3, 6 and 7), held in a template the guard
+ *  clones beside the control that made the call. Its words are the no answer row of Contact Layer's message table: what
+ *  happened, then what to do; a page that has a read (the lists, your account) ends it with "Tap Check again when you
+ *  are back." and carries the button Check again, a page that has none (the signed-out cards) neither. The lists
+ *  page's Check again calls the page's own read, `GET /lists/piece`, and morphs the answer in as any reply; your
+ *  account has no route that draws it in place, so its Check again is a link to the page's address. */
+const NoAnswer = ({ read }: { read?: "lists" | "account" }) => (
+  <template id="no-answer">
+    <span class="flex flex-wrap items-center gap-2">
+      <span>{SAID.noAnswer}{read ? ` ${CHECK_AGAIN_LINE}` : ""}</span>
+      {read === "lists"
+        ? <button type="button" data-check-again="" fx-action="/lists/piece" fx-method="get" fx-target="#lists" fx-swap="morph"
+                  class={`${ui.button} ${ui.secondary}`}>{CHECK_AGAIN}</button>
+        : read === "account"
+          ? <a data-check-again="" href="/account" class={`${ui.button} ${ui.secondary}`}>{CHECK_AGAIN}</a>
+          : ""}
+    </span>
+  </template>
+);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Signed out: the gateway, the two request-link pages, the two pages an emailed link opens (sketch-todo-1.0.md, the
@@ -515,7 +548,7 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
   const cards = [];
   for (const l of lists) cards.push(await listCard(s, session, l, { ...show, open }, !!(confirming || leaving), reader, lists, kept));
   return (
-    <section id="lists" aria-label="Your lists" class="grid gap-3" data-open={open ?? ""}>
+    <section id="lists" aria-label="Your lists" class="grid gap-3" data-open={open ?? ""} data-records={out.tag === "right" ? "" : undefined}>
       <Said id="lists-said" text={message} />
       {cards}
       <hr class="my-1 border-border" />
@@ -1160,7 +1193,7 @@ const shellMain = "mx-auto w-full max-w-5xl px-6 pt-6 pb-24 sm:p-12 sm:pb-24";
 
 function MainPage({ lists, email }: { lists: Child; email?: string }) {
   return (
-    <Page title="Todo">
+    <Page title="Todo" read="lists">
       <TopBar email={email} home />
       <main class={shellMain}>{lists}</main>
     </Page>
@@ -1194,7 +1227,7 @@ type Top = { email?: string };
 function ReadPage({ title, h1, sub, top, back = "back-to-lists", children }:
   { title: string; h1: string; sub?: Child; top: Top; back?: string; children: Child }) {
   return (
-    <Page title={title}>
+    <Page title={title} read="account">
       <TopBar email={top.email} />
       <main class={shellMain}>
         <div class="space-y-16">
@@ -1237,8 +1270,10 @@ function NotFound() {
 
 export function screen(s: Screen) {
   const app = new Hono();
+  // every page carries the reply window, for the guard (REPLY_WINDOW)
+  const replyWindow = `<meta name="reply-window" content="${s.replyWindow ?? REPLY_WINDOW}">`;
   const html = async (c: Context, node: any, status = 200) =>
-    c.html(stripWhy("<!doctype html>" + (await node).toString()), status as any);
+    c.html(stripWhy("<!doctype html>" + (await node).toString()).replace("</head>", `${replyWindow}</head>`), status as any);
   const piece = async (c: Context, node: any) => c.html(stripWhy((await node).toString()));
   /** Where a success that shows another page sends the browser, to that page's own address (Contact Layer Operation
    *  86): FX-Location for the page's own request, which the guard follows; a redirect for a plain post (sign out). */

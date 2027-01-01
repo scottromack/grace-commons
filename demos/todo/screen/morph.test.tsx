@@ -42,7 +42,7 @@ const answer = (o: any) => { assert.equal(o.tag, "right", JSON.stringify(o)); re
 
 /** A person signed up through the app's actions, with Groceries (Milk, Bread, Coffee beans) and Work (Invoice), the
  *  page open on their lists and their session's cookie set, as signing in sets it. */
-async function page({ signedIn = true } = {}) {
+async function page({ signedIn = true, replyWindow }: { signedIn?: boolean; replyWindow?: number } = {}) {
   const store = new MemoryStore();
   for (const t of TABLES) await store.declare(t);
     let link: Mail | undefined;
@@ -54,7 +54,7 @@ async function page({ signedIn = true } = {}) {
   const W: string = answer(await act(store, deps(), "make list", session, { name: "Work" }));
   const add = async (l: string, d: string) => answer(await act(store, deps(), "add task", session, { "list id": l, description: d })) as string;
   const t = { milk: await add(L, "Milk"), bread: await add(L, "Bread"), coffee: await add(L, "Coffee beans"), invoice: await add(W, "Invoice") };
-  const srv = await serve(screen({ store, deps }), FILES);
+  const srv = await serve(screen({ store, deps, replyWindow }), FILES);
   await b.send("Network.clearBrowserCookies");
   if (signedIn) await b.send("Network.setCookie", { name: COOKIE, value: session, url: srv.url, httpOnly: true, sameSite: "Lax" });
   await b.go(`${srv.url}/${signedIn ? "lists" : "signin"}`);
@@ -1320,4 +1320,127 @@ test("(af) the author takes a person off a list, a member leaves it (the Sharing
     await b.until(`!document.getElementById('list-${L}') && !document.getElementById('confirm-leave-${L}')`, 4000);
     void bo;
   } finally { await b.size(); await srv.close(); }
+});
+
+/** The call is made with the server holding every post, so no answer comes: the window (`replyWindow`, one second here)
+ *  ends it. */
+const noAnswerStands = (L: string) => b.until(`!!document.querySelector('#no-answer') && !!document.querySelector('[role=status] [data-check-again]')`, 5000);
+/** Every control that makes a call but Check again is off; Check again is on. */
+const offButCheckAgain = () => b.eval<boolean>(`(() => {
+  const calls = [...document.querySelectorAll("[fx-action] button, [fx-action] input, button[fx-action]")].filter((c) => !c.matches("[data-check-again]"));
+  const again = document.querySelector("[data-check-again]");
+  return calls.length > 5 && calls.every((c) => c.disabled) && !!again && !again.disabled;
+})()`);
+const controlsOn = () => b.eval<boolean>(`!document.querySelector("[data-guarded], [data-held], [data-check-again], [fx-action] button:disabled, [fx-action] input:disabled, button[fx-action]:disabled")`);
+const statusWords = () => b.eval<string>(`[...document.querySelectorAll('[role=status]')].map((s) => s.querySelector('[data-check-again]') ? s.textContent : '').join('')`);
+const WORDS = "No connection. That may not have gone through. Your words are still here. Tap Check again when you are back.Check again";
+const offline = (off: boolean) => b.send("Network.emulateNetworkConditions", { offline: off, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+
+test("(ah) no answer (Dropped Connection; the settings table's reply window): a call with no answer inside the window says so beside its control, the words typed kept, every other control off and Check again on; the read answers and the message goes and the controls come on; a reply after the window is not drawn; a call that cannot leave the page says it at once", { skip }, async () => {
+  const { L, t, srv } = await page({ replyWindow: 1 });
+  try {
+    await b.send("Network.enable");
+    assert.equal(await b.eval(`document.querySelector('meta[name=reply-window]').content`), "1", "the window is the page's, handed to the guard");
+    // a server that takes an add task and never answers: the message comes when the window ends
+    await focusOn(`add-${L}`); await b.type("Eggs");
+    srv.gate.hold = true;
+    await b.key("Enter");
+    await b.until(`document.querySelector('[data-guarded]')`, 1500);                // the tap turned every control off
+    const started = Date.now();
+    await noAnswerStands(L);
+    assert.ok(Date.now() - started > 500, "not before the window ends");
+    assert.equal(await statusWords(), WORDS);
+    assert.equal(await b.eval(`document.getElementById('add-${L}').value`), "Eggs", "the words stand in the field");
+    assert.ok(await offButCheckAgain(), "every other control is off, Check again is on");
+    await settled();
+    await pictures("ah-no-answer");
+    if (process.env.SCREEN_SHOTS) {                                                  // and in light
+      await b.scheme(false); await settled();
+      writeFileSync(join(process.env.SCREEN_SHOTS, "ah-no-answer-light.png"), await b.shot());
+      await b.scheme(true); await settled();
+    }
+    // the server answers again: Check again draws the page from its read, the typed words kept
+    await b.eval(`document.querySelector('[data-check-again]').click()`);
+    await b.until(`!document.querySelector('[data-check-again]')`, 4000);
+    await settled();
+    assert.ok(await controlsOn(), "the message is gone, the controls are on");
+    assert.equal(await b.eval(`document.getElementById('add-${L}').value`), "Eggs", "a redraw keeps the typed words");
+    assert.deepEqual(await rowsOf(L), ["Milk", "Bread", "Coffee beans"], "the add never landed");
+    // the same with a reply that comes after the window: nothing of it is drawn before Check again
+    await focusOn(`add-${L}`);
+    await b.key("Enter");
+    await noAnswerStands(L);
+    srv.gate.release();                                                              // the add lands, its reply comes late
+    await new Promise((r) => setTimeout(r, 700));
+    assert.deepEqual(await rowsOf(L), ["Milk", "Bread", "Coffee beans"], "a late reply shows nothing");
+    assert.equal(await statusWords(), WORDS, "the message stands");
+    assert.ok(await offButCheckAgain());
+    await b.until(`(() => { const a = document.querySelector('[data-check-again]'); if (a && !a.disabled) a.click(); return document.querySelectorAll('#tasks-${L} li').length === 4 && !document.querySelector('[data-check-again]'); })()`, 6000);
+    await settled();
+    assert.deepEqual(await rowsOf(L), ["Milk", "Bread", "Coffee beans", "Eggs"]);
+    assert.ok(await controlsOn());
+    // a call that cannot leave the page at all, with Check again: it meets no answer too while the page is offline
+    await offline(true);
+    await focusOn(`check-${t.milk}`); await b.key(" ");
+    await noAnswerStands(L);
+    assert.equal(await statusWords(), WORDS);
+    assert.ok(await offButCheckAgain());
+    await b.eval(`document.querySelector('[data-check-again]').click()`);
+    await b.until(`!document.querySelector('[data-check-again]:disabled') && !document.querySelector('[data-guarded]')`, 5000);
+    await new Promise((r) => setTimeout(r, 400));
+    assert.equal(await statusWords(), WORDS, "Check again met no answer: the message stays and it takes a tap");
+    assert.ok(await offButCheckAgain());
+    await offline(false);
+    await b.eval(`document.querySelector('[data-check-again]').click()`);
+    await b.until(`!document.querySelector('[data-check-again]')`, 5000);
+    await settled();
+    assert.ok(await controlsOn());
+  } finally { await offline(false); srv.gate.release(); await srv.close(); }
+});
+
+test("(ai) no answer on a page that has no read: the sign in card says the words alone, with no Check again, and its button is on at once", { skip }, async () => {
+  const { srv } = await page({ signedIn: false, replyWindow: 1 });
+  try {
+    await b.send("Network.enable");
+    await b.type("ana@example.com");
+    await focusOn("password"); await b.type("battery");
+    srv.gate.hold = true;
+    await focusOn("signin-go"); await b.key(" ");
+    await b.until(`document.getElementById('signin-said').textContent.startsWith('No connection.')`, 5000);
+    assert.equal(await b.eval(`document.getElementById('signin-said').textContent`), "No connection. That may not have gone through. Your words are still here.");
+    assert.equal(await b.eval(`!document.querySelector('[data-check-again]') && !document.getElementById('signin-go').disabled && !document.getElementById('email').disabled`), true, "no Check again; the controls are on at once");
+    assert.equal(await b.eval(`document.getElementById('email').value`), "ana@example.com", "the words typed are kept");
+    srv.gate.release();
+    await offline(true);
+    await b.eval(`document.getElementById('signin-go').click()`);
+    await b.until(`document.getElementById('signin-said').textContent.startsWith('No connection.')`, 3000);
+    assert.equal(await b.eval(`!document.querySelector('[data-check-again]') && !document.getElementById('signin-go').disabled`), true);
+    await offline(false);
+    await pictures("ai-signin-no-answer");
+  } finally { await offline(false); srv.gate.release(); await srv.close(); }
+});
+
+test("(aj) no answer, on a list someone else is on: until Check again has read, the Assignee control's names are off with the other controls, and on again after", { skip }, async () => {
+  const { srv, session, store, L, t } = await page({ replyWindow: 1 });
+  try {
+    let mail: Mail | undefined;
+    answer(await act(store, deps(), "request sign up", null, { email: "bo@example.com" }, (m) => { mail = m; }));
+    const bo = answer(await act(store, deps(), "finish sign up", null,
+      { "actor id": mail!.actorId, "link token": mail!.token, email: "bo@example.com", password: "correct horse staple", "user name": "Bo" })).value.sessionTokenDigest as string;
+    answer(await act(store, deps(), "invite", session, { "list id": L, email: "bo@example.com" }, (m) => { mail = m; }));
+    answer(await act(store, deps(), "accept", bo, { "invitation token": mail!.token }));
+    await b.go(`${srv.url}/lists`); await placed();
+    if (!(await b.eval<boolean>(`document.getElementById('open-${L}').open`))) await openCard(L);
+    const names = `#assignee-pop-${t.milk} [fx-action] button`;        // the names that call an action: a marked or greyed name calls none
+    assert.equal(await b.eval<boolean>(`[...document.querySelectorAll('${names}')].length > 1 && [...document.querySelectorAll('${names}')].every((x) => !x.disabled)`), true, "on, before");
+    await focusOn(`add-${L}`); await b.type("Eggs");
+    srv.gate.hold = true;
+    await b.key("Enter");
+    await b.until(`!!document.querySelector('[role=status] [data-check-again]')`, 5000);
+    assert.equal(await b.eval<boolean>(`[...document.querySelectorAll('${names}')].every((x) => x.disabled)`), true, "off until Check again has read");
+    await b.eval(`document.querySelector('[data-check-again]').click()`);
+    await b.until(`!document.querySelector('[data-check-again]')`, 4000);
+    await settled();
+    assert.equal(await b.eval<boolean>(`[...document.querySelectorAll('${names}')].every((x) => !x.disabled)`), true, "on again");
+  } finally { srv.gate.release(); await srv.close(); }
 });
