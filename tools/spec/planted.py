@@ -227,6 +227,16 @@ def name_optional(v):   # Rename's name may be left out or blank and no rule ref
             eff_of(x)["value"] = "rfs_2_3"
 
 
+def author_optional(v):   # Make's author may be left out or blank, and no rule refuses it
+    op = ops_of(v)[0]
+    sigc_of(op)["snake2"][1]["tag"] = "MkSnakeOpt"
+    op["sig"]["value"]["sigr"]["value"].pop(2)               # invalid-author leaves the refuses line with the rule that named it (Operation 3)
+    v["rules"][:] = [x for x in v["rules"] if not refuses(x, "rfs_1_3")]
+    for x in v["rules"]:
+        if refuses(x) and x["value"]["value"]["a"] == "act_1" and eff_of(x)["value"] == "rfs_1_4":
+            eff_of(x)["value"] = "rfs_1_3"
+
+
 def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     out = []
 
@@ -497,8 +507,38 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
           lambda v: rs(v).append(do("act_2", e_set("VGive", "rec_1", "fld_1_3", V("Src", "SVal", ref("inp_2_2"))))), [("give-held-field", "act_2"), ("form-without-a-meaning", "act_2")])
     # unit `spec-first: a rule with no meaning yet stands beside the rules that run, and no page can say one unheard`, step 2: a give of a value and a replace with what the host allocates
     # unit `spec-first: every rule that sets a field is read as a list of fields set`, step 4: in an action that makes the record, a give of a value is a set of the new record
-    make_("a value is given to a field every record carries: a field some rule names is no field an input gives",
-          lambda v: rs(v).append(do("act_1", e_set("VGive", "rec_1", "fld_1_2", V("Src", "SVal", ref("inp_1_1"))))), [("carry-broken", "act_1")])
+    # a field every record carries is given on every call that makes the record (unit `spec-first: a field every record carries is given on every call that makes it`)
+    give_author = lambda val, cond=None: do("act_1", e_set("VGive", "rec_1", "fld_1_3", V("Src", "SVal", val)), cond)
+    author_is = lambda op: V("Cond", "CCmp", cmp_(ref("inp_1_2"), op, V("Val", "VBlank")))
+
+    def author_gives(*rules):
+        def f(v):
+            author_optional(v)
+            rs(v).extend(copy.deepcopy(list(rules)))
+        return f
+    make_("the author may be left out or blank, no refusal names it, and every list carries an author", author_gives(), [("carry-broken", "act_1")])
+    make_("a default where the author is blank, and no rule for an author the caller sends", author_gives(give_author(ref("inp_1_1"), author_is("OEq"))), [("carry-broken", "act_1")])
+    make_("a default where the author is blank, and the author where it is not: given in every case, and refused until the cover by cases is read for a give",
+          author_gives(give_author(ref("inp_1_1"), author_is("OEq")), give_author(ref("inp_1_2"), author_is("ONeq"))), [("carry-broken", "act_1")])
+    make_("the author given the author, which may be left out or blank", author_gives(give_author(ref("inp_1_2"))), [("carry-broken", "act_1")])
+    make_("the author given the word blank", lambda v: rs(v).append(give_author(V("Val", "VBlank"))), [("carry-broken", "act_1")])
+    # a value that is no text the call carries: a bound (the interpreter gives a field no operand that is not a text) and an input the action does not have (no call carries it)
+    make_("the author given a bound", lambda v: rs(v).append(give_author(V("Val", "VBound", "bnd_1"))), [("carry-broken", "act_1")])
+    make_("the author given an input the action has not", lambda v: rs(v).append(give_author(ref("inp_1_9"))), [("carry-broken", "act_1")])
+    # the record made under a condition (Task's [Add]): a field given under the same one is given wherever the record is made, and under another it is not. The answer then reads a list
+    # no rule is sure to have made, which is the point every one of them has
+    differ = lambda op: V("Cond", "CCmp", cmp_(ref("inp_1_1"), op, ref("inp_1_2")))
+
+    def made_where(op):
+        def f(v):
+            for x in rs(v):
+                if x["tag"] == "PRun" and x["value"]["value"]["a"] == "act_1" and eff_of(x)["tag"] == "ESet" and eff_of(x)["value"]["src"]["tag"] == "SHost":
+                    x["value"]["value"]["cnd"] = V("Cnd", "CIf", differ("ONeq"))
+            rs(v).append(give_author(ref("inp_1_2"), differ(op)))
+        return f
+    make_("the list made under a condition, and the author given under the same: the author is given wherever a list is made", made_where("ONeq"), [("no-key-input", "act_1")])
+    make_("the list made under a condition, and the author given under its denial", made_where("OEq"), [("no-key-input", "act_1"), ("carry-broken", "act_1")])
+    make_("the list made on every call, and the author given under a condition", lambda v: rs(v).append(give_author(ref("inp_1_2"), differ("ONeq"))), [("carry-broken", "act_1")])
 
     # unit `spec-first: every rule that sets a field is read as a list of fields set`, step 5: a replace with what is blank leaves the field with nothing
     make_("a replace of a field every record carries from an input that may be left out or blank, and no refusal names it", name_optional, [("carry-broken", "act_2")])
@@ -640,18 +680,29 @@ def answers(term: dict) -> list[dict]:
 
     # an input marked optional: the signature keeps the mark, and a blank or left-out one is no refusal (Input 8 speaks of the others alone); no field is recorded of it (Input 18)
     def optional_author(v):
-        op = ops_of(v)[0]
-        sigc_of(op)["snake2"][1]["tag"] = "MkSnakeOpt"
-        sigr = op["sig"]["value"]["sigr"]["value"]
-        sigr.pop(2)                                              # invalid-author leaves the refuses line with the rule that named it (Operation 3)
-        rs(v)[:] = [x for x in rs(v) if not (refuses(x, "rfs_1_3"))]
-        for x in rs(v):
-            if refuses(x) and x["value"]["value"]["a"] == MAKE and eff_of(x)["value"] == "rfs_1_4":
-                eff_of(x)["value"] = "rfs_1_3"
+        author_optional(v)
+        drop_carry(v, "fld_1_3")                                 # a list may have no author then, so no rule says every list carries one
     case("an input marked optional", optional_author, [
         (MAKE, ["x", LEFT], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x)]"), (MAKE, ["x", ""], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x)]"),
         (MAKE, ["x", "y"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x,fld_1_3=y)]"), (MAKE, ["x", NOT], "refused invalid-request"),
         (MAKE, ["x", "!y"], "refused invalid-request"), (MAKE, [LEFT, "y"], "refused invalid-name"), (MAKE, ["x"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x)]")])
+
+    # a field every list carries, given by a rule: with no condition and a value that cannot be nothing, from another input, from its own, or from an optional one whose blank a refusal names
+    give_author = lambda val: do("act_1", e_set("VGive", "rec_1", "fld_1_3", V("Src", "SVal", ref(val))))
+
+    def author_from_name(v):
+        author_optional(v)
+        rs(v).append(give_author("inp_1_1"))
+    case("a rule gives the author the name, whatever the author sent", author_from_name, [
+        (MAKE, ["x", "y"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x,fld_1_3=x)]"), (MAKE, ["x", LEFT], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x,fld_1_3=x)]")])
+    case("a rule gives the author the author", lambda v: rs(v).append(give_author("inp_1_2")), [
+        (MAKE, ["x", "y"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x,fld_1_3=y)]"), (MAKE, ["x", ""], "refused invalid-author")])
+
+    def author_refused(v):
+        sigc_of(ops_of(v)[0])["snake2"][1]["tag"] = "MkSnakeOpt"
+        rs(v).append(give_author("inp_1_2"))
+    case("a rule gives the author the author, which is marked optional and whose blank a refusal names", author_refused, [
+        (MAKE, ["x", "y"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x,fld_1_3=y)]"), (MAKE, ["x", LEFT], "refused invalid-author"), (MAKE, ["x", ""], "refused invalid-author")])
 
     # unit `spec-first: every rule that sets a field is read as a list of fields set`, step 5: the name may be left out or blank where a refusal of Rename names a blank name: the replace
     # never sets the name to nothing, because the call is refused first

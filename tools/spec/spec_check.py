@@ -28,8 +28,9 @@ step 4; assets/design/spec-first/step-1.md, item 8).
   no-invalid-request    an action has an effect rule, or a rule or an answer arm that reads the record the call names behind a refusal for it, or an
                         input that no answer rule of it looks up (EXISTS or no EXISTS), and its refuses line does not list invalid-request
                         (Execution Contract Input 3, 8, 10)
-  carry-broken          an action gives a record a field that is neither the key the host allocates nor one of the action's inputs, where a
-                        rule says EVERY record MUST carry the field; or replaces such a field with a value that can be nothing (an optional input,
+  carry-broken          an action makes a record that may lack a field a rule says EVERY record MUST carry: the field is not the key the host allocates,
+                        no rule of the action gives it wherever the record is made, a value that cannot be nothing, and it is not an input no rule names, which
+                        the signature does not mark optional or whose blank a refusal names an answer for; or replaces such a field with a value that can be nothing (an optional input,
                         a stored field, blank) where neither a refusal of the action nor the rule's own condition shuts out the blank input
   take-from-caller      an input of an action is spelled as the field a rule says the action MUST NOT take from the business caller
   identify-twice        two rules say the atom identifies one record by two different fields
@@ -290,7 +291,7 @@ def info_defs() -> list[dict]:
                    addr=concat2(lst(ry("r")), concat2(ccall("cndAddr", k_), ccall("srcReads", ry("src")))))
     # a give from the host is a record made (the key the host allocates); a give of a value is a field set no run gives a meaning, and newFormPoints refuses it (verbPoints reads a give of a value beside it: a held field)
     give = tcases("Src", ry("src"), [("SHost", "h", UNIT, info("give", a_, rec=ry("r"), fld_=ry("fld"), cond=k_)),
-                                      ("SVal", "v", TT("Val"), info("giveval", a_, rec=ry("r"), fld_=ry("fld"), cond=k_, more_reads=ccall("srcReads", ry("src")),
+                                      ("SVal", "v", TT("Val"), info("giveval", a_, rec=ry("r"), fld_=ry("fld"), cond=k_, more_reads=ccall("srcReads", ry("src")), nothing=ccall("srcNothing", ds, a_, ry("src")), vname=ccall("srcName", ry("src")),
                                                                     addr=concat2(ccall("cndAddr", k_), ccall("srcReads", ry("src")))))])
     body = tcases("Run", u, [("RDo", "x", TT("RDoArgs"), tcases("Eff", ra("RDoArgs", "eff"), [
         ("ERefuse", "w", S, info("refuse", a_, rfs=V("w"), cond=k_)),
@@ -482,16 +483,42 @@ def chk_defs() -> list[dict]:
                                      match(ccall("fldWords", ds, tget("BNoTakeArgs", "r", V("x")), tget("BNoTakeArgs", "fld", V("x"))), FALSE, "w", L(S), ccall("spelled", V("d"), V("w")))),
                                 lst(crec("Problem", point=lit("take-from-caller"), action=act, at=lst(V("n")))), lst()))], default=lst()))], default=lst()))),
                   "point 9: no input of an action is spelled as a field a rule says the action MUST NOT take from the business caller"))
-    # a record an action gives carries every field a rule says EVERY record of it carries: the key the host allocates, or an input of the action
+    # a record an action makes carries every field a rule says EVERY record of it carries, on every call: the key the host allocates; or a field a rule of the action gives
+    # wherever the record is made (it has no condition, or each part of it is a part of the condition the record is made under) and whose value cannot be nothing; or, where no rule of the action names the field, the input of its name, which the signature does not mark optional or whose blank a
+    # refusal names an answer for. A field given only under a condition of its own is refused and named, whatever the other rules say: the cover by cases is not read for a give
+    out.append(CF("blankShut", [("act", S), ("infos", L(TYC("RInfo"))), ("i", S)], B,
+                  any_of(prim("lists.bind", prim("lists.filter", lam("q", TYC("RInfo"), and_(eqs(cget("RInfo", "action", V("q")), V("act")), eqs(cget("RInfo", "kind", V("q")), lit("refuse")))), V("infos")),
+                              lam("q", TYC("RInfo"), prim("lists.map", lam("m", TT("Cmp"), icall("cmpSays", V("m"), V("i"), TRUE)), cget("RInfo", "cmps", V("q")))))),
+                  "a refusal of the action names an answer for this input where it is blank"))
+    out.append(CF("inputGives", [("d", TYI("ActDecl")), ("act", S), ("infos", L(TYC("RInfo"))), ("w", L(S))], B,
+                  match(prim("lists.find", lam("j", I32, match(I.nth(I.get("ActDecl", "ins", V("d")), V("j")), FALSE, "x", L(S), icall("eqWords", V("x"), V("w")))),
+                             I.indices(prim("lists.length", I.get("ActDecl", "ins", V("d"))))), FALSE, "j", I32,
+                        or_(not_(match(I.nth(I.get("ActDecl", "opts", V("d")), V("j")), FALSE, "o", B, V("o"))),
+                            ccall("blankShut", V("act"), V("infos"), cat(lit("inp_"), I.get("ActDecl", "no", V("d")), lit("_"), prim("literals.printInt32", V("j")))))),
+                  "an input is spelled with these words, and it is not blank on any call the action admits: the signature does not mark it optional, or a refusal names the blank"))
+    out.append(CF("refGiven", [("d", TYI("ActDecl")), ("act", S), ("infos", L(TYC("RInfo"))), ("n", S)], B,
+                  any_of(prim("lists.map", lam("j", I32, and_(eqs(cat(lit("inp_"), I.get("ActDecl", "no", V("d")), lit("_"), prim("literals.printInt32", V("j"))), V("n")),
+                                                              or_(not_(match(I.nth(I.get("ActDecl", "opts", V("d")), V("j")), FALSE, "o", B, V("o"))), ccall("blankShut", V("act"), V("infos"), V("n"))))),
+                               I.indices(prim("lists.length", I.get("ActDecl", "ins", V("d")))))),
+                  "the input constant names an input of the action, and it is not blank on any call the action admits: the signature does not mark it optional, or a refusal names the blank"))
+    out.append(CF("givesOf", [("act", S), ("infos", L(TYC("RInfo"))), ("r", S), ("f", S)], L(TYC("RInfo")),
+                  prim("lists.filter", lam("v", TYC("RInfo"), and_(and_(eqs(cget("RInfo", "action", V("v")), V("act")), eqs(cget("RInfo", "kind", V("v")), lit("giveval"))),
+                                                                   and_(eqs(cget("RInfo", "rec", V("v")), V("r")), eqs(cget("RInfo", "fld", V("v")), V("f"))))), V("infos")),
+                  "the rules of the action that give this field of the record it makes a value"))
+    # the value the rule gives is an input of the action (its source names one, and only a reference does) that no call the action admits leaves blank: text the contract lets pass
+    always = lambda v: and_(and_(cget("RInfo", "canon", v), ccall("holdsIn", cget("RInfo", "lits", V("g")), cget("RInfo", "lits", v))),
+                            and_(not_(eqs(cget("RInfo", "vname", v), lit(""))), ccall("refGiven", V("d"), V("act"), V("infos"), cget("RInfo", "vname", v))))
+    out.append(CF("fieldGiven", [("ds", TYI("Decls")), ("d", TYI("ActDecl")), ("act", S), ("infos", L(TYC("RInfo"))), ("g", TYC("RInfo")), ("f", S)], B,
+                  or_(eqs(V("f"), cget("RInfo", "fld", V("g"))),
+                      let([("gs", ccall("givesOf", V("act"), V("infos"), cget("RInfo", "rec", V("g")), V("f")))],
+                          ite(icall("eqZ", prim("lists.length", V("gs")), num(0)),
+                              match(ccall("fldWords", ds, cget("RInfo", "rec", V("g")), V("f")), FALSE, "w", L(S), ccall("inputGives", V("d"), V("act"), V("infos"), V("w"))),
+                              any_of(prim("lists.map", lam("v", TYC("RInfo"), always(V("v"))), V("gs")))))),
+                  "the record the action makes has this field on every call it admits"))
     broken = lambda g, infos_: any_of(prim("lists.bind", rs, lam("r", TT("Rule"), tcases("Rule", V("r"), [("PChk", "c", TT("Chk"), tcases("Chk", V("c"), [("BCarry", "x", TT("BCarryArgs"),
         ite(eqs(tget("BCarryArgs", "r", V("x")), cget("RInfo", "rec", g)),
             prim("lists.map", lam("e", TT("FaE"), tcases("FaE", V("e"), [("FaOf", "y", TT("FaOfArgs"),
-                not_(or_(eqs(tget("FaOfArgs", "fld", V("y")), cget("RInfo", "fld", g)),
-                         and_(match(ccall("fldWords", ds, cget("RInfo", "rec", g), tget("FaOfArgs", "fld", V("y"))), FALSE, "w", L(S), ccall("spelled", V("d"), V("w"))),
-                              # a field some rule of the action gives a value is not the input's: the rule's own condition and value decide whether it is there
-                              not_(any_of(prim("lists.map", lam("v", TYC("RInfo"), and_(and_(eqs(cget("RInfo", "action", V("v")), act), eqs(cget("RInfo", "kind", V("v")), lit("giveval"))),
-                                                                                       and_(eqs(cget("RInfo", "rec", V("v")), cget("RInfo", "rec", g)),
-                                                                                            eqs(cget("RInfo", "fld", V("v")), tget("FaOfArgs", "fld", V("y")))))), infos_)))))))])),
+                not_(ccall("fieldGiven", ds, V("d"), act, infos_, g, tget("FaOfArgs", "fld", V("y")))))])),
                      tget("BCarryArgs", "fae", V("x"))), lst()))], default=lst()))], default=lst()))))
     # a replace of a field every record carries leaves the field with nothing where its value can be nothing (an optional input left out or blank, a field the record lacks, the word
     # blank) and no refusal of the action names an answer for that blank input: the field stands in no record then
@@ -503,9 +530,7 @@ def chk_defs() -> list[dict]:
                   any_of(prim("lists.bind", V("rs"), lam("q", TT("Rule"), carry_rule))),
                   "a rule says EVERY record of the kind carries the field"))
     out.append(CF("shutOut", [("act", S), ("infos", L(TYC("RInfo"))), ("g", TYC("RInfo"))], B,
-                  and_(not_(eqs(cget("RInfo", "vname", V("g")), lit(""))),
-                       any_of(prim("lists.bind", prim("lists.filter", lam("q", TYC("RInfo"), and_(eqs(cget("RInfo", "action", V("q")), V("act")), eqs(cget("RInfo", "kind", V("q")), lit("refuse")))), V("infos")),
-                                   lam("q", TYC("RInfo"), prim("lists.map", lam("m", TT("Cmp"), icall("cmpSays", V("m"), cget("RInfo", "vname", V("g")), TRUE)), cget("RInfo", "cmps", V("q"))))))),
+                  and_(not_(eqs(cget("RInfo", "vname", V("g")), lit(""))), ccall("blankShut", V("act"), V("infos"), cget("RInfo", "vname", V("g")))),
                   "a refusal of the action names an answer for the blank input the value of the rule is"))
     out.append(CF("replBroken", [("act", S), ("rs", L(TT("Rule"))), ("infos", L(TYC("RInfo"))), ("g", TYC("RInfo"))], B,
                   and_(and_(and_(cget("RInfo", "nothing", V("g")), ccall("carriedBy", V("rs"), cget("RInfo", "rec", V("g")), cget("RInfo", "fld", V("g")))), not_(ccall("shutOut", V("act"), V("infos"), V("g")))),

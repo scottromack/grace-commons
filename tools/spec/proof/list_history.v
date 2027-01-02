@@ -17,18 +17,24 @@ Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdl
    theorems below are its lemmas: those that say no more than a clause of it (the store's two statements and Invariant 2.1) are gone, and git keeps them. *)
 From Stdlib Require Import micromega.Lia.
 Require Import grace.spec_tree grace.spec_interp grace.spec_data meaning_i reading writes answers theorems.
-Require meaning bridge the_two_theorems.
+Require meaning bridge the_two_theorems lits.
 Require Import wf_link stores_kept answered_total judge_new.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 Definition lst : Spec := grace.spec_data.List.
 Definition rules := spec_rules lst.
 
-(* List marks no input optional (the mark is kept in each action's declaration, and none of List's four has one) *)
-Lemma list_no_optional : NoOptional lst.
+(* List marks no input optional (the mark is kept in each action's declaration, and none of List's four has one): a fact of List's, said here, and no spec's *)
+Lemma list_no_optional : forall a, In a (decls_acts (declsOf lst)) -> forall o, In o (actDecl_opts a) -> o = false.
 Proof.
   intros a Ha o Ho.
   assert (H : forallb (fun a => forallb (fun o => negb o) (actDecl_opts a)) (decls_acts (declsOf lst)) = true) by (vm_compute; reflexivity).
   rewrite forallb_forall in H. specialize (H a Ha). rewrite forallb_forall in H. specialize (H o Ho). apply negb_true_iff in H. exact H.
+Qed.
+
+Lemma list_optnone : forall h st c cx, read_call lst h st c = Some cx -> OptNone cx.
+Proof.
+  intros h st c cx Hr o Ho. destruct (lits.read_call_facts lst h st c cx Hr) as [Hd [Hru [Hf _]]]. apply find_some in Hf. destruct Hf as [Hin _].
+  rewrite Hd in Hin. exact (list_no_optional _ Hin o Ho).
 Qed.
 
 Definition x_give : RDoArgs := Build_RDoArgs "act_1" (Cnd_CNone tt) (Eff_ESet (Build_ESetArgs (Verb_VGive tt) "rec_1" "fld_1_1" (Src_SHost tt))).
@@ -314,7 +320,7 @@ Lemma inputs_text2 : forall h st c cx, read_call lst h st c = Some cx -> (exists
   exists t1 t2, ctx_inputs cx = [Input_Text t1; Input_Text t2].
 Proof.
   intros h st c cx Hr [i1 [i2 H]] Hn Hc. destruct (wf_of_check lst list_passes_the_check h st c cx Hr) as [Hwf _].
-  destruct (inputs_text_of cx Hwf Hn Hc (optnone_of lst h st c cx list_no_optional Hr)) as [Hall _]. rewrite H in Hall.
+  destruct (inputs_text_of cx Hwf Hn Hc (list_optnone h st c cx Hr)) as [Hall _]. rewrite H in Hall.
   destruct (Hall i1 (or_introl eq_refl)) as [t1 ->]. destruct (Hall i2 (or_intror (or_introl eq_refl))) as [t2 ->]. exists t1, t2. exact H.
 Qed.
 
@@ -812,7 +818,7 @@ Qed.
 (* State 1, Check 1.1: every list in the store carries list id, name and author. *)
 Theorem list_state_1 : forall st lg, Hist st lg -> forall s, In s st -> has3 s.
 Proof.
-  intros st lg H s Hs. pose proof (hist_is_hists st lg H) as Hh. pose proof (stores_kept lst list_passes_the_check list_no_optional st Hh) as Sk.
+  intros st lg H s Hs. pose proof (hist_is_hists st lg H) as Hh. pose proof (stores_kept lst list_passes_the_check st Hh) as Sk.
   destruct (kinds_kept lst list_passes_the_check st Hh s Hs) as [d [Hd Hn]].
   assert (Hr : stored_rec s = "rec_1").
   { assert (Hin : In (recDecl_name d) (List.map recDecl_name (decls_recs (declsOf lst)))) by (apply in_map; exact Hd).
