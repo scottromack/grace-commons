@@ -659,6 +659,21 @@ def main() -> int:
     cres = {r["label"]: r for r in R.run(ROOT / "library" / "atoms" / "credential.idd", json.loads(subprocess.run(
         [sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(ROOT / "library/atoms/credential.idd")],
         capture_output=True, text=True, check=True).stdout))}
+    # `another effective-active credential EXISTS for the pair` (Operation 65), as `no effective-active credential EXISTS for the pair` (Operation 18) is said
+    p65 = next((x["detail"] for x in cres["Operation 65"]["shapes"] if x["shape"] == "predicate" and x["detail"].get("predicate") == "exists"), {})
+    check("another record than the addressed one, holding a Term", p65.get("except") == "addressed" and p65["term"] == "effective-active credential"
+          and p65["for"] == "pair" and p65["record"] == "credential", cres["Operation 65"])
+    cw = lambda *ws: " ".join(f"(ConsW w_{x} " for x in ws[:-1]) + f"(BaseW w_{ws[-1]})" + ")" * (len(ws) - 1)
+    cex = lambda head, *keys: R.parse_tree("(CExistsFor " + " ".join(f"(AWords {x})" for x in (head, *keys)) + ")")
+    for what, node in (("a record that is not the page's", cex(cw("another", "effective-active", "task"), cw("the", "pair"))),
+                       ("a class the page has no Term for", cex(cw("another", "credential"), cw("the", "pair"))),
+                       ("a pair the page has no Term for", cex(cw("another", "effective-active", "credential"), cw("the", "nothing"))),
+                       ("no article before the pair", cex(cw("another", "effective-active", "credential"), cw("pair"))),
+                       ("the absence form", cex(cw("no", "effective-active", "credential"), cw("the", "pair"))),
+                       ("a key of two parts", cex(cw("another", "effective-active", "credential"), cw("the", "pair"), cw("the", "credential", "id")))):
+        check(f"`another ... EXISTS for the pair` leaves out {what}", R.exists_another(node, clx) is None, what)
+    check("`another effective-active credential EXISTS for the pair` is read", R.exists_another(
+        cex(cw("another", "effective-active", "credential"), cw("the", "pair")), clx) is not None, None)
     check("retain, a frame with what is kept beyond it", after(cres["Operation 17"], "retain").get("beyond", {})
           .get("detail", {}).get("field") == "verifier", cres["Operation 17"])
     check("check BEFORE, a frame on the order of steps", after(cres["Operation 20"], "check").get("before", {})
@@ -695,9 +710,6 @@ def main() -> int:
           and p66.detail["of"]["detail"]["input"] == "credential material", p66)
     p22 = R.resolve_pred("the check function answers no match".split(), clx, cver)
     check("the <seam function> answers no <word>", p22.detail.get("answer") == "match" and p22.detail["negated"], p22)
-    p65 = R.resolve_pred("a credential beside the credential id is effective-active for the pair".split(), clx, crot)
-    check("another record than the addressed one, holding a Term", p65.detail.get("except") == "addressed"
-          and p65.detail["term"] == "effective-active credential", p65)
     check("check ... against the record a choice names", after(cres["Operation 70"], "check").get("latest")
           == "registration instant" and after(cres["Operation 70"], "check").get("tie") == "credential id", cres["Operation 70"])
     check("check <input> against <field> PER the <input>'s <seam function>", cres["Operation 21"]["shapes"][-1]["detail"]

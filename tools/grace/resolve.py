@@ -568,8 +568,8 @@ def held_field(val: "Res", lx: Lexicon) -> str | None:
 
 
 def role_of(ws: list[str], lx: Lexicon, acts: list[Action]) -> dict | None:
-    """`the prior credential`, `the successor`, `a successor credential` (Credential Operation 35 to 41, 58 to 64): a
-    record in a role the page's Term actors names (`a successor credential; a prior credential`), no state and no Term
+    """`the prior credential`, `the successor`, `a successor` (Credential Operation 35 to 41, 58 to 64): a
+    record in a role the page's Term actors names (`a successor; a prior credential`), no state and no Term
     of its own. The role whose `<role> <record> id` is a field of the record (Successor Credential Id) is the new record
     the action records; another role, in an action whose key input addresses a record, is that record."""
     core = strip_det(list(ws))[0]
@@ -594,7 +594,11 @@ def role_of(ws: list[str], lx: Lexicon, acts: list[Action]) -> dict | None:
     own = lx.terms.get(f"{r} {lx.record}")
     if (r in lx.members and lx.members[r] not in lx.field_sets) or r == lx.record \
             or (own is not None and not own.startswith(f"the {lx.record} ")) \
-            or not re.search(rf"\ban? {re.escape(r)} {re.escape(lx.record)}\b", lx.terms.get("actors", "")):
+            or not (re.search(rf"\ban? {re.escape(r)} {re.escape(lx.record)}\b", lx.terms.get("actors", ""))
+                    # or the role named alone in Term actors (`a successor`), with a Term line of its own that says which
+                    # record it is (Credential Term successor: `the credential an admitted rotate records ...`)
+                    or (re.search(rf"\ban? {re.escape(r)}\b", lx.terms.get("actors", ""))
+                        and lx.terms.get(r, "").startswith(f"the {lx.record} "))):
         return None
     if f"{r} {lx.record} id" in lx.fields:
         return {"which": "new", "role": r}
@@ -1568,12 +1572,6 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     if "takes" in ws and (fn := seam_fn(ws[:ws.index("takes")], lx)) and re.search(r"\bfrom [a-z ]+ to an? ", lx.terms[fn]):
         return Res("predicate", phrase, {"predicate": "takes", "function": fn,
                                          "of": resolve(ws[ws.index("takes") + 1:], lx, acts).__dict__})
-    # `a credential beside the credential id is effective-active for the pair` (Credential Operation 65): another
-    # record than the one the key addresses, holding a Term of the page for the pair
-    if (m := re.fullmatch(rf"an? {re.escape(lx.record)} beside the {re.escape(lx.key)} is ([a-z-]+) for the ([a-z ]+)",
-                          phrase)) and f"{m.group(1)} {lx.record}" in lx.terms and m.group(2) in lx.terms:
-        return Res("predicate", phrase, {"predicate": "exists", "record": lx.record, "term": f"{m.group(1)} {lx.record}",
-                                         "for": m.group(2), "except": "addressed"})
     # `the pair has no effective-active credential` (Credential Operation 19), as `no effective-active credential
     # EXISTS for the pair` (Operation 18) reads
     if "has" in ws and ws[ws.index("has") + 1:ws.index("has") + 2] in (["no"], ["a"], ["an"]) \
@@ -2071,6 +2069,22 @@ def exists_by_key(n, lx: Lexicon, acts: list[Action]) -> "Res | None":
         "predicate": "exists", "negated": False, "record": lx.record, "where": {lx.key: val.__dict__}})
 
 
+def exists_another(n, lx: Lexicon) -> "Res | None":
+    """`another effective-active credential EXISTS for the pair` (Credential Operation 65, read as Operation 6 and 18 read
+    `no effective-active credential EXISTS for the pair`): another record than the one the key addresses, holding a Term of
+    the page for the pair. Any other form of `another` answers None and goes the way it went."""
+    if n[0] != "CExistsFor" or len(n) != 3:
+        return None
+    head, key = words_of(n[1]), words_of(n[2])
+    if len(head) < 3 or head[0] != "another" or head[-1] != lx.record or key[:1] != ["the"]:
+        return None
+    term, pair = " ".join(head[1:]), " ".join(key[1:])
+    if term not in lx.terms or pair not in lx.terms:
+        return None
+    return Res("predicate", f"another {term} EXISTS for the {pair}", {
+        "predicate": "exists", "record": lx.record, "term": term, "for": pair, "except": "addressed"})
+
+
 def resolve_rule(tree, lx: Lexicon) -> dict:
     """Every phrase of one tree. Returns {"shapes": [...]} or raises Stop at the first phrase that fails."""
     shapes: list[Res] = []
@@ -2118,6 +2132,9 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             # with one wording, is the condition `a list carries the list id` is (unit `spec-first: Operation 10 of
             # List says existence as Operation 11 does, once the tools read it`)
             if clause.sole and (p := exists_by_key(n, lx, acts)) is not None:
+                shapes.append(p)
+                return {"pred": p.__dict__}
+            if (p := exists_another(n, lx)) is not None:
                 shapes.append(p)
                 return {"pred": p.__dict__}
             shapes.append(Res("predicate", "EXISTS", {"predicate": "exists"}))

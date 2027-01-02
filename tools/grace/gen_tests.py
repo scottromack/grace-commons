@@ -884,7 +884,7 @@ def form(a: dict) -> str:
             and LX_CLASS(a["exists"][0]["detail"].get("term")):
         return "class-exists"   # `(no) effective-active credential EXISTS for the pair / the credential id` (Credential)
     if "pred" in a and a["pred"]["detail"].get("predicate") == "exists" and a["pred"]["detail"].get("except") == "addressed":
-        return "class-other"    # `a credential beside the credential id is effective-active for the pair` (Operation 65)
+        return "class-other"    # `another effective-active credential EXISTS for the pair` (Operation 65)
     if "pred" in a and a["pred"]["detail"].get("setting") and a["pred"]["detail"].get("predicate") == "declares":
         return "setting"        # `the credential type names no default validity` (Credential Operation 87, 88)
     if "pred" in a and a["pred"]["detail"].get("function") and a["pred"]["detail"].get("predicate") in (
