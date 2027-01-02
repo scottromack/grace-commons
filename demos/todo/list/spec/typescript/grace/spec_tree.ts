@@ -861,9 +861,18 @@ export interface LEffArgs {
 
 
 /**
+ * The arguments of LOnly, in the order the grammar gives them
+ */
+export interface LOnlyArgs {
+  readonly bar: Bar;
+  readonly cnn: Cnn;
+}
+
+
+/**
  * A Lat of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type Lat = { readonly tag: "LCnd"; readonly value: LCndArgs } | { readonly tag: "LBoth"; readonly value: LBothArgs } | { readonly tag: "LEff"; readonly value: LEffArgs };
+export type Lat = { readonly tag: "LCnd"; readonly value: LCndArgs } | { readonly tag: "LBoth"; readonly value: LBothArgs } | { readonly tag: "LEff"; readonly value: LEffArgs } | { readonly tag: "LOnly"; readonly value: LOnlyArgs };
 
 
 /**
@@ -1029,6 +1038,76 @@ export interface UNoAnswerFldArgs {
 
 
 /**
+ * The arguments of UAnswerFldEvery, in the order the grammar gives them
+ */
+export interface UAnswerFldEveryArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of UOrder, in the order the grammar gives them
+ */
+export interface UOrderArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of UOrderTwo, in the order the grammar gives them
+ */
+export interface UOrderTwoArgs {
+  readonly r: string;
+  readonly rpl: string;
+  readonly fld: string;
+  readonly fld2: string;
+}
+
+
+/**
+ * The arguments of UOrderThen, in the order the grammar gives them
+ */
+export interface UOrderThenArgs {
+  readonly r: string;
+  readonly rpl: string;
+  readonly fld: string;
+  readonly fld2: string;
+  readonly fld3: string;
+}
+
+
+/**
+ * The arguments of URecSup, in the order the grammar gives them
+ */
+export interface URecSupArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of URecList, in the order the grammar gives them
+ */
+export interface URecListArgs {
+  readonly r: string;
+  readonly rce: ReadonlyArray<RcE>;
+}
+
+
+/**
+ * The arguments of URecSameOn, in the order the grammar gives them
+ */
+export interface URecSameOnArgs {
+  readonly r: string;
+  readonly rol: Rol;
+  readonly fae: ReadonlyArray<FaE>;
+  readonly rol2: Rol;
+}
+
+
+/**
  * The arguments of URoleStand, in the order the grammar gives them
  */
 export interface URoleStandArgs {
@@ -1190,7 +1269,7 @@ export interface UNoRetainBeyondArgs {
 /**
  * A UEff of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type UEff = { readonly tag: "ULeave"; readonly value: ULeaveArgs } | { readonly tag: "UStand"; readonly value: UStandArgs } | { readonly tag: "ULeaveStanding"; readonly value: ULeaveStandingArgs } | { readonly tag: "UStamp"; readonly value: UStampArgs } | { readonly tag: "URecNone"; readonly value: URecNoneArgs } | { readonly tag: "URecCarried"; readonly value: URecCarriedArgs } | { readonly tag: "URecFlds"; readonly value: URecFldsArgs } | { readonly tag: "UGiveCarried"; readonly value: UGiveCarriedArgs } | { readonly tag: "UAssignFresh"; readonly value: UAssignFreshArgs } | { readonly tag: "UReplBlank"; readonly value: UReplBlankArgs } | { readonly tag: "UReplBlanks"; readonly value: UReplBlanksArgs } | { readonly tag: "UNoStamp"; readonly value: UNoStampArgs } | { readonly tag: "UNoChange"; readonly value: UNoChangeArgs } | { readonly tag: "UNoChangeOther"; readonly value: UNoChangeOtherArgs } | { readonly tag: "UNoRecordBeside"; readonly value: UNoRecordBesideArgs } | { readonly tag: "URecTerm"; readonly value: string } | { readonly tag: "UTakeAs"; readonly value: UTakeAsArgs } | { readonly tag: "UAnswerNone"; readonly value: string } | { readonly tag: "UAnswerNoFld"; readonly value: UAnswerNoFldArgs } | { readonly tag: "UNoAnswer"; readonly value: string } | { readonly tag: "UNoAnswerFld"; readonly value: UNoAnswerFldArgs } | { readonly tag: "URoleStand"; readonly value: URoleStandArgs } | { readonly tag: "URecAsOf"; readonly value: URecAsOfArgs } | { readonly tag: "URecOn"; readonly value: URecOnArgs } | { readonly tag: "URecNoOn"; readonly value: URecNoOnArgs } | { readonly tag: "URecDerivedOf"; readonly value: URecDerivedOfArgs } | { readonly tag: "UAssignOf"; readonly value: UAssignOfArgs } | { readonly tag: "UAnswerOf"; readonly value: UAnswerOfArgs } | { readonly tag: "URecNew"; readonly value: URecNewArgs } | { readonly tag: "UNoRetainBeyondOf"; readonly value: UNoRetainBeyondOfArgs } | { readonly tag: "URecOne"; readonly value: string } | { readonly tag: "URecOneWith"; readonly value: URecOneWithArgs } | { readonly tag: "UJournal"; readonly value: string } | { readonly tag: "UJournalEvery"; readonly value: string } | { readonly tag: "UTakeOutOne"; readonly value: UTakeOutOneArgs } | { readonly tag: "UTakeOutEvery"; readonly value: UTakeOutEveryArgs } | { readonly tag: "URecAs"; readonly value: URecAsArgs } | { readonly tag: "URecDerived"; readonly value: URecDerivedArgs } | { readonly tag: "UGive"; readonly value: UGiveArgs } | { readonly tag: "UNoRecordField" } | { readonly tag: "UNoRetain"; readonly value: string } | { readonly tag: "UNoRetainBeyond"; readonly value: UNoRetainBeyondArgs };
+export type UEff = { readonly tag: "ULeave"; readonly value: ULeaveArgs } | { readonly tag: "UStand"; readonly value: UStandArgs } | { readonly tag: "ULeaveStanding"; readonly value: ULeaveStandingArgs } | { readonly tag: "UStamp"; readonly value: UStampArgs } | { readonly tag: "URecNone"; readonly value: URecNoneArgs } | { readonly tag: "URecCarried"; readonly value: URecCarriedArgs } | { readonly tag: "URecFlds"; readonly value: URecFldsArgs } | { readonly tag: "UGiveCarried"; readonly value: UGiveCarriedArgs } | { readonly tag: "UAssignFresh"; readonly value: UAssignFreshArgs } | { readonly tag: "UReplBlank"; readonly value: UReplBlankArgs } | { readonly tag: "UReplBlanks"; readonly value: UReplBlanksArgs } | { readonly tag: "UNoStamp"; readonly value: UNoStampArgs } | { readonly tag: "UNoChange"; readonly value: UNoChangeArgs } | { readonly tag: "UNoChangeOther"; readonly value: UNoChangeOtherArgs } | { readonly tag: "UNoRecordBeside"; readonly value: UNoRecordBesideArgs } | { readonly tag: "URecTerm"; readonly value: string } | { readonly tag: "UTakeAs"; readonly value: UTakeAsArgs } | { readonly tag: "UAnswerNone"; readonly value: string } | { readonly tag: "UAnswerNoFld"; readonly value: UAnswerNoFldArgs } | { readonly tag: "UNoAnswer"; readonly value: string } | { readonly tag: "UNoAnswerFld"; readonly value: UNoAnswerFldArgs } | { readonly tag: "UAnswerArm"; readonly value: string } | { readonly tag: "UAnswerNoRec"; readonly value: string } | { readonly tag: "UAnswerEvery"; readonly value: string } | { readonly tag: "UAnswerFldEvery"; readonly value: UAnswerFldEveryArgs } | { readonly tag: "UOrder"; readonly value: UOrderArgs } | { readonly tag: "UOrderTwo"; readonly value: UOrderTwoArgs } | { readonly tag: "UOrderThen"; readonly value: UOrderThenArgs } | { readonly tag: "URecSup"; readonly value: URecSupArgs } | { readonly tag: "URecList"; readonly value: URecListArgs } | { readonly tag: "URecSameOn"; readonly value: URecSameOnArgs } | { readonly tag: "URoleStand"; readonly value: URoleStandArgs } | { readonly tag: "URecAsOf"; readonly value: URecAsOfArgs } | { readonly tag: "URecOn"; readonly value: URecOnArgs } | { readonly tag: "URecNoOn"; readonly value: URecNoOnArgs } | { readonly tag: "URecDerivedOf"; readonly value: URecDerivedOfArgs } | { readonly tag: "UAssignOf"; readonly value: UAssignOfArgs } | { readonly tag: "UAnswerOf"; readonly value: UAnswerOfArgs } | { readonly tag: "URecNew"; readonly value: URecNewArgs } | { readonly tag: "UNoRetainBeyondOf"; readonly value: UNoRetainBeyondOfArgs } | { readonly tag: "URecOne"; readonly value: string } | { readonly tag: "URecOneWith"; readonly value: URecOneWithArgs } | { readonly tag: "UJournal"; readonly value: string } | { readonly tag: "UJournalEvery"; readonly value: string } | { readonly tag: "UTakeOutOne"; readonly value: UTakeOutOneArgs } | { readonly tag: "UTakeOutEvery"; readonly value: UTakeOutEveryArgs } | { readonly tag: "URecAs"; readonly value: URecAsArgs } | { readonly tag: "URecDerived"; readonly value: URecDerivedArgs } | { readonly tag: "UGive"; readonly value: UGiveArgs } | { readonly tag: "UNoRecordField" } | { readonly tag: "UNoRetain"; readonly value: string } | { readonly tag: "UNoRetainBeyond"; readonly value: UNoRetainBeyondArgs };
 
 
 /**
@@ -1350,9 +1429,37 @@ export type Cmp = { readonly tag: "CmpOf"; readonly value: CmpOfArgs } | { reado
 
 
 /**
+ * The arguments of UIn, in the order the grammar gives them
+ */
+export interface UInArgs {
+  readonly val: Val;
+  readonly setn: string;
+}
+
+
+/**
+ * The arguments of UNin, in the order the grammar gives them
+ */
+export interface UNinArgs {
+  readonly val: Val;
+  readonly setn: string;
+}
+
+
+/**
+ * The arguments of UAny, in the order the grammar gives them
+ */
+export interface UAnyArgs {
+  readonly nmv: string;
+  readonly op: Op;
+  readonly val: Val;
+}
+
+
+/**
  * A UCmp of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type UCmp = { readonly tag: "UMal"; readonly value: Val } | { readonly tag: "UNmal"; readonly value: Val };
+export type UCmp = { readonly tag: "UMal"; readonly value: Val } | { readonly tag: "UNmal"; readonly value: Val } | { readonly tag: "UIn"; readonly value: UInArgs } | { readonly tag: "UNin"; readonly value: UNinArgs } | { readonly tag: "UAny"; readonly value: UAnyArgs };
 
 
 /**
@@ -1499,6 +1606,54 @@ export interface UFnRefusesArgs {
 
 
 /**
+ * The arguments of UFnTakes, in the order the grammar gives them
+ */
+export interface UFnTakesArgs {
+  readonly nmv: string;
+  readonly val: Val;
+}
+
+
+/**
+ * The arguments of UFnAnswers, in the order the grammar gives them
+ */
+export interface UFnAnswersArgs {
+  readonly nmv: string;
+  readonly qn: Qn;
+  readonly nmv2: string;
+}
+
+
+/**
+ * The arguments of UFnSays, in the order the grammar gives them
+ */
+export interface UFnSaysArgs {
+  readonly nmv: string;
+  readonly nmv2: string;
+}
+
+
+/**
+ * The arguments of UNamesB, in the order the grammar gives them
+ */
+export interface UNamesBArgs {
+  readonly val: Val;
+  readonly qn: Qn;
+  readonly bnd: string;
+}
+
+
+/**
+ * The arguments of UFilterField, in the order the grammar gives them
+ */
+export interface UFilterFieldArgs {
+  readonly inp: string;
+  readonly op: Op;
+  readonly val: Val;
+}
+
+
+/**
  * The arguments of UMatches, in the order the grammar gives them
  */
 export interface UMatchesArgs {
@@ -1513,7 +1668,7 @@ export interface UMatchesArgs {
 /**
  * A UPrt of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type UPrt = { readonly tag: "UIs"; readonly value: UIsArgs } | { readonly tag: "UIsNot"; readonly value: UIsNotArgs } | { readonly tag: "UCarries"; readonly value: UCarriesArgs } | { readonly tag: "UCarriesF"; readonly value: UCarriesFArgs } | { readonly tag: "UFound"; readonly value: UFoundArgs } | { readonly tag: "UFoundFor"; readonly value: UFoundForArgs } | { readonly tag: "UNames"; readonly value: UNamesArgs } | { readonly tag: "UFnRefuses"; readonly value: UFnRefusesArgs } | { readonly tag: "UDbRefuses" } | { readonly tag: "UActAnswers"; readonly value: string } | { readonly tag: "UOmits"; readonly value: string } | { readonly tag: "UMatches"; readonly value: UMatchesArgs };
+export type UPrt = { readonly tag: "UIs"; readonly value: UIsArgs } | { readonly tag: "UIsNot"; readonly value: UIsNotArgs } | { readonly tag: "UCarries"; readonly value: UCarriesArgs } | { readonly tag: "UCarriesF"; readonly value: UCarriesFArgs } | { readonly tag: "UFound"; readonly value: UFoundArgs } | { readonly tag: "UFoundFor"; readonly value: UFoundForArgs } | { readonly tag: "UNames"; readonly value: UNamesArgs } | { readonly tag: "UFnRefuses"; readonly value: UFnRefusesArgs } | { readonly tag: "UFnTakes"; readonly value: UFnTakesArgs } | { readonly tag: "UFnAnswers"; readonly value: UFnAnswersArgs } | { readonly tag: "UFnSays"; readonly value: UFnSaysArgs } | { readonly tag: "UNamesB"; readonly value: UNamesBArgs } | { readonly tag: "UFilterField"; readonly value: UFilterFieldArgs } | { readonly tag: "UDbRefuses" } | { readonly tag: "UActAnswers"; readonly value: string } | { readonly tag: "UOmits"; readonly value: string } | { readonly tag: "UMatches"; readonly value: UMatchesArgs };
 
 
 /**
@@ -1603,6 +1758,52 @@ export type Src = { readonly tag: "SHost" } | { readonly tag: "SVal"; readonly v
  * A Verb of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
 export type Verb = { readonly tag: "VGive" } | { readonly tag: "VReplace" };
+
+
+/**
+ * The arguments of RcF, in the order the grammar gives them
+ */
+export interface RcFArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of RcAs, in the order the grammar gives them
+ */
+export interface RcAsArgs {
+  readonly r: string;
+  readonly val: Val;
+  readonly fld: string;
+}
+
+
+/**
+ * A RcE of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type RcE = { readonly tag: "RcF"; readonly value: RcFArgs } | { readonly tag: "RcAs"; readonly value: RcAsArgs };
+
+
+/**
+ * The arguments of BarRec, in the order the grammar gives them
+ */
+export interface BarRecArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * A Bar of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Bar = { readonly tag: "BarE"; readonly value: Eff } | { readonly tag: "BarU"; readonly value: UEff } | { readonly tag: "BarRec"; readonly value: BarRecArgs };
+
+
+/**
+ * A Cnn of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Cnn = { readonly tag: "CnnC"; readonly value: Cond } | { readonly tag: "CnnU"; readonly value: UCnd };
 
 
 /**

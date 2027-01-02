@@ -26,7 +26,8 @@ concrete GraceTypedEng of GraceTyped = {
     -- a reference and a value: as they stand, and as they lead a comparison (`IF principal reference EQUALS blank`: an input may lose its article there, an older spelling)
     Ref, Val = { s : Str ; l : Str } ;
     UVal = { s : Str ; l : Str ; i : Alone } ;      -- i: the value is an instant, so only a field that is an instant takes it
-    Cnd, Eff, Src = Str ;
+    Cnd, Eff, Src, Setn, Pys, Bar, Cnn = Str ;
+    RcE, [RcE] = { s : Str ; u : Alone } ;      -- u: an item says what it is recorded as
     Verb = { s : Str ; k : Kind } ;
     Cg, [Cg], FaE, [FaE], FaaE, [FaaE], FlE, [FlE] = Str ;
     Gi, [Gi], Gp, [Gp], Gd, [Gd], Mb, [Mb], Ps, Pw, Pp, Qp, [Qp], Qs, Bd, Bq, [Bq], Nc, [Nc], Ci, [Ci] = Str ;
@@ -53,6 +54,8 @@ concrete GraceTypedEng of GraceTyped = {
     bareOnly : FldR -> Str -> Str = \f, s -> case f.alone of { Said => s ; NotSaid => variants {} } ;
     -- a stored field said with its owner, and the list of the fields an answer carries
     owned : Str -> Str -> Str = \r, f -> "the" ++ r ++ "'s" ++ f ;
+    rising : Str = variants { "," ++ "earliest" ++ "first" ; "ascending" ; "," ++ "rising" } ;
+    two : Str -> FldR -> FldR -> Str = \p, f, k -> "two" ++ p ++ "sharing" ++ variants { "a" ; "an" } ++ f.sg ++ "by" ++ k.sg ++ variants { "ascending" ; "," ++ "ascending" ; "," ++ "rising" } ;
     orSaid : Alone -> Alone -> Alone = \x, y -> case x of { Said => Said ; NotSaid => y } ;
     -- a join of parts is a condition no Cond reads where one of its parts is (an EXISTS in a join, a part no run gives a meaning yet); else it is the Cond's and has no tree here
     joinOnly : { s : Str ; u : Alone } -> { s : Str ; u : Alone } -> Str -> Str = \p, ps, j -> case orSaid p.u ps.u of { Said => p.s ++ j ++ ps.s ; NotSaid => variants {} } ;
@@ -244,6 +247,26 @@ concrete GraceTypedEng of GraceTyped = {
 
     PLat a l = l.c ++ a ++ "MUST" ++ l.e ;
     LEff m a c u = { c = c ; e = u } ;
+    LOnly m a b c = { c = "" ; e = b ++ "ONLY" ++ "IF" ++ c } ;
+    BarE m a e = e ;
+    BarU m a e = e ;
+    BarRec m a r f = "record" ++ variants { "a" ; "an" } ++ f.sg ;
+    CnnC m a c = c ;
+    CnnU m a c = c ;
+    UAnswerArm m a p = "answer" ++ p ;
+    UAnswerNoRec m a r = "answer" ++ "no" ++ r ;
+    UAnswerEvery m a r = "answer" ++ "EVERY" ++ "matching" ++ r ;
+    UAnswerFldEvery m a r f = "answer" ++ "the" ++ f.sg ++ "of" ++ "EVERY" ++ "matching" ++ r ;
+    UOrder m a r f = "order" ++ "the" ++ "answer" ++ "by" ++ f.sg ++ rising ;
+    UOrderTwo m a r p f k = "order" ++ two p f k ;
+    UOrderThen m a r p f g k = "order" ++ "the" ++ "answer" ++ "by" ++ f.sg ++ rising ++ "," ++ "and" ++ two p g k ;
+    URecSup m a r f = "record" ++ variants { "a" ; "an" } ++ "supplied" ++ f.sg ;
+    URecList m a r xs = case xs.u of { Said => "record" ++ xs.s ; NotSaid => variants {} } ;
+    RcF m a r f = { s = f.sg ; u = NotSaid } ;
+    RcAs m a r v f = { s = v.l ++ "as" ++ f.sg ; u = Said } ;
+    BaseRcE m a r x y = { s = x.s ++ variants { "and" ; "AND" } ++ y.s ; u = orSaid x.u y.u } ;
+    ConsRcE m a r x xs = { s = x.s ++ "," ++ xs.s ; u = orSaid x.u xs.u } ;
+    URecSameOn m a r o fa q = "record" ++ "the" ++ o ++ "'s" ++ fa ++ "on" ++ "the" ++ q ;
     LCnd m a c e = { c = "IF" ++ c ++ "THEN" ; e = e } ;
     LBoth m a c u = { c = "IF" ++ c ++ "THEN" ; e = u } ;
     ULeave m a r o = "leave" ++ "EVERY" ++ "field" ++ "of" ++ "the" ++ r ++ "other" ++ "than" ++ o ;
@@ -264,9 +287,9 @@ concrete GraceTypedEng of GraceTyped = {
     URecDerivedOf m a r f i o = "record" ++ "the" ++ f.sg ++ "derived" ++ "from" ++ "the" ++ i ++ "as" ++ "the" ++ o ++ "'s" ++ f.sg ;
     UAssignOf m a r o f = "assign" ++ "the" ++ variants { o ; o ++ r } ++ variants { "a" ; "an" } ++ "fresh" ++ f.sg ;
     UAnswerOf m a r o f = "answer" ++ "the" ++ o ++ "'s" ++ f.sg ;
-    URecNew m a r o u = "record" ++ variants { "a" ; "an" } ++ o ++ r ++ "carrying" ++ u.s ;
+    URecNew m a r o u = "record" ++ variants { "a" ; "an" } ++ variants { o ; o ++ r } ++ "carrying" ++ u.s ;
     UNoRetainBeyondOf m a t r o f = "NOT" ++ "retain" ++ t ++ "beyond" ++ "the" ++ o ++ "'s" ++ f.sg ;
-    URecOne m a r = "record" ++ "EXACTLY" ++ "ONE" ++ r ++ "per" ++ variants { "successful" ; "admitted" } ++ "call" ;
+    URecOne m a r = "record" ++ "EXACTLY" ++ "ONE" ++ r ++ variants { "per" ++ variants { "successful" ; "admitted" } ++ "call" ; "" } ;
     URecOneWith m a r cs = "record" ++ "EXACTLY" ++ "ONE" ++ r ++ "carrying" ++ cs ;
     CgCall a r i = "the" ++ i ++ "of" ++ "the" ++ "call" ;
     CgSeam a r f = "the" ++ f.sg ++ variants { "the" ++ "seam" ++ "supplies" ; "the" ++ "host" ++ "allocated" ++ variants { [] ; "for" ++ "the" ++ "call" } ; "the" ++ "host" ++ "supplied" ++ variants { [] ; "for" ++ "the" ++ "call" } } ;
@@ -313,7 +336,7 @@ concrete GraceTypedEng of GraceTyped = {
     SHost m a r = "the" ++ "host" ++ "allocated" ++ "for" ++ "the" ++ "call" ;
     SVal m a r v = v.s ;
 
-    BIdentify ac r f = ac ++ "MUST" ++ "identify" ++ "a" ++ r ++ "by" ++ variants { owned r f.sg ; "the" ++ f.sg } ;    -- the record's own field, or the field with no owner said
+    BIdentify ac r f = ac ++ "MUST" ++ "identify" ++ variants { "a" ; "an" } ++ r ++ "by" ++ variants { owned r f.sg ; "the" ++ f.sg } ;    -- the record's own field, or the field with no owner said
     BCarry r fa = "EVERY" ++ r ++ "MUST" ++ "carry" ++ fa ;
     BMayCarry r f = "a" ++ r ++ "MAY" ++ "carry" ++ variants { f.sg ; "a" ++ f.sg ; "an" ++ f.sg } ;      -- the field, with the article of the page (`a credential name`, `an expiry instant`) or without (`note`)
     BNoTake a r f ac = bareOnly f (a ++ "MUST" ++ "NOT" ++ "take" ++ "a" ++ f.sg ++ "from" ++ ac) ;
@@ -327,7 +350,7 @@ concrete GraceTypedEng of GraceTyped = {
                    find = "no" ++ "two" ++ r ++ "records" ++ "sharing" ++ "a" ++ f.sg ++ "across" ++ "the" ++ "committed" ++ "versions" ; says = Both } ;
     SSame r f = { rule = "a" ++ r ++ "'s" ++ f.sg ++ "MUST" ++ "NOT" ++ "change" ++ "between" ++ "two" ++ "versions" ++ "of" ++ "the" ++ r ;
                   find = "every" ++ r ++ "'s" ++ f.sg ++ "the" ++ "same" ++ "in" ++ "every" ++ "version" ++ "of" ++ "the" ++ r ; says = Both } ;
-    SNoChange r f = { rule = "an" ++ "action" ++ "MUST" ++ "NOT" ++ "change" ++ "a" ++ r ++ "'s" ++ f.sg ; find = "" ; says = RuleOnly } ;
+    SNoChange r f = { rule = variants { "an" ++ "action" ; "the" ++ "atom" } ++ "MUST" ++ "NOT" ++ "change" ++ variants { "a" ; "an" } ++ r ++ "'s" ++ f.sg ; find = "" ; says = RuleOnly } ;
     SStays r f = { rule = "a" ++ f.sg ++ "a" ++ "deleted" ++ r ++ "carried" ++ "MUST" ++ "NOT" ++ "name" ++ "a" ++ r ++ "again" ; find = "" ; says = RuleOnly } ;
     SKeep r d f g = { rule = "" ; says = FindOnly ;
                       find = "across" ++ "two" ++ "successive" ++ "versions" ++ "of" ++ "a" ++ r ++ "whose" ++ d.pl ++ "differ" ++ "," ++ "the" ++ f.sg ++ "and" ++ "the" ++ g.sg ++ "unchanged" } ;
@@ -367,6 +390,9 @@ concrete GraceTypedEng of GraceTyped = {
     CLat m a u = u ;
     UMal m a x = x.l ++ "is" ++ "malformed" ;
     UNmal m a x = x.l ++ "is" ++ "not" ++ "malformed" ;
+    UIn m a x n = x.l ++ "IS" ++ "IN" ++ "the" ++ n ;
+    UNin m a x n = x.l ++ "IS" ++ "NOT" ++ "IN" ++ "the" ++ n ;
+    UAny m a n o y = variants { "a" ; "an" } ++ n ++ o ++ y.s ;
     CCmp m a c = c ;
     CAnd m a c t = c ++ "AND" ++ t ;
     ConjOf m a c = c ;
@@ -400,6 +426,11 @@ concrete GraceTypedEng of GraceTyped = {
     UFoundFor m a q n w = q ++ n ++ "EXISTS" ++ "for" ++ "the" ++ w ;
     UNames m a v q n = v.l ++ "names" ++ q ++ n ;
     UFnRefuses m a n v = "the" ++ n ++ "refuses" ++ v.s ;
+    UFnTakes m a n v = "the" ++ n ++ "takes" ++ v.s ;
+    UFnAnswers m a n q w = "the" ++ n ++ "answers" ++ q ++ w ;
+    UFnSays m a n w = "the" ++ n ++ "answers" ++ w ;
+    UNamesB m a v q n = v.l ++ "names" ++ q ++ n ;
+    UFilterField m a i o y = "a" ++ i ++ "names" ++ "a" ++ "field" ++ "whose" ++ "value" ++ o ++ y.s ;
     UDbRefuses m a = "the" ++ "database" ++ "refuses" ++ "the" ++ "write" ;
     UActAnswers m a r = a ++ "answers" ++ variants { "a" ; "an" } ++ r ;
     UOmits m a i = "the" ++ "call" ++ "omits" ++ "the" ++ "optional" ++ i ;

@@ -463,10 +463,13 @@ class Lexicon:
         self.cited: dict[str, int] = {}                      # a cited name -> its Term line in Shared vocabulary
         self.fields: dict[tuple, tuple] = {}                 # a field's words -> (record constant, record words, field constant)
         self.proj_of: dict[tuple, set] = {}                  # a Projection's words -> the words of the fields it is the Projection of
+        self.groups: dict[str, list[str]] = {}               # `writing action` -> [`[Add]`, `[Reply]`]: a Term line's one name for several actions
         self.admitted: dict[str, str] = {}                   # `admitted register` -> `[Register]`: an older spelling of the action
         self.input_words: set[tuple] = set()                 # the words of every input of every action (a field said with no owner may not be one)
         self.fld_info: dict[str, tuple] = {}                 # a field constant -> (record constant, record words, field words)
         self.spelled: set[tuple] = set()                      # the names of the records and the fields, as a heading and as a Projection say them
+        self.set_members: dict[str, list[str]] = {}          # a value set's constant -> its members as the page spells them
+        self.set_names: list[tuple] = []                     # every value set's words and line
         self.vs_words: list[list[str]] = []                  # the words of each value set of the page
         self.mem_word: dict[str, str] = {}                   # a member constant -> the member's word
         self.references: list[dict] = []                     # a field a record holds as a reference to the record an Identity line identifies by it
@@ -474,6 +477,11 @@ class Lexicon:
         self.roles: list[tuple] = []                         # the Term lines that say which record they are: (line, words, the record's words, Nmd or Rcd)
         self.named: list[tuple] = []                         # each Term line no other name takes: its Trm constant, its words, its line (a named value of the page, UNamed, when no input says those words)
         self.shared: list[dict] = []                         # fields of the same words in two records that no Identity line decides: both trees stand
+
+    def once(self, name: str, typ: str, lin: str, line: int) -> None:
+        """A constant two arms of one action may both give (`found(...)` said of two records): made for the first and not again."""
+        if (typ, lin) not in self.said:
+            self.add(name, typ, lin, line)
 
     def add(self, name: str, typ: str, lin: str, line: int) -> str:
         """A constant is named by its place on the page (`act_2`: the page's second action; see PLACE), never by its
@@ -512,15 +520,26 @@ def cited_names(t: Tree, word_of: dict[str, str]) -> list[Tree]:
     return out
 
 
-def set_names(t: Tree) -> list[Tree]:
-    """The names of the value sets a Term value sets line declares: each `name = member | member` part (a part that only
-    lists words, or the empty line, declares none)."""
+def member_word(m: Tree, word_of: dict[str, str]) -> str:
+    """One member of a value set as the page spells it: a word, words joined by a space, or words joined by an underscore."""
+    if m.name == "MbSn":
+        return "_".join(word_of[x.args[0].name] for x in elems(m.args[0]))
+    if m.name == "MbMany":
+        return " ".join([word_of[m.args[0].name]] + [word_of[w.name] for w in elems(m.args[1])])
+    return word_of[m.args[0].name]                     # MbOne, and RfOf of a line that lists its members as references
+
+
+def set_names(t: Tree) -> list[tuple[Tree, list[Tree]]]:
+    """The value sets a Term value sets line declares, each `name = member | member` part, as its name and its members' trees (a part
+    that only lists words, or the empty line, declares none)."""
     out = []
     stack = [t]
     while stack:
         n = stack.pop(0)
-        if n.name in ("PsOf", "PsNoted", "LValueSets", "LValueSetsNote"):
-            out.append(n.args[0])
+        if n.name in ("PsOf", "PsNoted"):
+            out.append((n.args[0], elems(n.args[1])))
+        elif n.name in ("LValueSets", "LValueSetsNote"):
+            out.append((n.args[0], elems(n.args[1])))
         stack += [a for a in n.args if not a.implicit]
     return out
 
@@ -539,6 +558,17 @@ def term_roles(text: str) -> list[tuple[int, list[str], list[str], str]]:
         for m in rx.finditer(text):
             out.append((text.count("\n", 0, m.start()) + 1, m.group(1).split(), m.group(2).split(), kind))
     return sorted(out)
+
+
+# a Term line that names several actions as one (`Term writing action: [Add] | [Reply] | [Edit]`): a rule addressed to the name is a rule of each of them
+GROUP = re.compile(r"^Term ([a-z][a-z0-9 -]*?): (\[[^\]\n]+\](?: \| \[[^\]\n]+\])+)", re.M)
+
+
+def plural(ws: list[str]) -> list[str]:
+    """A name said of several: its last word with the English plural a page writes (`stored terminals`, `signed currencies`, `boxes`)."""
+    w = ws[-1]
+    p = w[:-1] + "ies" if re.search(r"[^aeiou]y$", w) else w + "es" if re.search(r"(s|x|z|ch|sh)$", w) else w + "s"
+    return ws[:-1] + [p]
 
 
 def term_lines(text: str) -> list[tuple[int, list[str]]]:
@@ -726,11 +756,13 @@ def pre_lexicon(lx: Lexicon, trees: dict, by_entry: dict, word_of: dict[str, str
             taken.add(tuple(rw))
     vi = 0
     for r, t in by_form.get("Term value sets", []):
-        for n in set_names(t):
+        for n, members in set_names(t):
             w = words_of(n, word_of)
             vi += 1
             lx.vs_words.append(w)
             lx.add(f"vs_{vi}", "Vs", lin_snake_or_words(w, False), r["no"])
+            lx.set_members[f"vs_{vi}"] = [member_word(m, word_of) for m in members]
+            lx.set_names.append((w, r["no"]))
             taken.add(tuple(w))
     ci = 0
     for w in lx.cited:
@@ -786,13 +818,18 @@ def ops_lexicon(lx: Lexicon, ops: list[tuple[int, Tree]], by_entry: dict, word_o
             lx.refusal_of[lx.add(f"rfs_{ai}_{ri}", f"Rfs {ac}", gf_str(w), hl)] = (key, w)
         arms = []
         for pi, arm in enumerate(elems(a.args[0]), 1):
+            if arm.name in ("ArmCall", "ArmSet", "ArmCiteCall"):       # an arm that carries something may be answered by its member's name alone (`answer verified`)
+                lx.once(f"pys_{ai}_{pi}", f"Pys {ac}", gf_str(lx.mem_word[arm.args[0].name]), hl)
+            if arm.name == "ArmSet":                 # and an outcome with its reason by the reason (`answer no-active-credential`): a member of the one value set the arm carries
+                for k, w in enumerate(lx.set_members.get(arm.args[1].name, []), 1):
+                    lx.once(f"pys_{ai}_{pi}_{k}", f"Pys {ac}", gf_str(w), hl)
             if arm.name == "ArmMem":
                 w = lx.mem_word[arm.args[0].name]
                 lx.add(f"pay_{ai}_{pi}", f"Pay {ac}", gf_str(w), hl)
                 arms.append(w)
             elif arm.name == "ArmFld":
                 _, rw, fw = lx.fld_info[arm.args[1].name]
-                lx.add(f"pay_{ai}_{pi}", f"Pay {ac}", f"owned ({lin_words(rw)}) ({lin_words(fw)})", hl)
+                lx.add(f"pay_{ai}_{pi}", f"Pay {ac}", f"variants {{ owned ({lin_words(rw)}) ({lin_words(fw)}) ; \"the\" ++ {lin_words(fw)} }}", hl)   # the record's field, or the field with no owner said (an older spelling)
                 arms.append(" ".join(fw))
             elif arm.name == "ArmCall":
                 nm = lx.mem_word[arm.args[0].name]
@@ -822,6 +859,11 @@ def write_lexicon(lx: Lexicon, out: Path) -> Path:
     # a named value of the page (UNamed, UWord): a Term line no field, record, member or input is named by, so that `the reason` that is an input is one tree
     for i, (c, w, no) in enumerate([x for x in lx.named if tuple(x[1]) not in lx.input_words and not (x[1][0] in ("normalized", "the") and tuple(x[1][1:]) in lx.input_words)], 1):      # a name that is an input's words, or `normalized` or `the` and an input's, is said as the input is (UNorm)
         lx.add(f"nmv_{i}", "Nmv", lin_words(w), no)
+    # the sets a rule asks membership of: a value set or a Term line's name, said as it is or in its plural
+    names = {tuple(w) for w, _ in lx.set_names} | {tuple(x[1]) for x in lx.named}
+    for i, (w, no) in enumerate(lx.set_names + [(x[1], x[2]) for x in lx.named], 1):
+        pl = plural(list(w))
+        lx.add(f"set_{i}", "Setn", lin_words(w) if tuple(pl) in names else "variants { " + lin_words(w) + " ; " + lin_words(pl) + " }", no)
     fun = "  fun\n" + "\n".join(lx.abs) + "\n" if lx.abs else ""
     lin = "  lin\n" + "\n".join(lx.lin) + "\n" if lx.lin else ""
     (out / "GraceTypedLex.gf").write_text("abstract GraceTypedLex = GraceTyped ** {\n" + fun + "}\n", encoding="utf-8")
@@ -850,6 +892,8 @@ def prepare(text: str) -> tuple[list[tuple[str, str]], str]:
     return [(n, text[:m.start()] + n + text[m.end():]) for n in names], cite
 
 
+# `A writing action MUST`, opening a rule or after THEN: no `An admitted ...` (that is the older spelling of one action, ADMITTED, and a group has none)
+GROUPED = re.compile(r"(?:^|(?<=THEN ))[Aa]n? ([a-z][a-z -]*?)(?= MUST\b)")
 ADMITTED = re.compile(r"\b[Aa]n (admitted [a-z][a-z ]*?)(?= MUST\b| MAY\b| DOES\b| IS\b)")
 
 
@@ -867,6 +911,16 @@ def put_back_admitted(sent: str, admitted: dict) -> tuple[str, bool]:
     return ADMITTED.sub(one, sent), hit
 
 
+def each_action(parts: list[tuple[str, str]], groups: dict[str, list[str]]) -> list[tuple[str, str]]:
+    """`A writing action MUST ...` is one rule of each action its Term line names, as `[A] and [B] MUST ...` is two."""
+    out = []
+    for who, sent in parts:
+        m = GROUPED.search(sent)
+        acts = groups.get(m.group(1)) if m else None
+        out += [(a, sent[:m.start()] + a + sent[m.end():]) for a in acts] if acts else [(who, sent)]
+    return out
+
+
 def first_failure(toks: list[str], err: str | None) -> str:
     m = re.search(r'token (\d+): "?([^"\s]+)"?', err or "")
     if m:
@@ -874,11 +928,12 @@ def first_failure(toks: list[str], err: str | None) -> str:
     return ""
 
 
-def rules_pass(doc: dict, pgf: Path, lang: str = "GraceTypedLexEng", admitted: dict | None = None) -> list[dict]:
+def rules_pass(doc: dict, pgf: Path, lang: str = "GraceTypedLexEng", admitted: dict | None = None, groups: dict | None = None) -> list[dict]:
     rules = [r for r in doc["rules"] if not r["text"].lstrip().startswith(("Deleted:", "PROVISIONAL:"))]
     items, meta, older = [], {}, set()
     for r in rules:
         parts, cite = prepare(r["text"])
+        parts = each_action(parts, groups or {})
         for n, (who, sent) in enumerate(parts):
             lab = f"{r['label']}#{n}"
             sent, spelled = put_back_admitted(sent, admitted or {})
@@ -931,7 +986,9 @@ def typed(page: Path, keep: Path | None = None) -> dict:
     decided: list[str] = []          # what typed.py decides beside carrying trees: empty, since an entry and a signature are trees
     lx = lp["lx"]
     pgf = write_lexicon(lx, keep)
-    rows = rules_pass(doc, pgf, admitted=lx.admitted)
+    known = set(lx.admitted.values())
+    lx.groups = {m.group(1): acts for m in GROUP.finditer(text) if set(acts := m.group(2).split(" | ")) <= known}
+    rows = rules_pass(doc, pgf, admitted=lx.admitted, groups=lx.groups)
     left = [r for r in rows if r["family"] in LEFT_TO_OTHERS]
     thirty_one = [r for r in rows if r["family"] not in LEFT_TO_OTHERS or r["label"] == "Composition note 1"]
     placed = OrderedDict((p, []) for p in PLACES)

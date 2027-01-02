@@ -5257,6 +5257,49 @@
   },
   {
    "type": {
+    "name": "grace.spec_tree.LOnlyArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "bar",
+          "type": {
+           "variable": "grace.spec_tree.Bar"
+          }
+         },
+         {
+          "name": "cnn",
+          "type": {
+           "variable": "grace.spec_tree.Cnn"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of LOnly, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
     "name": "grace.spec_tree.Lat",
     "body": {
      "variables": [],
@@ -5280,6 +5323,12 @@
           "name": "LEff",
           "type": {
            "variable": "grace.spec_tree.LEffArgs"
+          }
+         },
+         {
+          "name": "LOnly",
+          "type": {
+           "variable": "grace.spec_tree.LOnlyArgs"
           }
          }
         ]
@@ -6071,6 +6120,353 @@
           "value": {
            "literal": {
             "string": "The arguments of UNoAnswerFld, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.UAnswerFldEveryArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of UAnswerFldEvery, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.UOrderArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of UOrder, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.UOrderTwoArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "rpl",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld2",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of UOrderTwo, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.UOrderThenArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "rpl",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld2",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld3",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of UOrderThen, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.URecSupArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of URecSup, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.URecListArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "rce",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.RcE"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of URecList, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.URecSameOnArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "rol",
+          "type": {
+           "variable": "grace.spec_tree.Rol"
+          }
+         },
+         {
+          "name": "fae",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.FaE"
+           }
+          }
+         },
+         {
+          "name": "rol2",
+          "type": {
+           "variable": "grace.spec_tree.Rol"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of URecSameOn, in the order the grammar gives them"
            }
           }
          }
@@ -6995,6 +7391,66 @@
           "name": "UNoAnswerFld",
           "type": {
            "variable": "grace.spec_tree.UNoAnswerFldArgs"
+          }
+         },
+         {
+          "name": "UAnswerArm",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "UAnswerNoRec",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "UAnswerEvery",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "UAnswerFldEvery",
+          "type": {
+           "variable": "grace.spec_tree.UAnswerFldEveryArgs"
+          }
+         },
+         {
+          "name": "UOrder",
+          "type": {
+           "variable": "grace.spec_tree.UOrderArgs"
+          }
+         },
+         {
+          "name": "UOrderTwo",
+          "type": {
+           "variable": "grace.spec_tree.UOrderTwoArgs"
+          }
+         },
+         {
+          "name": "UOrderThen",
+          "type": {
+           "variable": "grace.spec_tree.UOrderThenArgs"
+          }
+         },
+         {
+          "name": "URecSup",
+          "type": {
+           "variable": "grace.spec_tree.URecSupArgs"
+          }
+         },
+         {
+          "name": "URecList",
+          "type": {
+           "variable": "grace.spec_tree.URecListArgs"
+          }
+         },
+         {
+          "name": "URecSameOn",
+          "type": {
+           "variable": "grace.spec_tree.URecSameOnArgs"
           }
          },
          {
@@ -8085,6 +8541,141 @@
   },
   {
    "type": {
+    "name": "grace.spec_tree.UInArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "val",
+          "type": {
+           "variable": "grace.spec_tree.Val"
+          }
+         },
+         {
+          "name": "setn",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of UIn, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.UNinArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "val",
+          "type": {
+           "variable": "grace.spec_tree.Val"
+          }
+         },
+         {
+          "name": "setn",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of UNin, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.UAnyArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "nmv",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "op",
+          "type": {
+           "variable": "grace.spec_tree.Op"
+          }
+         },
+         {
+          "name": "val",
+          "type": {
+           "variable": "grace.spec_tree.Val"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of UAny, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
     "name": "grace.spec_tree.UCmp",
     "body": {
      "variables": [],
@@ -8102,6 +8693,24 @@
           "name": "UNmal",
           "type": {
            "variable": "grace.spec_tree.Val"
+          }
+         },
+         {
+          "name": "UIn",
+          "type": {
+           "variable": "grace.spec_tree.UInArgs"
+          }
+         },
+         {
+          "name": "UNin",
+          "type": {
+           "variable": "grace.spec_tree.UNinArgs"
+          }
+         },
+         {
+          "name": "UAny",
+          "type": {
+           "variable": "grace.spec_tree.UAnyArgs"
           }
          }
         ]
@@ -8878,6 +9487,239 @@
   },
   {
    "type": {
+    "name": "grace.spec_tree.UFnTakesArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "nmv",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "val",
+          "type": {
+           "variable": "grace.spec_tree.Val"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of UFnTakes, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.UFnAnswersArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "nmv",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "qn",
+          "type": {
+           "variable": "grace.spec_tree.Qn"
+          }
+         },
+         {
+          "name": "nmv2",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of UFnAnswers, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.UFnSaysArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "nmv",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "nmv2",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of UFnSays, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.UNamesBArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "val",
+          "type": {
+           "variable": "grace.spec_tree.Val"
+          }
+         },
+         {
+          "name": "qn",
+          "type": {
+           "variable": "grace.spec_tree.Qn"
+          }
+         },
+         {
+          "name": "bnd",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of UNamesB, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.UFilterFieldArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "inp",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "op",
+          "type": {
+           "variable": "grace.spec_tree.Op"
+          }
+         },
+         {
+          "name": "val",
+          "type": {
+           "variable": "grace.spec_tree.Val"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of UFilterField, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
     "name": "grace.spec_tree.UMatchesArgs",
     "body": {
      "variables": [],
@@ -8992,6 +9834,36 @@
           "name": "UFnRefuses",
           "type": {
            "variable": "grace.spec_tree.UFnRefusesArgs"
+          }
+         },
+         {
+          "name": "UFnTakes",
+          "type": {
+           "variable": "grace.spec_tree.UFnTakesArgs"
+          }
+         },
+         {
+          "name": "UFnAnswers",
+          "type": {
+           "variable": "grace.spec_tree.UFnAnswersArgs"
+          }
+         },
+         {
+          "name": "UFnSays",
+          "type": {
+           "variable": "grace.spec_tree.UFnSaysArgs"
+          }
+         },
+         {
+          "name": "UNamesB",
+          "type": {
+           "variable": "grace.spec_tree.UNamesBArgs"
+          }
+         },
+         {
+          "name": "UFilterField",
+          "type": {
+           "variable": "grace.spec_tree.UFilterFieldArgs"
           }
          },
          {
@@ -9594,6 +10466,276 @@
           "value": {
            "literal": {
             "string": "A Verb of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.RcFArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of RcF, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.RcAsArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "val",
+          "type": {
+           "variable": "grace.spec_tree.Val"
+          }
+         },
+         {
+          "name": "fld",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of RcAs, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.RcE",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "RcF",
+          "type": {
+           "variable": "grace.spec_tree.RcFArgs"
+          }
+         },
+         {
+          "name": "RcAs",
+          "type": {
+           "variable": "grace.spec_tree.RcAsArgs"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A RcE of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.BarRecArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of BarRec, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Bar",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "BarE",
+          "type": {
+           "variable": "grace.spec_tree.Eff"
+          }
+         },
+         {
+          "name": "BarU",
+          "type": {
+           "variable": "grace.spec_tree.UEff"
+          }
+         },
+         {
+          "name": "BarRec",
+          "type": {
+           "variable": "grace.spec_tree.BarRecArgs"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Bar of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Cnn",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "CnnC",
+          "type": {
+           "variable": "grace.spec_tree.Cond"
+          }
+         },
+         {
+          "name": "CnnU",
+          "type": {
+           "variable": "grace.spec_tree.UCnd"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Cnn of tools/grammar/GraceTyped.gf: one variant for each constructor"
            }
           }
          }

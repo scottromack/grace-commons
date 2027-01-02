@@ -1310,6 +1310,110 @@ class EffectForms(unittest.TestCase):
             self.assertTrue(all(p["verdict"] == "one tree" and p.get("prints back") and p.get("place") == "PLat" for p in rows[key]["parts"]), key)
 
 
+class SetsAndGroups(unittest.TestCase):
+    """The unit `spec-first: a set by its name, a name for several actions, and the rest of Credential's calls are read`, steps 2 and 5: a value against a set the page names
+    (by its name or its plural), a name for several actions (a rule addressed to it is one rule of each), ONLY IF as a bar on the effect, an answer by its name, what a host
+    function answers, and the three spellings; and what has no tree: a set no line names, a member an arm does not carry, a bar behind an IF, a group the page does not declare.
+    `credential+` is Credential's page with the two Term lines (`match`, `outdated`) that the unit `atom: Credential says what its two functions answer` gives it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix="typed-sets-")
+        cls.pgf, cls.rep = {}, {}
+        text = (ROOT / "library" / "atoms" / "credential.idd").read_text(encoding="utf-8")
+        i = text.index("Term renewal test:")
+        j = text.index("\n", i) + 1
+        plus = text[:j] + "\nTerm match: the check function's answer that the presented material matches.\n\nTerm outdated: the renewal test's answer that the recorded verifier is outdated.\n" + text[j:]
+        pages = {"credential": ROOT / "library" / "atoms" / "credential.idd", "credential+": Path(cls.tmp) / "credential-plus.idd"}
+        pages["credential+"].write_text(plus, encoding="utf-8")
+        for name, page in pages.items():
+            d = Path(cls.tmp) / name.replace("+", "-plus")
+            d.mkdir()
+            cls.rep[name] = typed.typed(page, d)
+            cls.pgf[name] = d / "GraceTypedLex.pgf"
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def trees(self, atom, sentence):
+        return typed.parse_sentences(self.pgf[atom], [sentence])[sentence]
+
+    def place(self, atom, sentence, place):
+        got = self.trees(atom, sentence)
+        self.assertEqual(len(got["trees"]), 1, (sentence, got))
+        self.assertTrue(got["trees"][0].startswith(place), got["trees"][0])
+
+    def refused(self, atom, sentence):
+        got = self.trees(atom, sentence)
+        self.assertEqual(got["trees"], [], f"parsed: {got['trees']}")
+        self.assertTrue(got["error"], "no reason was given")
+
+    def test_a_value_is_in_or_not_in_a_set_the_page_names_as_it_is_or_in_its_plural(self):
+        self.place("credential", "IF credential material IS IN the empty materials THEN [Register] MUST answer invalid-request.", "PRun")
+        self.place("credential", "IF a string input EXCEEDS the length bound THEN [Register] MUST answer invalid-request.", "PRun")
+        self.place("credential", "IF credential material IS NOT IN the empty materials THEN [Register] MUST answer invalid-request.", "PRun")
+        self.place("credential", "IF credential material IS IN the empty material THEN [Register] MUST answer invalid-request.", "PRun")      # the name as the page says it, and in its plural
+
+    def test_a_set_no_line_names_has_no_tree(self):
+        self.refused("credential", "IF credential material IS IN the nothing THEN [Register] MUST answer invalid-request.")
+        self.refused("credential", "IF the credential status IS IN the stored terminal states THEN [Rotate] MUST answer not-active.")
+
+    def test_a_name_for_several_actions_is_the_rule_once_for_each(self):
+        rows = {r["label"]: r for r in self.rep["credential"]["rows"]}
+        parts = rows["Operation 27"]["parts"]
+        self.assertEqual([p["two"] for p in parts], ["[Rotate]", "[Revoke]"])
+        self.assertEqual([p["verdict"] for p in parts], ["one tree"] * 2)
+
+    def test_a_group_the_page_does_not_declare_has_no_tree(self):
+        self.refused("credential", "IF principal reference EQUALS blank THEN a resolving action MUST answer invalid-request.")
+        self.refused("credential", "IF principal reference EQUALS blank THEN a forgetting write MUST answer invalid-request.")
+
+    def test_a_group_has_no_older_spelling(self):
+        self.assertEqual(typed.each_action([("", "IF x EQUALS blank THEN an admitted transitioning write MUST answer not-known.")], {"transitioning write": ["[Rotate]", "[Revoke]"]}),
+                         [("", "IF x EQUALS blank THEN an admitted transitioning write MUST answer not-known.")])
+        self.assertEqual([a for a, _ in typed.each_action([("", "A transitioning write MUST NOT change a field.")], {"transitioning write": ["[Rotate]", "[Revoke]"]})], ["[Rotate]", "[Revoke]"])
+
+    def test_only_if_bars_an_effect_and_a_bar_behind_an_if_has_no_tree(self):
+        self.place("credential+", "[Verify] MUST record a verifier ONLY IF the check function answers a match AND the renewal test answers outdated.", "PLat")
+        self.place("credential+", "[Verify] MUST answer verified ONLY IF the check function answers a match.", "PLat")
+        self.refused("credential+", "IF the check function answers a match THEN [Verify] MUST answer verified ONLY IF the check function answers a match.")
+
+    def test_an_answer_by_its_name_and_a_member_an_arm_does_not_carry(self):
+        self.place("credential+", "IF the check function answers a match THEN [Verify] MUST answer verified.", "PLat")
+        self.place("credential+", "IF the check function answers no match THEN [Verify] MUST answer material-mismatch.", "PLat")
+        self.refused("credential+", "IF the check function answers no match THEN [Verify] MUST answer no-such-member.")
+        self.refused("credential+", "IF the check function answers no match THEN [Register] MUST answer material-mismatch.")
+
+    def test_every_matching_record_and_the_order_of_an_answer_are_read(self):
+        self.place("credential", "[Read] MUST answer EVERY matching credential.", "PLat")
+        self.place("credential", "[Read] MUST answer the effective status of EVERY matching credential.", "PLat")
+        self.place("credential", "[Read] MUST order the answer by registration instant, earliest first, and two credentials sharing a registration instant by credential id ascending.", "PLat")
+        self.place("credential", "IF a filter names a field whose value EQUALS blank THEN [Read] MUST answer no credential.", "PLat")
+
+    def test_what_a_host_function_answers_and_a_table_that_names_no_default_validity(self):
+        self.place("credential+", "IF the derivation function takes the presented material THEN [Verify] MUST answer verified.", "PLat")
+        self.place("credential+", "IF the renewal test answers outdated THEN [Verify] MUST answer verified.", "PLat")
+        self.place("credential", "IF expiry instant EQUALS blank AND the credential type names no default validity THEN [Register] MUST answer invalid-request.", "PLat")
+
+    def test_a_field_set_to_a_supplied_value_and_several_in_one_sentence(self):
+        self.place("credential", "[Register] MUST record a supplied expiry instant.", "PLat")
+        self.place("credential", "[Revoke] MUST record revoked by reference, reason as revocation reason and now as revocation instant.", "PLat")
+        self.place("credential", "[Rotate] MUST record the prior credential's principal reference and credential name on the successor.", "PLat")
+
+    def test_the_three_spellings_have_the_meaning_they_had(self):
+        # an beside a, the atom beside an action, and the field's own word for an answer's field
+        for sentence in ("The atom MUST identify a credential by the credential id.", "The atom MUST identify an credential by the credential id.",
+                         "An action MUST NOT change a credential's credential id.", "The atom MUST NOT change a credential's credential id.", "The atom MUST NOT change an credential's credential id."):
+            got = self.trees("credential", sentence)
+            self.assertEqual(len(got["trees"]), 1, (sentence, got))
+
+    def test_no_rule_of_the_two_pages_has_two_trees(self):
+        for atom, rep in self.rep.items():
+            ambiguous = [r["label"] for r in rep["rows"] for p in r["parts"] if p["verdict"] == "ambiguous"]
+            self.assertEqual(ambiguous, [], atom)
+
+
 class LongestName(unittest.TestCase):
     """The unit `spec-first: what an action answers has one form for each thing`, step 8: a record whose name begins a field's (Compensating Workflow's `step`
     and `step number`) reads as the longer name where the field is said, and as the record where the record is. The page is Compensating Workflow's own, put

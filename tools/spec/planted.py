@@ -429,6 +429,24 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
         make_(f"a refusal rule has {what}: a form no run gives a meaning",
               lambda v, c=cmp_plant: rs(v).append(run("RRefuse", a="act_2", cond=V("Cond", "CCmp", c), rfs="rfs_2_4")), [("form-without-a-meaning", "act_2")])
 
+    # unit `spec-first: a set by its name, a name for several actions, and the rest of Credential's calls are read`: what the grammar now reads of a set, an effect, a host function and a bar, each a form no run gives a meaning
+    for what, cmp_plant in (("a value IS IN a set the page names", V("Cmp", "CLat", V("UCmp", "UIn", R("UInArgs", val=ref("inp_2_2"), setn="set_1")))),
+                            ("a value IS NOT IN a set the page names", V("Cmp", "CLat", V("UCmp", "UNin", R("UNinArgs", val=ref("inp_2_2"), setn="set_1")))),
+                            ("an input of a kind a Term line names EXCEEDS a bound", V("Cmp", "CLat", V("UCmp", "UAny", R("UAnyArgs", nmv="nmv_1", op=V("Op", "OEq"), val=ref("inp_2_2")))))):
+        make_(f"a refusal rule has {what}: a form no run gives a meaning",
+              lambda v, c=cmp_plant: rs(v).append(run("RRefuse", a="act_2", cond=V("Cond", "CCmp", c), rfs="rfs_2_4")), [("form-without-a-meaning", "act_2")])
+    lat = lambda a, l: V("Rule", "PLat", R("PLatArgs", a=a, lat=l))
+    make_("a condition says a host function takes a value: a rule of the fifth kind, no run gives it a meaning",
+          lambda v: rs(v).append(lat("act_2", V("Lat", "LCnd", R("LCndArgs", ucnd=V("UCnd", "UOne", V("UPrt", "UFnTakes", R("UFnTakesArgs", nmv="nmv_1", val=ref("inp_2_2")))), eff=V("Eff", "ERefuse", "rfs_2_3"))))),
+          [("form-without-a-meaning", "act_2")])
+    make_("an action answers a member by its name: a rule of the fifth kind, no run gives it a meaning",
+          lambda v: rs(v).append(lat("act_2", V("Lat", "LEff", R("LEffArgs", cnd=V("Cnd", "CNone"), ueff=V("UEff", "UAnswerArm", "pys_2_1"))))), [("form-without-a-meaning", "act_2")])
+    make_("an action answers every matching record: a rule of the fifth kind, no run gives it a meaning",
+          lambda v: rs(v).append(lat("act_2", V("Lat", "LEff", R("LEffArgs", cnd=V("Cnd", "CNone"), ueff=V("UEff", "UAnswerEvery", "rec_1"))))), [("form-without-a-meaning", "act_2")])
+    make_("a bar on an effect with no duty to have it, ONLY IF: a rule of the fifth kind, no run gives it a meaning",
+          lambda v: rs(v).append(lat("act_2", V("Lat", "LOnly", R("LOnlyArgs", bar=V("Bar", "BarRec", R("BarRecArgs", r="rec_1", fld="fld_1_2")),
+                                                                 cnn=V("Cnn", "CnnC", V("Cond", "CCmp", cmp_(ref("inp_2_2"), "OEq", V("Val", "VBlank")))))))), [("form-without-a-meaning", "act_2")])
+
     make_("a check says a record MAY carry a field: a form no run gives a meaning", lambda v: rs(v).append(V("Rule", "PChk", V("Chk", "BMayCarry", R("BMayCarryArgs", r="rec_1", fld="fld_1_2")))),
           [("form-without-a-meaning", f"act_{i}") for i in (1, 2, 3, 4)])
 
