@@ -218,6 +218,15 @@ def answers_by(v, *rules):
     v["rules"][16:17] = [run("RAnswerIf", a="act_2", cond=conj_cond(*lits), pay="pay_2_1") for lits in rules]
 
 
+def name_optional(v):   # Rename's name may be left out or blank and no rule refuses it: a blank name would replace the name with nothing, and every list carries a name
+    sigc_of(ops_of(v)[1])["snake2"][1]["tag"] = "MkSnakeOpt"
+    ops_of(v)[1]["sig"]["value"]["sigr"]["value"].pop(2)
+    v["rules"][:] = [x for x in v["rules"] if not refuses(x, "rfs_2_3")]
+    for x in v["rules"]:
+        if refuses(x) and x["value"]["value"]["a"] == "act_2" and eff_of(x)["value"] == "rfs_2_4":
+            eff_of(x)["value"] = "rfs_2_3"
+
+
 def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     out = []
 
@@ -307,7 +316,11 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
 
     def g(v):
         eff_of(rs(v)[6])["value"]["src"] = V("Src", "SVal", V("Val", "VBlank"))
-    make_("a field replaced with blank", g, [("replace-not-text", "act_2")])
+    make_("a field every record carries replaced with blank: the field is left with nothing", g, [("carry-broken", "act_2")])
+
+    def g_bound(v):
+        eff_of(rs(v)[6])["value"]["src"] = V("Src", "SVal", V("Val", "VBound", "bnd_1"))
+    make_("a field replaced with a bound", g_bound, [("replace-not-text", "act_2")])
     make_("a record given a field no input and no key gives", lambda v: sigc_of(ops(v)[0])["snake2"].__setitem__(1, snake("owner")), [("carry-broken", "act_1")])
     make_("an action takes the list id from its caller", lambda v: sigc_of(ops(v)[0])["snake2"].append(snake("list", "id")), [("take-from-caller", "act_1")])
 
@@ -487,6 +500,9 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     make_("a value is given to a field every record carries: a field some rule names is no field an input gives",
           lambda v: rs(v).append(do("act_1", e_set("VGive", "rec_1", "fld_1_2", V("Src", "SVal", ref("inp_1_1"))))), [("carry-broken", "act_1")])
 
+    # unit `spec-first: every rule that sets a field is read as a list of fields set`, step 5: a replace with what is blank leaves the field with nothing
+    make_("a replace of a field every record carries from an input that may be left out or blank, and no refusal names it", name_optional, [("carry-broken", "act_2")])
+
     def two_gives(v):   # the author is given the name, and given the author: both hold whatever the call
         drop_carry(v, "fld_1_3")
         rs(v).append(do("act_1", e_set("VGive", "rec_1", "fld_1_3", V("Src", "SVal", ref("inp_1_1")))))
@@ -631,6 +647,23 @@ def answers(term: dict) -> list[dict]:
         (MAKE, ["x", LEFT], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x)]"), (MAKE, ["x", ""], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x)]"),
         (MAKE, ["x", "y"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x,fld_1_3=y)]"), (MAKE, ["x", NOT], "refused invalid-request"),
         (MAKE, ["x", "!y"], "refused invalid-request"), (MAKE, [LEFT, "y"], "refused invalid-name"), (MAKE, ["x"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x)]")])
+
+    # unit `spec-first: every rule that sets a field is read as a list of fields set`, step 5: the name may be left out or blank where a refusal of Rename names a blank name: the replace
+    # never sets the name to nothing, because the call is refused first
+    def name_optional_refused(v):
+        sigc_of(ops_of(v)[1])["snake2"][1]["tag"] = "MkSnakeOpt"
+    case("an input marked optional that a refusal names blank", name_optional_refused, [
+        (RENAME, ["L1", LEFT], "refused invalid-name"), (RENAME, ["L1", ""], "refused invalid-name"), (RENAME, ["L1", "b"], f"answered member ok [{put('L1', 'b', 'u')}]")])
+
+    # the replace says its own value is not blank: the name may be left out or blank and the list keeps its name, because the rule does not hold
+    def name_optional_guarded(v):
+        name_optional(v)
+        rs(v)[6]["value"]["value"]["cnd"] = V("Cnd", "CIf", V("Cond", "CCmp", cmp_(ref("inp_2_2"), "ONeq", V("Val", "VBlank"))))
+        for x in rs(v):     # Rename's rule that says NOT write: where the name is blank, the other side of the replace
+            if x["value"]["tag"] == "RDo" and x["value"]["value"]["a"] == "act_2" and eff_of(x)["tag"] == "ENoWrite":
+                x["value"]["value"]["cnd"] = V("Cnd", "CIf", V("Cond", "CCmp", cmp_(ref("inp_2_2"), "OEq", V("Val", "VBlank"))))
+    case("an input marked optional that the replace of it says is not blank", name_optional_guarded, [
+        (RENAME, ["L1", LEFT], "answered member ok []"), (RENAME, ["L1", ""], "answered member ok []"), (RENAME, ["L1", "b"], f"answered member ok [{put('L1', 'b', 'u')}]")])
 
     # a field the record lacks is blank, where the record stands: a rule of Rename on the list's author answers for a list that has none
     def author_blank(v):

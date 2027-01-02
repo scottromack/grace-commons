@@ -145,7 +145,7 @@ Proof.
   destruct (read_call_facts sp h st c cx Hr) as [_ [Hru _]].
   assert (Hcf : carried_in cx (stored_rec q) f).
   { destruct Hf as [x [Hx [Hxr Hy]]]. exists x. rewrite Hru. split; [exact Hx|]. split; [rewrite <- Hrq; exact Hxr|exact Hy]. }
-  destruct (puts_carry cx Hw Hcar (gives_carry_of_check sp h st c cx Hc Hr) (gives_text_of_check sp h st c cx Hc HN Hr Ef) (incount_of sp h st c cx Hr) q f Hq Hcf) as [v Hv].
+  destruct (puts_carry cx Hw Hcar (gives_carry_of_check sp h st c cx Hc Hr) (gives_text_of_check sp h st c cx Hc HN Hr Ef) (repl_keeps_of_check sp h st c cx Hc Hr Ef) (incount_of sp h st c cx Hr) q f Hq Hcf) as [v Hv].
   exists v. rewrite Hcq. exact Hv.
 Qed.
 

@@ -310,15 +310,17 @@ Proof. intros ds n x w He. unfold runInfo. rewrite He. simpl. split; reflexivity
 Definition repl_src (cx : Ctx) (r f : string) (u : Run) : Prop :=
   exists x v, u = Run_RDo x /\ on_action cx (rDoArgs_a x) = true /\ rDoArgs_eff x = Eff_ESet (Build_ESetArgs (Verb_VReplace tt) r f (Src_SVal v)) /\ cndHolds cx (rDoArgs_cnd x) = true.
 
-Lemma rp_shape : forall cx r ru, pair_rule cx r ru = [] \/ exists f t, pair_rule cx r ru = [(f, t)] /\ exists u, ru = Rule_PRun u /\ repl_src cx r f u.
+Lemma rp_shape : forall cx r ru, pair_rule cx r ru = [] \/ exists f (t : option string), pair_rule cx r ru = [(f, t)] /\ exists u, ru = Rule_PRun u /\ repl_src cx r f u.
 Proof.
   intros cx r ru. destruct ru as [[x]|c|c|c|c]; try (left; reflexivity). unfold pair_rule.
   destruct (on_action cx (rDoArgs_a x) && cndHolds cx (rDoArgs_cnd x)) eqn:E; [|left; reflexivity]. apply andb_prop in E. destruct E as [E1 E3].
   pose proof (sets_le1 (rDoArgs_eff x)) as H1. destruct (setsOf (rDoArgs_eff x)) as [|f0 [|g l]] eqn:Es; [left; reflexivity| |destruct H1].
   destruct f0 as [r0 f mm b]. destruct b as [u|sr]; simpl; [left; reflexivity|]. unfold pair_set. simpl. destruct mm; simpl; [left; reflexivity|]. destruct (String.eqb r0 r) eqn:E2; [|left; reflexivity].
-  apply String.eqb_eq in E2. subst r0. destruct (operandText (operandOf cx sr)) as [t|]; [|left; reflexivity]. simpl.
-  right. exists f, t. split; [reflexivity|]. exists (Run_RDo x). split; [reflexivity|]. exists x, sr. repeat split; try assumption.
-  apply (sets_value_eff (rDoArgs_eff x) r f sr). rewrite Es. left. reflexivity.
+  apply String.eqb_eq in E2. subst r0.
+  assert (Hs : rDoArgs_eff x = Eff_ESet (Build_ESetArgs (Verb_VReplace tt) r f (Src_SVal sr))) by (apply (sets_value_eff (rDoArgs_eff x) r f sr); rewrite Es; left; reflexivity).
+  destruct (operandSet cx (operandOf cx sr)) as [t|] eqn:Eo.
+  - simpl. right. exists f, (Some t). split; [reflexivity|]. exists (Run_RDo x). split; [reflexivity|]. exists x, sr. repeat split; try assumption.
+  - destruct (isBlankOp cx (operandOf cx sr)) eqn:Eb; simpl; [|left; reflexivity]. right. exists f, None. split; [reflexivity|]. exists (Run_RDo x). split; [reflexivity|]. exists x, sr. repeat split; try assumption.
 Qed.
 
 Lemma repl_pairs_src : forall cx r p, In p (repl_pairs cx r) ->
@@ -515,7 +517,7 @@ Definition gpair_set (cx : Ctx) (r : string) (f : FieldSet) : list (string * str
   match fieldSet_becomes f with
   | Becomes_Value v =>
       if fieldSet_made f && String.eqb (fieldSet_rec f) r
-      then match operandText (operandOf cx v) with Some t => [(fieldSet_fld f, t)] | None => [] end else []
+      then match operandSet cx (operandOf cx v) with Some t => [(fieldSet_fld f, t)] | None => [] end else []
   | Becomes_Allocated _ => []
   end.
 Definition gpair_rule (cx : Ctx) (r : string) (ru : Rule) : list (string * string) :=
@@ -530,7 +532,7 @@ Proof.
   intros cx r. unfold given_m. apply flat_map_ext. intros ru. destruct ru as [u|u|u|u|u]; try reflexivity. destruct u as [x]. unfold gpair_rule, acts_on, on_action.
   rewrite <- cnd_holds_is. destruct (String.eqb (rDoArgs_a x) (actDecl_name (ctx_act cx))); simpl; [|reflexivity]. destruct (cndHolds cx (rDoArgs_cnd x)); simpl; [|reflexivity].
   unfold gives_value, setsOf. destruct (rDoArgs_eff x) as [w|p|y|r0|w]; try reflexivity. destruct y as [vb r0 f0 sr]. destruct vb as [vb|vb], sr as [sr|sr]; simpl; try reflexivity.
-  - unfold gpair_set. simpl. destruct (String.eqb r0 r); simpl; [|reflexivity]. destruct (operandText (operandOf cx sr)); reflexivity.
+  - unfold gpair_set. simpl. destruct (String.eqb r0 r); simpl; [|reflexivity]. destruct (operandSet cx (operandOf cx sr)); reflexivity.
 Qed.
 
 (* the rule of a pair: a give of a value of the action, that holds, of the record and the field *)
@@ -543,7 +545,7 @@ Proof.
   destruct (on_action cx (rDoArgs_a x) && cndHolds cx (rDoArgs_cnd x)) eqn:E; [|left; reflexivity]. apply andb_prop in E. destruct E as [E1 E3].
   pose proof (sets_le1 (rDoArgs_eff x)) as H1. destruct (setsOf (rDoArgs_eff x)) as [|f0 [|g l]] eqn:Es; [left; reflexivity| |destruct H1].
   destruct f0 as [r0 f mm b]. destruct b as [u|sr]; simpl; [left; reflexivity|]. unfold gpair_set. simpl. destruct mm; simpl; [|left; reflexivity].
-  destruct (String.eqb r0 r) eqn:E2; [|left; reflexivity]. apply String.eqb_eq in E2. subst r0. destruct (operandText (operandOf cx sr)) as [t|]; [|left; reflexivity]. simpl.
+  destruct (String.eqb r0 r) eqn:E2; [|left; reflexivity]. apply String.eqb_eq in E2. subst r0. destruct (operandSet cx (operandOf cx sr)) as [t|]; [|left; reflexivity]. simpl.
   right. exists f, t. split; [reflexivity|]. exists (Run_RDo x). split; [reflexivity|]. exists x, sr. repeat split; try assumption. rewrite Es. left. reflexivity.
 Qed.
 

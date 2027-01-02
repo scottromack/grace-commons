@@ -142,7 +142,7 @@ def types() -> list[dict]:
              "a call: the action's constant, its inputs in the order of its signature, the id the host allocated for it"),
         tdef("Cell", {"record": [fld("name", S), fld("value", S)]}, "a field of a stored record: the field's constant and its value"),
         tdef("Stored", {"record": [fld("rec", S), fld("cells", L(TY("Cell")))]}, "a record in the store: the record's constant and its cells"),
-        tdef("Repl", {"record": [fld("rec", S), fld("fld", S), fld("value", S)]}, "a field of a record a rule replaces: the record, the field, the text it becomes"),
+        tdef("Repl", {"record": [fld("rec", S), fld("fld", S), fld("value", O(S))]}, "a field of a record a rule sets: the record, the field, the text it becomes (nothing: the field is left out)"),
         tdef("Becomes", {"union": [fld("allocated", UNIT), fld("value", TT("Val"))]},
              "what a field set becomes: the id the host allocated, or the value a rule gives it"),
         tdef("FieldSet", {"record": [fld("rec", S), fld("fld", S), fld("made", B), fld("becomes", TY("Becomes"))]},
@@ -712,11 +712,20 @@ def run2_defs() -> list[dict]:
     # the effects
     out.append(F("operandText", [("o", TY("Operand"))], O(S),
                  cases(f"{NS}.Operand", V("o"), [("text", "t", S, SOME(V("t")))], default=NONE()), "an operand that is a text"))
+    out.append(F("operandSet", [("cx", TY("Ctx")), ("o", TY("Operand"))], O(S),
+                 cases(f"{NS}.Operand", V("o"), [("text", "t", S, ite(app(get("Host", "isBlank", get("Ctx", "host", cx)), V("t")), NONE(), SOME(V("t"))))], default=NONE()),
+                 "an operand that is a text and not blank: what a field is set to (blank, in a text or left out, is nothing)"))
     out.append(F("replaceCell", [("cs", L(TY("Cell"))), ("f", S), ("v", S)], L(TY("Cell")),
                  ite(any_of(prim("lists.map", lam("c", TY("Cell"), eqs(get("Cell", "name", V("c")), V("f"))), V("cs"))),
                      prim("lists.map", lam("c", TY("Cell"), ite(eqs(get("Cell", "name", V("c")), V("f")), rec("Cell", name=V("f"), value=V("v")), V("c"))), V("cs")),
                      prim("lists.concat2", V("cs"), lst(rec("Cell", name=V("f"), value=V("v"))))),
                  "a cell replaced: the record's own cell of that field changed, or the cell put at its end where the record has none"))
+    out.append(F("dropCell", [("cs", L(TY("Cell"))), ("f", S)], L(TY("Cell")),
+                 prim("lists.filter", lam("c", TY("Cell"), not_(eqs(get("Cell", "name", V("c")), V("f")))), V("cs")),
+                 "a cell taken away: the record's cells without the one of that field"))
+    out.append(F("setCell", [("cs", L(TY("Cell"))), ("f", S), ("o", O(S))], L(TY("Cell")),
+                 match(V("o"), call("dropCell", V("cs"), V("f")), "v", S, call("replaceCell", V("cs"), V("f"), V("v"))),
+                 "a cell set: the record's cell of that field changed or put at its end, or taken away where the field is set to nothing"))
     out.append(F("setsOf", [("e", TT("Eff"))], L(TY("FieldSet")),
                  tcases("Eff", V("e"), [
                      ("ESet", "y", TT("ESetArgs"), tcases("Verb", tget("ESetArgs", "verb", V("y")), [
@@ -745,14 +754,14 @@ def run2_defs() -> list[dict]:
                          prim("lists.bind", call("setsOf", tget("RDoArgs", "eff", V("x"))), lam("f", TY("FieldSet"),
                              ite(and_(get("FieldSet", "made", V("f")), eqs(get("FieldSet", "rec", V("f")), V("r"))),
                                  cases(f"{NS}.Becomes", get("FieldSet", "becomes", V("f")), [
-                                     ("value", "v", TT("Val"), match(call("operandText", call("operandOf", cx, V("v"))), lst(), "t", S,
-                                                                      lst(rec("Repl", rec=V("r"), fld=get("FieldSet", "fld", V("f")), value=V("t")))))], default=lst()),
+                                     ("value", "v", TT("Val"), match(call("operandSet", cx, call("operandOf", cx, V("v"))), lst(), "t", S,
+                                                                      lst(rec("Repl", rec=V("r"), fld=get("FieldSet", "fld", V("f")), value=SOME(V("t"))))))], default=lst()),
                                  lst()))),
                          lst()))),
-                 "each field of the new record a rule of the action gives a value, whose condition holds, with the text it becomes: a value that is nothing gives none"))
+                 "each field of the new record a rule of the action gives a value, whose condition holds, with the text it becomes: a value that is nothing (blank, left out) gives none"))
     out.append(F("givenCells", [("cx", TY("Ctx")), ("r", S), ("kf", S), ("k", S)], L(TY("Cell")),
                  match(call("recDecl", cx, V("r")), lst(), "d", TY("RecDecl"),
-                       prim("lists.foldl", lam("cs", L(TY("Cell")), lam("p", TY("Repl"), call("replaceCell", V("cs"), get("Repl", "fld", V("p")), get("Repl", "value", V("p"))))),
+                       prim("lists.foldl", lam("cs", L(TY("Cell")), lam("p", TY("Repl"), call("setCell", V("cs"), get("Repl", "fld", V("p")), get("Repl", "value", V("p"))))),
                             prim("lists.concat2", lst(rec("Cell", name=V("kf"), value=V("k"))),
                                  prim("optionals.givens", prim("lists.map", lam("g", TY("FldDecl"),
                                                                                 match(call("inputByWords", cx, get("FldDecl", "words", V("g"))), NONE(), "i", TY("Input"),
@@ -766,8 +775,10 @@ def run2_defs() -> list[dict]:
                                                                 get("RecDecl", "fields", V("d")))))),
                             call("givenSteps", cx, V("r")))),
                  "the cells a new record carries: the key the host allocated, each input the signature spells as a field that no rule of the action gives a value, and each value a rule of the action gives whose condition holds"))
-    step = lambda r_, f_, v_: match(call("operandText", call("operandOf", cx, v_)), lst(), "t", S,
-                                    match(call("addressed", cx, r_), lst(), "s", TY("Stored"), lst(rec("Repl", rec=r_, fld=f_, value=V("t")))))
+    step = lambda r_, f_, v_: match(call("operandSet", cx, call("operandOf", cx, v_)),
+                                    ite(call("isBlankOp", cx, call("operandOf", cx, v_)),
+                                        match(call("addressed", cx, r_), lst(), "s", TY("Stored"), lst(rec("Repl", rec=r_, fld=f_, value=NONE()))), lst()),
+                                    "t", S, match(call("addressed", cx, r_), lst(), "s", TY("Stored"), lst(rec("Repl", rec=r_, fld=f_, value=SOME(V("t"))))))
     out.append(F("replSteps", [("cx", TY("Ctx"))], L(TY("Repl")),
                  prim("lists.bind", call("actionRules", cx), lam("x", TT("RDoArgs"),
                      ite(call("cndHolds", cx, tget("RDoArgs", "cnd", V("x"))),
@@ -782,13 +793,13 @@ def run2_defs() -> list[dict]:
                  prim("lists.foldl", lam("acc", L(S), lam("p", TY("Repl"),
                                                           ite(any_of(prim("lists.map", lam("y", S, eqs(V("y"), get("Repl", "rec", V("p")))), V("acc"))), V("acc"),
                                                               prim("lists.concat2", V("acc"), lst(get("Repl", "rec", V("p"))))))), lst(), call("replSteps", cx)),
-                 "the records a rule of the action replaces a field of, each once, in the order the rules say them"))
+                 "the records a rule of the action sets a field of (to a text or to nothing), each once, in the order the rules say them"))
     out.append(F("replacedPut", [("cx", TY("Ctx")), ("r", S)], L(TY("Write")),
                  match(call("addressed", cx, V("r")), lst(), "s", TY("Stored"),
                        lst(inj("Write", "put", rec("Stored", rec=V("r"), cells=prim("lists.foldl", lam("cs", L(TY("Cell")), lam("p", TY("Repl"),
-                           ite(eqs(get("Repl", "rec", V("p")), V("r")), call("replaceCell", V("cs"), get("Repl", "fld", V("p")), get("Repl", "value", V("p"))), V("cs")))),
+                           ite(eqs(get("Repl", "rec", V("p")), V("r")), call("setCell", V("cs"), get("Repl", "fld", V("p")), get("Repl", "value", V("p"))), V("cs")))),
                                                                             get("Stored", "cells", V("s")), call("replSteps", cx)))))),
-                 "the one put of a record whose fields rules replace: the record as the call found it, each field replaced"))
+                 "the one put of a record whose fields rules set: the record as the call found it, each field set to its text or left out"))
     out.append(F("writesOf", [("cx", TY("Ctx"))], L(TY("Write")),
                  prim("lists.concat2", prim("lists.bind", call("actionRules", cx), lam("x", TT("RDoArgs"),
                      ite(call("cndHolds", cx, tget("RDoArgs", "cnd", V("x"))),

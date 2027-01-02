@@ -58,7 +58,7 @@ Definition given_m (cx : Ctx) (r : string) : list (string * string) :=
   List.flat_map (fun ru => match ru with
                            | Rule_PRun (Run_RDo x) =>
                                if acts_on cx (rDoArgs_a x) && cnd_holds_m cx (rDoArgs_cnd x)
-                               then List.flat_map (fun p => match operandText (operandOf cx (snd p)) with Some t => [(fst p, t)] | None => [] end) (gives_value (rDoArgs_eff x) r)
+                               then List.flat_map (fun p => match operandSet cx (operandOf cx (snd p)) with Some t => [(fst p, t)] | None => [] end) (gives_value (rDoArgs_eff x) r)
                                else []
                            | _ => []
                            end) (ctx_rules cx).
@@ -253,19 +253,19 @@ Qed.
 
 Lemma sets_given_eq : forall cx r e,
   hydra.core.lib.lists.bind (setsOf e) (fun f => hydra.core.lib.logic.ifElse (hydra.core.lib.logic.and (fieldSet_made f) (eqStr (fieldSet_rec f) r))
-      (match fieldSet_becomes f with Becomes_Value v => match operandText (operandOf cx v) with Some t => [Build_Repl r (fieldSet_fld f) t] | None => [] end | _ => [] end) [])
-  = List.map (fun p => Build_Repl r (fst p) (snd p)) (List.flat_map (fun p => match operandText (operandOf cx (snd p)) with Some t => [(fst p, t)] | None => [] end) (gives_value e r)).
+      (match fieldSet_becomes f with Becomes_Value v => match operandSet cx (operandOf cx v) with Some t => [Build_Repl r (fieldSet_fld f) (Some t)] | None => [] end | _ => [] end) [])
+  = List.map (fun p => Build_Repl r (fst p) (Some (snd p))) (List.flat_map (fun p => match operandSet cx (operandOf cx (snd p)) with Some t => [(fst p, t)] | None => [] end) (gives_value e r)).
 Proof.
   intros cx r e. unfold setsOf, gives_value, hydra.core.lib.lists.bind. destruct e as [w|p|y|r0|w]; try reflexivity.
   destruct y as [vb r0 f sr]. destruct vb as [vb|vb], sr as [sr|sr]; simpl; try reflexivity.
   all: unfold hydra.core.lib.logic.ifElse, hydra.core.lib.logic.and; rewrite ?eqStr_spec; destruct (String.eqb r0 r) eqn:E; simpl; try reflexivity.
-  apply String.eqb_eq in E. subst r0. destruct (operandText (operandOf cx sr)); reflexivity.
+  apply String.eqb_eq in E. subst r0. destruct (operandSet cx (operandOf cx sr)); reflexivity.
 Qed.
 
 Lemma map_flat_map_j : forall {A B C} (f : B -> C) (g : A -> list B) l, List.map f (List.flat_map g l) = List.flat_map (fun x => List.map f (g x)) l.
 Proof. intros A B C f g l. induction l as [|a l IH]; simpl; [reflexivity|]. rewrite List.map_app, IH. reflexivity. Qed.
 
-Lemma givenSteps_eq : forall cx r, givenSteps cx r = List.map (fun p => Build_Repl r (fst p) (snd p)) (given_m cx r).
+Lemma givenSteps_eq : forall cx r, givenSteps cx r = List.map (fun p => Build_Repl r (fst p) (Some (snd p))) (given_m cx r).
 Proof.
   intros cx r. unfold givenSteps, given_m. rewrite bind_actionRules. rewrite map_flat_map_j. apply flat_map_ext. intros ru.
   destruct ru as [u|u|u|u|u]; try reflexivity. destruct u as [x]. unfold acts_on. destruct (String.eqb (rDoArgs_a x) (actDecl_name (ctx_act cx))); simpl; [|reflexivity].
@@ -274,9 +274,9 @@ Proof.
 Qed.
 
 Lemma foldl_repl_put : forall (ps : list (string * string)) cs r,
-  hydra.core.lib.lists.foldl (fun cs0 p => replaceCell cs0 (repl_fld p) (repl_value p)) cs (List.map (fun p => Build_Repl r (fst p) (snd p)) ps) = List.fold_left put_cell ps cs.
+  hydra.core.lib.lists.foldl (fun cs0 p => setCell cs0 (repl_fld p) (repl_value p)) cs (List.map (fun p => Build_Repl r (fst p) (Some (snd p))) ps) = List.fold_left put_cell ps cs.
 Proof.
-  intros ps. induction ps as [|p ps IH]; intros cs r; [reflexivity|]. simpl. rewrite <- IH with (r := r). simpl. rewrite replaceCell_put. reflexivity.
+  intros ps. induction ps as [|p ps IH]; intros cs r; [reflexivity|]. simpl. rewrite <- IH with (r := r). simpl. unfold setCell, hydra.core.lib.optionals.match_. simpl. rewrite replaceCell_put. reflexivity.
 Qed.
 
 Lemma new_record_eq : forall cx r kf k, new_record_m cx r kf k = givenCells cx r kf k.

@@ -137,9 +137,14 @@ Proof. intros cx p H. unfold replRecs. rewrite H. reflexivity. Qed.
 Lemma sets_x_repl : setsOf (rDoArgs_eff x_repl) = [Build_FieldSet "rec_1" "fld_1_2" false (Becomes_Value (Val_VRef (Ref_RCarried "inp_2_2")))].
 Proof. reflexivity. Qed.
 
+Lemma operandSet_text : forall cx o t, operandSet cx o = Some t -> o = Operand_Text t.
+Proof. intros cx [t0|u|n|] t H; simpl in H; try discriminate. destruct (host_isBlank (ctx_host cx) t0); inversion H. reflexivity. Qed.
+
 Lemma step_x_repl : forall cx, step_rule cx (Rule_PRun (Run_RDo x_repl)) =
   if on_action cx "act_2" then if cndHolds cx (rDoArgs_cnd x_repl) then
-    match operandText (operandOf cx (Val_VRef (Ref_RCarried "inp_2_2"))) with Some t => match addressed cx "rec_1" with Some _ => [Build_Repl "rec_1" "fld_1_2" t] | None => [] end | None => [] end
+    match operandSet cx (operandOf cx (Val_VRef (Ref_RCarried "inp_2_2"))) with
+    | Some t => match addressed cx "rec_1" with Some _ => [Build_Repl "rec_1" "fld_1_2" (Some t)] | None => [] end
+    | None => if isBlankOp cx (operandOf cx (Val_VRef (Ref_RCarried "inp_2_2"))) then match addressed cx "rec_1" with Some _ => [Build_Repl "rec_1" "fld_1_2" None] | None => [] end else [] end
   else [] else [].
 Proof.
   intros cx. unfold step_rule. cbn [rDoArgs_a rDoArgs_cnd rDoArgs_eff x_repl]. destruct (on_action cx "act_2"); [|reflexivity]. destruct (cndHolds cx _); [|reflexivity].
@@ -147,29 +152,50 @@ Proof.
 Qed.
 Lemma pair_x_repl : forall cx r, pair_rule cx r (Rule_PRun (Run_RDo x_repl)) =
   if on_action cx "act_2" && String.eqb "rec_1" r && cndHolds cx (rDoArgs_cnd x_repl) then
-    match operandText (operandOf cx (Val_VRef (Ref_RCarried "inp_2_2"))) with Some t => [("fld_1_2", t)] | None => [] end else [].
+    match operandSet cx (operandOf cx (Val_VRef (Ref_RCarried "inp_2_2"))) with Some t => [("fld_1_2", Some t)]
+    | None => if isBlankOp cx (operandOf cx (Val_VRef (Ref_RCarried "inp_2_2"))) then [("fld_1_2", None)] else [] end else [].
 Proof.
   intros cx r. unfold pair_rule. cbv beta iota. rewrite sets_x_repl. change (rDoArgs_a x_repl) with "act_2". destruct (on_action cx "act_2"); cbn [andb]; [|reflexivity]. destruct (cndHolds cx (rDoArgs_cnd x_repl)); cbn [andb List.flat_map pair_set fieldSet_becomes fieldSet_rec fieldSet_fld].
   - destruct (String.eqb "rec_1" r); cbn [andb]; rewrite ?app_nil_r; reflexivity.
   - destruct (String.eqb "rec_1" r); reflexivity.
 Qed.
 
-Lemma repl_part : forall cx, ctx_rules cx = rules ->
+Lemma carried_lst : forall cx, ctx_rules cx = rules -> carried_in cx "rec_1" "fld_1_2".
+Proof.
+  intros cx Hr. unfold carried_in. rewrite Hr.
+  assert (Hcr : List.flat_map (fun r => match r with Rule_PChk (Chk_BCarry x) => [(bCarryArgs_r x, List.map (fun e => match e with FaE_FaOf y => faOfArgs_fld y end) (bCarryArgs_fae x))] | _ => [] end) rules
+                = [("rec_1", ["fld_1_1"; "fld_1_2"; "fld_1_3"])]) by (vm_compute; reflexivity).
+  assert (H : In ("rec_1", ["fld_1_1"; "fld_1_2"; "fld_1_3"])
+               (List.flat_map (fun r => match r with Rule_PChk (Chk_BCarry x) => [(bCarryArgs_r x, List.map (fun e => match e with FaE_FaOf y => faOfArgs_fld y end) (bCarryArgs_fae x))] | _ => [] end) rules))
+    by (rewrite Hcr; left; reflexivity).
+  apply in_flat_map in H. destruct H as [ru [Hru Hin]].
+  destruct ru as [a|a|a|a|a]; simpl in Hin; try contradiction. destruct a; simpl in Hin; try contradiction.
+  destruct Hin as [E|[]]. injection E as E1 E2. exists b. split; [exact Hru|]. split; [exact E1|].
+  assert (Hm : In "fld_1_2" (List.map (fun e => match e with FaE_FaOf y => faOfArgs_fld y end) (bCarryArgs_fae b))) by (rewrite E2; simpl; auto).
+  apply in_map_iff in Hm. destruct Hm as [e [He Hine]]. destruct e as [y]. exists y. split; [exact Hine|exact He].
+Qed.
+
+Lemma repl_part : forall cx, ctx_rules cx = rules -> ReplKeeps cx ->
   List.flat_map (replacedPut cx) (replRecs cx) = [] \/
   exists s0 t, on_action cx "act_2" = true /\ rn_holds cx t s0 /\
     List.flat_map (replacedPut cx) (replRecs cx) = [Write_Put (Build_Stored "rec_1" (replaceCell (stored_cells s0) "fld_1_2" t))].
 Proof.
-  intros cx Hr. pose proof (replSteps_lst cx Hr) as Hs. rewrite step_x_repl in Hs.
+  intros cx Hr RK. pose proof (replSteps_lst cx Hr) as Hs. rewrite step_x_repl in Hs.
   destruct (on_action cx "act_2") eqn:E1a; [|rewrite (replRecs_nil cx Hs); left; reflexivity].
   destruct (cndHolds cx (rDoArgs_cnd x_repl)) eqn:E1b; [|rewrite (replRecs_nil cx Hs); left; reflexivity].
-  destruct (operandText (operandOf cx (Val_VRef (Ref_RCarried "inp_2_2")))) as [t|] eqn:E2; [|rewrite (replRecs_nil cx Hs); left; reflexivity].
+  destruct (operandSet cx (operandOf cx (Val_VRef (Ref_RCarried "inp_2_2")))) as [t|] eqn:E2.
+  2:{ destruct (isBlankOp cx (operandOf cx (Val_VRef (Ref_RCarried "inp_2_2")))) eqn:E2b; [|rewrite (replRecs_nil cx Hs); left; reflexivity].
+      destruct (addressed cx "rec_1") as [s0|] eqn:E3; [|rewrite (replRecs_nil cx Hs); left; reflexivity].
+      exfalso. assert (Hin : In ("fld_1_2", @None string) (repl_pairs cx "rec_1")).
+      { rewrite repl_pairs_flat, Hr. rewrite (flat_map_filter (pair_rule cx "rec_1") keep_repl rules (pair_rule_off cx "rec_1")).
+        rewrite repl_rules. cbn [List.flat_map]. rewrite app_nil_r. rewrite pair_x_repl. rewrite E1a, E1b, E2, E2b. simpl. left. reflexivity. }
+      refine (RK "rec_1" "fld_1_2" _ None Hin eq_refl). exact (carried_lst cx Hr). }
   destruct (addressed cx "rec_1") as [s0|] eqn:E3; [|rewrite (replRecs_nil cx Hs); left; reflexivity].
   right. rewrite (replRecs_one cx _ Hs). simpl.
-  assert (Eo : operandOf cx (Val_VRef (Ref_RCarried "inp_2_2")) = Operand_Text t).
-  { destruct (operandOf cx (Val_VRef (Ref_RCarried "inp_2_2"))) eqn:Eo; try discriminate. simpl in E2. inversion E2. reflexivity. }
+  assert (Eo : operandOf cx (Val_VRef (Ref_RCarried "inp_2_2")) = Operand_Text t) by (apply operandSet_text with (cx := cx); exact E2).
   exists s0, t. split; [reflexivity|]. split; [split; [exact Eo|split; [exact E3|]]; apply (cond_true cx t s0 Eo E3); exact E1b|].
   rewrite app_nil_r. rewrite replacedPut_spec, E3. f_equal. f_equal. f_equal.
-  assert (Hp : repl_pairs cx "rec_1" = [("fld_1_2", t)]).
+  assert (Hp : repl_pairs cx "rec_1" = [("fld_1_2", Some t)]).
   { rewrite repl_pairs_flat, Hr. rewrite (flat_map_filter (pair_rule cx "rec_1") keep_repl rules (pair_rule_off cx "rec_1")).
     rewrite repl_rules. cbn [List.flat_map]. rewrite app_nil_r. rewrite pair_x_repl. rewrite E1a, E1b, E2. simpl. reflexivity. }
   rewrite Hp. simpl. unfold rc. reflexivity.
@@ -374,7 +400,8 @@ Theorem shape_of_interpret : forall h st c ans ws, interpret lst h c st = Outcom
 Proof.
   intros h st c ans ws H. destruct (interpret_answered h st c ans ws H) as [cx [Er [Ef Hw]]].
   destruct (read_facts h st c cx Er) as [Hr [Hd [Hs [Hal [Hin [Hn Hact]]]]]].
-  rewrite <- Hw. rewrite writesOf_split, (eff_flat cx Hr). destruct (repl_part cx Hr) as [Rp|[s0 [t [Ra [Rh Rp]]]]]; rewrite Rp.
+  assert (RKc : ReplKeeps cx) by exact (repl_keeps_of_check lst h st c cx list_passes_the_check Er Ef).
+  rewrite <- Hw. rewrite writesOf_split, (eff_flat cx Hr). destruct (repl_part cx Hr RKc) as [Rp|[s0 [t [Ra [Rh Rp]]]]]; rewrite Rp.
   - (* no replacement *)
     destruct Hact as [Ha|[Ha|[Ha|Ha]]]; destruct A_facts as [F0 [F1 [F2 F3]]]; rewrite Ha in Hn.
     + (* Make *)

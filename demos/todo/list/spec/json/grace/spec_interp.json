@@ -347,7 +347,9 @@
          {
           "name": "value",
           "type": {
-           "literal": "string"
+           "optional": {
+            "literal": "string"
+           }
           }
          }
         ]
@@ -360,7 +362,7 @@
           },
           "value": {
            "literal": {
-            "string": "a field of a record a rule replaces: the record, the field, the text it becomes"
+            "string": "a field of a record a rule sets: the record, the field, the text it becomes (nothing: the field is left out)"
            }
           }
          }
@@ -19832,6 +19834,152 @@
   },
   {
    "term": {
+    "name": "grace.spec_interp.operandSet",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "cx",
+       "type": {
+        "variable": "grace.spec_interp.Ctx"
+       },
+       "isLazy": false
+      },
+      {
+       "name": "o",
+       "type": {
+        "variable": "grace.spec_interp.Operand"
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "optional": {
+        "literal": "string"
+       }
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "cx",
+        "domain": {
+         "variable": "grace.spec_interp.Ctx"
+        },
+        "body": {
+         "lambda": {
+          "parameter": "o",
+          "domain": {
+           "variable": "grace.spec_interp.Operand"
+          },
+          "body": {
+           "application": {
+            "function": {
+             "cases": {
+              "typeName": "grace.spec_interp.Operand",
+              "default": {
+               "optional": null
+              },
+              "cases": [
+               {
+                "name": "text",
+                "handler": {
+                 "lambda": {
+                  "parameter": "t",
+                  "domain": {
+                   "literal": "string"
+                  },
+                  "body": {
+                   "application": {
+                    "function": {
+                     "application": {
+                      "function": {
+                       "application": {
+                        "function": {
+                         "variable": "hydra.core.lib.logic.ifElse"
+                        },
+                        "argument": {
+                         "application": {
+                          "function": {
+                           "application": {
+                            "function": {
+                             "project": {
+                              "typeName": "grace.spec_interp.Host",
+                              "fieldName": "isBlank"
+                             }
+                            },
+                            "argument": {
+                             "application": {
+                              "function": {
+                               "project": {
+                                "typeName": "grace.spec_interp.Ctx",
+                                "fieldName": "host"
+                               }
+                              },
+                              "argument": {
+                               "variable": "cx"
+                              }
+                             }
+                            }
+                           }
+                          },
+                          "argument": {
+                           "variable": "t"
+                          }
+                         }
+                        }
+                       }
+                      },
+                      "argument": {
+                       "optional": null
+                      }
+                     }
+                    },
+                    "argument": {
+                     "optional": {
+                      "variable": "t"
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            },
+            "argument": {
+             "variable": "o"
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "an operand that is a text and not blank: what a field is set to (blank, in a text or left out, is nothing)"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "term": {
     "name": "grace.spec_interp.replaceCell",
     "signature": {
      "typeParameters": [],
@@ -20145,6 +20293,286 @@
          "value": {
           "literal": {
            "string": "a cell replaced: the record's own cell of that field changed, or the cell put at its end where the record has none"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "term": {
+    "name": "grace.spec_interp.dropCell",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "cs",
+       "type": {
+        "list": {
+         "variable": "grace.spec_interp.Cell"
+        }
+       },
+       "isLazy": false
+      },
+      {
+       "name": "f",
+       "type": {
+        "literal": "string"
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "list": {
+        "variable": "grace.spec_interp.Cell"
+       }
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "cs",
+        "domain": {
+         "list": {
+          "variable": "grace.spec_interp.Cell"
+         }
+        },
+        "body": {
+         "lambda": {
+          "parameter": "f",
+          "domain": {
+           "literal": "string"
+          },
+          "body": {
+           "application": {
+            "function": {
+             "application": {
+              "function": {
+               "variable": "hydra.core.lib.lists.filter"
+              },
+              "argument": {
+               "lambda": {
+                "parameter": "c",
+                "domain": {
+                 "variable": "grace.spec_interp.Cell"
+                },
+                "body": {
+                 "application": {
+                  "function": {
+                   "variable": "hydra.core.lib.logic.not"
+                  },
+                  "argument": {
+                   "application": {
+                    "function": {
+                     "application": {
+                      "function": {
+                       "variable": "grace.spec_interp.eqStr"
+                      },
+                      "argument": {
+                       "application": {
+                        "function": {
+                         "project": {
+                          "typeName": "grace.spec_interp.Cell",
+                          "fieldName": "name"
+                         }
+                        },
+                        "argument": {
+                         "variable": "c"
+                        }
+                       }
+                      }
+                     }
+                    },
+                    "argument": {
+                     "variable": "f"
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             }
+            },
+            "argument": {
+             "variable": "cs"
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "a cell taken away: the record's cells without the one of that field"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "term": {
+    "name": "grace.spec_interp.setCell",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "cs",
+       "type": {
+        "list": {
+         "variable": "grace.spec_interp.Cell"
+        }
+       },
+       "isLazy": false
+      },
+      {
+       "name": "f",
+       "type": {
+        "literal": "string"
+       },
+       "isLazy": false
+      },
+      {
+       "name": "o",
+       "type": {
+        "optional": {
+         "literal": "string"
+        }
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "list": {
+        "variable": "grace.spec_interp.Cell"
+       }
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "cs",
+        "domain": {
+         "list": {
+          "variable": "grace.spec_interp.Cell"
+         }
+        },
+        "body": {
+         "lambda": {
+          "parameter": "f",
+          "domain": {
+           "literal": "string"
+          },
+          "body": {
+           "lambda": {
+            "parameter": "o",
+            "domain": {
+             "optional": {
+              "literal": "string"
+             }
+            },
+            "body": {
+             "application": {
+              "function": {
+               "application": {
+                "function": {
+                 "application": {
+                  "function": {
+                   "variable": "hydra.core.lib.optionals.match"
+                  },
+                  "argument": {
+                   "variable": "o"
+                  }
+                 }
+                },
+                "argument": {
+                 "application": {
+                  "function": {
+                   "application": {
+                    "function": {
+                     "variable": "grace.spec_interp.dropCell"
+                    },
+                    "argument": {
+                     "variable": "cs"
+                    }
+                   }
+                  },
+                  "argument": {
+                   "variable": "f"
+                  }
+                 }
+                }
+               }
+              },
+              "argument": {
+               "lambda": {
+                "parameter": "v",
+                "domain": {
+                 "literal": "string"
+                },
+                "body": {
+                 "application": {
+                  "function": {
+                   "application": {
+                    "function": {
+                     "application": {
+                      "function": {
+                       "variable": "grace.spec_interp.replaceCell"
+                      },
+                      "argument": {
+                       "variable": "cs"
+                      }
+                     }
+                    },
+                    "argument": {
+                     "variable": "f"
+                    }
+                   }
+                  },
+                  "argument": {
+                   "variable": "v"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "a cell set: the record's cell of that field changed or put at its end, or taken away where the field is set to nothing"
           }
          }
         }
@@ -21164,7 +21592,14 @@
                                         "argument": {
                                          "application": {
                                           "function": {
-                                           "variable": "grace.spec_interp.operandText"
+                                           "application": {
+                                            "function": {
+                                             "variable": "grace.spec_interp.operandSet"
+                                            },
+                                            "argument": {
+                                             "variable": "cx"
+                                            }
+                                           }
                                           },
                                           "argument": {
                                            "application": {
@@ -21229,7 +21664,9 @@
                                            {
                                             "name": "value",
                                             "term": {
-                                             "variable": "t"
+                                             "optional": {
+                                              "variable": "t"
+                                             }
                                             }
                                            }
                                           ]
@@ -21296,7 +21733,7 @@
          },
          "value": {
           "literal": {
-           "string": "each field of the new record a rule of the action gives a value, whose condition holds, with the text it becomes: a value that is nothing gives none"
+           "string": "each field of the new record a rule of the action gives a value, whose condition holds, with the text it becomes: a value that is nothing (blank, left out) gives none"
           }
          }
         }
@@ -21444,7 +21881,7 @@
                                 "function": {
                                  "application": {
                                   "function": {
-                                   "variable": "grace.spec_interp.replaceCell"
+                                   "variable": "grace.spec_interp.setCell"
                                   },
                                   "argument": {
                                    "variable": "cs"
@@ -22122,7 +22559,14 @@
                                     "argument": {
                                      "application": {
                                       "function": {
-                                       "variable": "grace.spec_interp.operandText"
+                                       "application": {
+                                        "function": {
+                                         "variable": "grace.spec_interp.operandSet"
+                                        },
+                                        "argument": {
+                                         "variable": "cx"
+                                        }
+                                       }
                                       },
                                       "argument": {
                                        "application": {
@@ -22146,7 +22590,155 @@
                                    }
                                   },
                                   "argument": {
-                                   "list": []
+                                   "application": {
+                                    "function": {
+                                     "application": {
+                                      "function": {
+                                       "application": {
+                                        "function": {
+                                         "variable": "hydra.core.lib.logic.ifElse"
+                                        },
+                                        "argument": {
+                                         "application": {
+                                          "function": {
+                                           "application": {
+                                            "function": {
+                                             "variable": "grace.spec_interp.isBlankOp"
+                                            },
+                                            "argument": {
+                                             "variable": "cx"
+                                            }
+                                           }
+                                          },
+                                          "argument": {
+                                           "application": {
+                                            "function": {
+                                             "application": {
+                                              "function": {
+                                               "variable": "grace.spec_interp.operandOf"
+                                              },
+                                              "argument": {
+                                               "variable": "cx"
+                                              }
+                                             }
+                                            },
+                                            "argument": {
+                                             "variable": "v"
+                                            }
+                                           }
+                                          }
+                                         }
+                                        }
+                                       }
+                                      },
+                                      "argument": {
+                                       "application": {
+                                        "function": {
+                                         "application": {
+                                          "function": {
+                                           "application": {
+                                            "function": {
+                                             "variable": "hydra.core.lib.optionals.match"
+                                            },
+                                            "argument": {
+                                             "application": {
+                                              "function": {
+                                               "application": {
+                                                "function": {
+                                                 "variable": "grace.spec_interp.addressed"
+                                                },
+                                                "argument": {
+                                                 "variable": "cx"
+                                                }
+                                               }
+                                              },
+                                              "argument": {
+                                               "application": {
+                                                "function": {
+                                                 "project": {
+                                                  "typeName": "grace.spec_interp.FieldSet",
+                                                  "fieldName": "rec"
+                                                 }
+                                                },
+                                                "argument": {
+                                                 "variable": "f"
+                                                }
+                                               }
+                                              }
+                                             }
+                                            }
+                                           }
+                                          },
+                                          "argument": {
+                                           "list": []
+                                          }
+                                         }
+                                        },
+                                        "argument": {
+                                         "lambda": {
+                                          "parameter": "s",
+                                          "domain": {
+                                           "variable": "grace.spec_interp.Stored"
+                                          },
+                                          "body": {
+                                           "list": [
+                                            {
+                                             "record": {
+                                              "typeName": "grace.spec_interp.Repl",
+                                              "fields": [
+                                               {
+                                                "name": "rec",
+                                                "term": {
+                                                 "application": {
+                                                  "function": {
+                                                   "project": {
+                                                    "typeName": "grace.spec_interp.FieldSet",
+                                                    "fieldName": "rec"
+                                                   }
+                                                  },
+                                                  "argument": {
+                                                   "variable": "f"
+                                                  }
+                                                 }
+                                                }
+                                               },
+                                               {
+                                                "name": "fld",
+                                                "term": {
+                                                 "application": {
+                                                  "function": {
+                                                   "project": {
+                                                    "typeName": "grace.spec_interp.FieldSet",
+                                                    "fieldName": "fld"
+                                                   }
+                                                  },
+                                                  "argument": {
+                                                   "variable": "f"
+                                                  }
+                                                 }
+                                                }
+                                               },
+                                               {
+                                                "name": "value",
+                                                "term": {
+                                                 "optional": null
+                                                }
+                                               }
+                                              ]
+                                             }
+                                            }
+                                           ]
+                                          }
+                                         }
+                                        }
+                                       }
+                                      }
+                                     }
+                                    },
+                                    "argument": {
+                                     "list": []
+                                    }
+                                   }
                                   }
                                  }
                                 },
@@ -22246,7 +22838,9 @@
                                            {
                                             "name": "value",
                                             "term": {
-                                             "variable": "t"
+                                             "optional": {
+                                              "variable": "t"
+                                             }
                                             }
                                            }
                                           ]
@@ -22557,7 +23151,7 @@
          },
          "value": {
           "literal": {
-           "string": "the records a rule of the action replaces a field of, each once, in the order the rules say them"
+           "string": "the records a rule of the action sets a field of (to a text or to nothing), each once, in the order the rules say them"
           }
          }
         }
@@ -22736,7 +23330,7 @@
                                          "function": {
                                           "application": {
                                            "function": {
-                                            "variable": "grace.spec_interp.replaceCell"
+                                            "variable": "grace.spec_interp.setCell"
                                            },
                                            "argument": {
                                             "variable": "cs"
@@ -22838,7 +23432,7 @@
          },
          "value": {
           "literal": {
-           "string": "the one put of a record whose fields rules replace: the record as the call found it, each field replaced"
+           "string": "the one put of a record whose fields rules set: the record as the call found it, each field set to its text or left out"
           }
          }
         }

@@ -24,7 +24,7 @@ export interface Lit {
 
 
 /**
- * what the check takes of a rule of one call: its place, its action, its kind, the record and field it writes, the refusal it gives, whether its condition is canonical, the condition as literals, the records whose field it reads, the records it addresses, the comparisons of its condition, whether the value it gives a field can be a text
+ * what the check takes of a rule of one call: its place, its action, its kind, the record and field it writes, the refusal it gives, whether its condition is canonical, the condition as literals, the records whose field it reads, the records it addresses, the comparisons of its condition, whether the value it gives a field is no bound, whether that value can be nothing (blank, left out) and the input it names
  */
 export interface RInfo {
   readonly at: number;
@@ -39,6 +39,9 @@ export interface RInfo {
   readonly addr: ReadonlyArray<string>;
   readonly cmps: ReadonlyArray<$type_spec_tree.Cmp>;
   readonly textual: boolean;
+  readonly nothing: boolean;
+  readonly vname: string;
+  readonly guard: string;
 }
 
 
@@ -443,7 +446,50 @@ export function boundPoints (ds: $type_spec_interp.Decls, act: string, infos: Re
 }
 
 /**
- * point 10: an action gives a record every field a rule says every record carries, as the key the host allocates or as an input
+ * a rule says EVERY record of the kind carries the field
+ */
+export function carriedBy (rs: ReadonlyArray<$type_spec_tree.Rule>, r: string, f: string) : any {
+  function _hoist_grace_spec_check_carriedBy_1 (f: string, v1: $type_spec_tree.FaE) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "FaOf" :
+        return ((y: any) => $mod_spec_interp.eqStr (y.fld, f)) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_carriedBy_2 (f: string, r: string, v1: $type_spec_tree.Chk) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "BCarry" :
+        return ((x: any) => $mod_core_lib_logic.ifElse (
+          $mod_spec_interp.eqStr (x.r, r),
+          () => $mod_core_lib_lists.map ((e: any) => _hoist_grace_spec_check_carriedBy_1 (f, e), x.fae),
+          () => ([] as any))) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_carriedBy_3 (f: string, r: string, v1: $type_spec_tree.Rule) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "PChk" :
+        return ((c: any) => _hoist_grace_spec_check_carriedBy_2 (f, r, c)) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.foldl (
+    (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+    false,
+    $mod_core_lib_lists.bind (rs, (q: any) => _hoist_grace_spec_check_carriedBy_3 (f, r, q)));
+}
+
+/**
+ * point 10: an action gives a record every field a rule says every record carries, as the key the host allocates or as an input, and no replace takes one away
  */
 export function carryPoints (ds: $type_spec_interp.Decls, act: string, rs: ReadonlyArray<$type_spec_tree.Rule>, infos: ReadonlyArray<RInfo>) : any {
   function _hoist_grace_spec_check_carryPoints_1 (
@@ -511,21 +557,34 @@ export function carryPoints (ds: $type_spec_interp.Decls, act: string, rs: Reado
   return $mod_core_lib_optionals.match (
     actOf (ds, act),
     () => ([] as any),
-    (d: any) => $mod_core_lib_lists.bind (
-      $mod_core_lib_lists.filter (
-        (g: any) => $mod_core_lib_logic.and ($mod_spec_interp.eqStr (g.action, act), $mod_spec_interp.eqStr (g.kind, "give")),
-        infos),
-      (g: any) => $mod_core_lib_logic.ifElse (
-        $mod_core_lib_lists.foldl (
-          (a: any, b: any) => $mod_core_lib_logic.or (a, b),
-          false,
-          $mod_core_lib_lists.bind (rs, (r: any) => _hoist_grace_spec_check_carryPoints_3 (act, d, ds, g, infos, r))),
-        () => [{
-          point : "carry-broken",
-          action : act,
-          at : [g.at],
-          missing : ([] as any)}],
-        () => ([] as any))));
+    (d: any) => $mod_core_lib_lists.concat2 (
+      $mod_core_lib_lists.bind (
+        $mod_core_lib_lists.filter (
+          (g: any) => $mod_core_lib_logic.and ($mod_spec_interp.eqStr (g.action, act), $mod_spec_interp.eqStr (g.kind, "give")),
+          infos),
+        (g: any) => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_lists.foldl (
+            (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+            false,
+            $mod_core_lib_lists.bind (rs, (r: any) => _hoist_grace_spec_check_carryPoints_3 (act, d, ds, g, infos, r))),
+          () => [{
+            point : "carry-broken",
+            action : act,
+            at : [g.at],
+            missing : ([] as any)}],
+          () => ([] as any))),
+      $mod_core_lib_lists.bind (
+        $mod_core_lib_lists.filter (
+          (g: any) => $mod_core_lib_logic.and ($mod_spec_interp.eqStr (g.action, act), $mod_spec_interp.eqStr (g.kind, "replace")),
+          infos),
+        (g: any) => $mod_core_lib_logic.ifElse (
+          replBroken (act, rs, infos, g),
+          () => [{
+            point : "carry-broken",
+            action : act,
+            at : [g.at],
+            missing : ([] as any)}],
+          () => ([] as any)))));
 }
 
 /**
@@ -737,6 +796,73 @@ export function condCanon (c: $type_spec_tree.Cond) : boolean {
       return true;
     }
   }) (c);
+}
+
+/**
+ * the input a rule's own condition says is not blank, where the condition is that one comparison alone (none, empty, otherwise)
+ */
+export function condGuard (k: $type_spec_tree.Cnd) : any {
+  function _hoist_grace_spec_check_condGuard_1 (v1: $type_spec_tree.Op) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "ONeq" :
+        return ((u: any) => true) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_condGuard_2 (v1: $type_spec_tree.Val) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VBlank" :
+        return ((w: any) => true) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_condGuard_3 (v1: $type_spec_tree.Val) : string {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VRef" :
+        return ((r: any) => $mod_spec_interp.refName (r)) ((u as any).value);
+        default:
+        return "";
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_condGuard_4 (v1: $type_spec_tree.Cmp) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "CmpOf" :
+        return ((x: any) => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_logic.and (_hoist_grace_spec_check_condGuard_1 (x.op), _hoist_grace_spec_check_condGuard_2 (x.val2)),
+          () => _hoist_grace_spec_check_condGuard_3 (x.val),
+          () => "")) ((u as any).value);
+        default:
+        return "";
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_condGuard_5 (v1: $type_spec_tree.Cond) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "CCmp" :
+        return ((m: any) => _hoist_grace_spec_check_condGuard_4 (m)) ((u as any).value);
+        default:
+        return "";
+      }
+    }) (v1);
+  }
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "CIf" :
+      return ((c: any) => _hoist_grace_spec_check_condGuard_5 (c)) ((u as any).value);
+      default:
+      return "";
+    }
+  }) (k);
 }
 
 /**
@@ -2091,6 +2217,17 @@ export function refusalPoints (a: $type_spec_interp.ActDecl, infos: ReadonlyArra
 }
 
 /**
+ * a replace takes away a field every record carries: its value can be nothing, no refusal of the action shuts that out and the rule's own condition does not
+ */
+export function replBroken (act: string, rs: ReadonlyArray<$type_spec_tree.Rule>, infos: ReadonlyArray<RInfo>, g: RInfo) : boolean {
+  return $mod_core_lib_logic.and (
+    $mod_core_lib_logic.and (
+      $mod_core_lib_logic.and (g.nothing, carriedBy (rs, g.rec, g.fld)),
+      $mod_core_lib_logic.not (shutOut (act, infos, g))),
+    $mod_core_lib_logic.not ($mod_core_lib_logic.and ($mod_core_lib_logic.not ($mod_spec_interp.eqStr (g.vname, "")), $mod_spec_interp.eqStr (g.guard, g.vname))));
+}
+
+/**
  * the place of a refusal's constant on its action's refuses line (none: 0)
  */
 export function rfsPos (ds: $type_spec_interp.Decls, act: string, w: string) : any {
@@ -2163,7 +2300,10 @@ export function runInfo (ds: $type_spec_interp.Decls, n: number, u: $type_spec_t
           reads : cndReads (x.cnd),
           addr : cndAddr (x.cnd),
           cmps : $mod_spec_interp.cndNameCmps (x.cnd),
-          textual : true})) ((u as any).value);
+          textual : true,
+          nothing : false,
+          vname : "",
+          guard : ""})) ((u as any).value);
         case "SVal" :
         return ((v: any) => ({
           at : n,
@@ -2177,7 +2317,10 @@ export function runInfo (ds: $type_spec_interp.Decls, n: number, u: $type_spec_t
           reads : cndReads (x.cnd),
           addr : cndAddr (x.cnd),
           cmps : $mod_spec_interp.cndNameCmps (x.cnd),
-          textual : true})) ((u as any).value);
+          textual : true,
+          nothing : false,
+          vname : "",
+          guard : ""})) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
       }
@@ -2210,7 +2353,10 @@ export function runInfo (ds: $type_spec_interp.Decls, n: number, u: $type_spec_t
           reads : $mod_core_lib_lists.concat2 (cndReads (x.cnd), srcReads (y.src)),
           addr : $mod_core_lib_lists.concat2 ([y.r], $mod_core_lib_lists.concat2 (cndAddr (x.cnd), srcReads (y.src))),
           cmps : $mod_spec_interp.cndNameCmps (x.cnd),
-          textual : srcTextual (y.src)})) ((u as any).value);
+          textual : srcTextual (y.src),
+          nothing : srcNothing (ds, x.a, y.src),
+          vname : srcName (y.src),
+          guard : condGuard (x.cnd)})) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
       }
@@ -2232,7 +2378,10 @@ export function runInfo (ds: $type_spec_interp.Decls, n: number, u: $type_spec_t
           reads : cndReads (x.cnd),
           addr : cndAddr (x.cnd),
           cmps : $mod_spec_interp.cndNameCmps (x.cnd),
-          textual : true})) ((u as any).value);
+          textual : true,
+          nothing : false,
+          vname : "",
+          guard : ""})) ((u as any).value);
         case "EAnswer" :
         return ((p: any) => ({
           at : n,
@@ -2246,7 +2395,10 @@ export function runInfo (ds: $type_spec_interp.Decls, n: number, u: $type_spec_t
           reads : $mod_core_lib_lists.concat2 (cndReads (x.cnd), armReads (ds, x.a, p)),
           addr : $mod_core_lib_lists.concat2 (cndAddr (x.cnd), armReads (ds, x.a, p)),
           cmps : $mod_spec_interp.cndNameCmps (x.cnd),
-          textual : true})) ((u as any).value);
+          textual : true,
+          nothing : false,
+          vname : "",
+          guard : ""})) ((u as any).value);
         case "ESet" :
         return ((y: any) => _hoist_grace_spec_check_runInfo_2 (ds, n, x, y, y.verb)) ((u as any).value);
         case "ETakeOut" :
@@ -2266,7 +2418,10 @@ export function runInfo (ds: $type_spec_interp.Decls, n: number, u: $type_spec_t
           reads : cndReads (x.cnd),
           addr : [rc],
           cmps : $mod_spec_interp.cndNameCmps (x.cnd),
-          textual : true})) ((u as any).value);
+          textual : true,
+          nothing : false,
+          vname : "",
+          guard : ""})) ((u as any).value);
         case "ENoWrite" :
         return ((u2: any) => ({
           at : n,
@@ -2280,7 +2435,10 @@ export function runInfo (ds: $type_spec_interp.Decls, n: number, u: $type_spec_t
           reads : cndReads (x.cnd),
           addr : cndAddr (x.cnd),
           cmps : $mod_spec_interp.cndNameCmps (x.cnd),
-          textual : true})) ((u as any).value);
+          textual : true,
+          nothing : false,
+          vname : "",
+          guard : ""})) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
       }
@@ -2316,6 +2474,22 @@ export function showVal (v: $type_spec_tree.Val) : ReadonlyArray<string> {
       return (() => { throw new Error('unmatched case'); }) ();
     }
   }) (v);
+}
+
+/**
+ * a refusal of the action names an answer for the blank input the value of the rule is
+ */
+export function shutOut (act: string, infos: ReadonlyArray<RInfo>, g: RInfo) : boolean {
+  return $mod_core_lib_logic.and (
+    $mod_core_lib_logic.not ($mod_spec_interp.eqStr (g.vname, "")),
+    $mod_core_lib_lists.foldl (
+      (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+      false,
+      $mod_core_lib_lists.bind (
+        $mod_core_lib_lists.filter (
+          (q: any) => $mod_core_lib_logic.and ($mod_spec_interp.eqStr (q.action, act), $mod_spec_interp.eqStr (q.kind, "refuse")),
+          infos),
+        (q: any) => $mod_core_lib_lists.map ((m: any) => $mod_spec_interp.cmpSays (m, g.vname, true), q.cmps))));
 }
 
 /**
@@ -2377,6 +2551,68 @@ export function spelled (a: $type_spec_interp.ActDecl, w: ReadonlyArray<string>)
 }
 
 /**
+ * the input constant a source's value names, none (empty) where it names none
+ */
+export function srcName (s: $type_spec_tree.Src) : any {
+  function _hoist_grace_spec_check_srcName_1 (v1: $type_spec_tree.Val) : string {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VRef" :
+        return ((r: any) => $mod_spec_interp.refName (r)) ((u as any).value);
+        default:
+        return "";
+      }
+    }) (v1);
+  }
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "SVal" :
+      return ((v: any) => _hoist_grace_spec_check_srcName_1 (v)) ((u as any).value);
+      default:
+      return "";
+    }
+  }) (s);
+}
+
+/**
+ * the value a source gives can be nothing: an input the signature marks optional, a field of a record (which may lack it) or the word blank; an input that is not optional is text the contract lets pass (Input 8)
+ */
+export function srcNothing (ds: $type_spec_interp.Decls, act: string, s: $type_spec_tree.Src) : any {
+  function _hoist_grace_spec_check_srcNothing_1 (act: string, ds: $type_spec_interp.Decls, v1: $type_spec_tree.Val) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VRef" :
+        return ((r: any) => $mod_core_lib_optionals.match (
+          actOf (ds, act),
+          () => false,
+          (d: any) => $mod_core_lib_lists.foldl (
+            (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+            false,
+            $mod_core_lib_lists.map (
+              (j: any) => $mod_core_lib_logic.and (
+                $mod_spec_interp.eqStr (
+                  $mod_core_lib_strings.concat (["inp_", d.no, "_", $mod_core_lib_literals.printInt32 (j)]),
+                  $mod_spec_interp.refName (r)),
+                $mod_core_lib_optionals.match ($mod_core_lib_lists.at ($mod_core_lib_math.sub (j, 1), d.opts), () => false, (o: any) => o)),
+              $mod_spec_interp.indices ($mod_core_lib_lists.length (d.ins)))))) ((u as any).value);
+        case "VBound" :
+        return ((w: any) => false) ((u as any).value);
+        default:
+        return true;
+      }
+    }) (v1);
+  }
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "SVal" :
+      return ((v: any) => _hoist_grace_spec_check_srcNothing_1 (act, ds, v)) ((u as any).value);
+      default:
+      return false;
+    }
+  }) (s);
+}
+
+/**
  * the records whose field a source reads: none for what the host allocated
  */
 export function srcReads (s: $type_spec_tree.Src) : any {
@@ -2391,14 +2627,12 @@ export function srcReads (s: $type_spec_tree.Src) : any {
 }
 
 /**
- * a source is a text: a value that is no blank and no bound, or what the host allocated
+ * a source is no bound: a blank is a field left with nothing, a bound no text
  */
 export function srcTextual (s: $type_spec_tree.Src) : any {
   function _hoist_grace_spec_check_srcTextual_1 (v1: $type_spec_tree.Val) : boolean {
     return ((u) => {
       switch ((u as any).tag) {
-        case "VBlank" :
-        return ((w: any) => false) ((u as any).value);
         case "VBound" :
         return ((w: any) => false) ((u as any).value);
         default:

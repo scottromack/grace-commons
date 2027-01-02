@@ -24,12 +24,13 @@ step 4; assets/design/spec-first/step-1.md, item 8).
   not-canonical         a pair of conditions is not of the form the check decides (a rule with OR), refused and named, never guessed:
                         the one answer rule of an action, two answer rules, two rules replacing one field, a take out and a replace
   takeout-and-replace   a take out and a replace of one record in one action can both hold
-  replace-not-text      a field is replaced with blank or with a bound: the interpreter leaves it unwritten and no meaning is made for it
+  replace-not-text      a field is replaced with a bound: the interpreter leaves it unwritten and no meaning is made for it (a blank leaves the field with nothing)
   no-invalid-request    an action has an effect rule, or a rule or an answer arm that reads the record the call names behind a refusal for it, or an
                         input that no answer rule of it looks up (EXISTS or no EXISTS), and its refuses line does not list invalid-request
                         (Execution Contract Input 3, 8, 10)
   carry-broken          an action gives a record a field that is neither the key the host allocates nor one of the action's inputs, where a
-                        rule says EVERY record MUST carry the field
+                        rule says EVERY record MUST carry the field; or replaces such a field with a value that can be nothing (an optional input,
+                        a stored field, blank) where neither a refusal of the action nor the rule's own condition shuts out the blank input
   take-from-caller      an input of an action is spelled as the field a rule says the action MUST NOT take from the business caller
   identify-twice        two rules say the atom identifies one record by two different fields
   bound-unnamed         the page declares more than one bound and an input of an action has no rule naming an answer over its cap
@@ -127,10 +128,10 @@ def types() -> list[dict]:
         cdef("Lit", {"record": [fld("atom", L(S)), fld("positive", B)]}, "a literal of a canonical condition: an atom, a list of words, and its sign"),
         cdef("RInfo", {"record": [fld("at", I32), fld("action", S), fld("kind", S), fld("rec", S), fld("fld", S), fld("rfs", S),
                                   fld("canon", B), fld("lits", L(TYC("Lit"))), fld("reads", L(S)), fld("addr", L(S)),
-                                  fld("cmps", L(TT("Cmp"))), fld("textual", B)]},
+                                  fld("cmps", L(TT("Cmp"))), fld("textual", B), fld("nothing", B), fld("vname", S), fld("guard", S)]},
              "what the check takes of a rule of one call: its place, its action, its kind, the record and field it writes, the refusal it gives, "
              "whether its condition is canonical, the condition as literals, the records whose field it reads, the records it addresses, "
-             "the comparisons of its condition, whether the value it gives a field can be a text"),
+             "the comparisons of its condition, whether the value it gives a field is no bound, whether that value can be nothing (blank, left out) and the input it names"),
         cdef("Ident", {"record": [fld("at", I32), fld("rec", S), fld("fld", S)]}, "a rule that says the atom identifies a record by a field, and its place"),
         cdef("Problem", {"record": [fld("point", S), fld("action", S), fld("at", L(I32)), fld("missing", L(TYC("Lit")))]},
              "a problem: the point, the action, the places of the rules and, for an answer no rule covers, the case missed: each atom of the answer rules with its sign"),
@@ -201,8 +202,19 @@ def lit_defs() -> list[dict]:
     out.append(CF("srcReads", [("s", TT("Src"))], L(S), tcases("Src", V("s"), [("SVal", "v", TT("Val"), ccall("valReads", V("v")))], default=lst()),
                   "the records whose field a source reads: none for what the host allocated"))
     out.append(CF("srcTextual", [("s", TT("Src"))], B,
-                  tcases("Src", V("s"), [("SVal", "v", TT("Val"), tcases("Val", V("v"), [("VBlank", "w", UNIT, FALSE), ("VBound", "w", S, FALSE)], default=TRUE))], default=TRUE),
-                  "a source is a text: a value that is no blank and no bound, or what the host allocated"))
+                  tcases("Src", V("s"), [("SVal", "v", TT("Val"), tcases("Val", V("v"), [("VBound", "w", S, FALSE)], default=TRUE))], default=TRUE),
+                  "a source is no bound: a blank is a field left with nothing, a bound no text"))
+    out.append(CF("srcName", [("s", TT("Src"))], S,
+                  tcases("Src", V("s"), [("SVal", "v", TT("Val"), tcases("Val", V("v"), [("VRef", "r", TT("Ref"), icall("refName", V("r")))], default=lit("")))], default=lit("")),
+                  "the input constant a source's value names, none (empty) where it names none"))
+    x_ = V("x")
+    says_not_blank = and_(tcases("Op", tget("CmpOfArgs", "op", x_), [("ONeq", "u", UNIT, TRUE)], default=FALSE),
+                          tcases("Val", tget("CmpOfArgs", "val2", x_), [("VBlank", "w", UNIT, TRUE)], default=FALSE))
+    of_input = tcases("Val", tget("CmpOfArgs", "val", x_), [("VRef", "r", TT("Ref"), icall("refName", V("r")))], default=lit(""))
+    by_cmp = tcases("Cmp", V("m"), [("CmpOf", "x", TT("CmpOfArgs"), ite(says_not_blank, of_input, lit("")))], default=lit(""))
+    by_cond = tcases("Cond", V("c"), [("CCmp", "m", TT("Cmp"), by_cmp)], default=lit(""))
+    out.append(CF("condGuard", [("k", TT("Cnd"))], S, tcases("Cnd", V("k"), [("CIf", "c", TT("Cond"), by_cond)], default=lit("")),
+                  "the input a rule's own condition says is not blank, where the condition is that one comparison alone (none, empty, otherwise)"))
     return out
 
 
@@ -239,6 +251,14 @@ def decl_helpers() -> list[dict]:
                                                      ("ArmFld", "x", TT("ArmFldArgs"), lst(tget("ArmFldArgs", "r", V("x")))),
                                                      ("ArmCall", "x", TT("ArmCallArgs"), lst(tget("ArmCallArgs", "r", V("x"))))] + I.new_arm_cases(lst())))),
                   "the record whose fields an answer arm reads"))
+    out.append(CF("srcNothing", [("ds", TYI("Decls")), ("act", S), ("s", TT("Src"))], B,
+                  tcases("Src", V("s"), [("SVal", "v", TT("Val"), tcases("Val", V("v"), [
+                      ("VRef", "r", TT("Ref"), match(ccall("actOf", V("ds"), V("act")), FALSE, "d", TYI("ActDecl"),
+                          any_of(prim("lists.map", lam("j", I32, and_(eqs(cat(lit("inp_"), I.get("ActDecl", "no", V("d")), lit("_"), prim("literals.printInt32", V("j"))), icall("refName", V("r"))),
+                                                                      match(I.nth(I.get("ActDecl", "opts", V("d")), V("j")), FALSE, "o", B, V("o")))),
+                                       I.indices(prim("lists.length", I.get("ActDecl", "ins", V("d")))))))),
+                      ("VBound", "w", S, FALSE)], default=TRUE))], default=FALSE),
+                  "the value a source gives can be nothing: an input the signature marks optional, a field of a record (which may lack it) or the word blank; an input that is not optional is text the contract lets pass (Input 8)"))
     return out
 
 
@@ -248,7 +268,7 @@ def info_defs() -> list[dict]:
     exists = lambda ds_, act_, r: crec("Lit", atom=lst(lit("E"), r, ccall("keyOf", ds_, act_, r)), positive=TRUE)
     ds = V("ds")
 
-    def info(kind, act, rec="", fld_="", rfs="", cond=None, extra=None, reads=None, addr=None, textual=None, more_reads=None):
+    def info(kind, act, rec="", fld_="", rfs="", cond=None, extra=None, reads=None, addr=None, textual=None, more_reads=None, nothing=None, vname=None, guard=None):
         lits = concat2(ccall("cndLits", cond), extra or lst())
         canon = ccall("cndCanon", cond)
         rd = reads if reads is not None else ccall("cndReads", cond)
@@ -257,12 +277,15 @@ def info_defs() -> list[dict]:
         return crec("RInfo", at=V("n"), action=act, kind=lit(kind), rec=rec if rec != "" else lit(""), fld=fld_ if fld_ != "" else lit(""),
                     rfs=rfs if rfs != "" else lit(""), canon=canon, lits=lits, reads=rd,
                     addr=addr if addr is not None else ccall("cndAddr", cond),
-                    cmps=icall("cndNameCmps", cond), textual=textual if textual is not None else TRUE)
+                    cmps=icall("cndNameCmps", cond), textual=textual if textual is not None else TRUE,
+                    nothing=nothing if nothing is not None else FALSE, vname=vname if vname is not None else lit(""),
+                    guard=guard if guard is not None else lit(""))
     ra = lambda n, f: tget(n, f, V("x"))
     a_, k_ = ra("RDoArgs", "a"), ra("RDoArgs", "cnd")
     ry = lambda f: tget("ESetArgs", f, V("y"))
     rec_exists = lambda r_: exists(ds, a_, r_)
     replace = info("replace", a_, rec=ry("r"), fld_=ry("fld"), cond=k_, extra=lst(rec_exists(ry("r"))), textual=ccall("srcTextual", ry("src")),
+                   nothing=ccall("srcNothing", ds, a_, ry("src")), vname=ccall("srcName", ry("src")), guard=ccall("condGuard", k_),
                    reads=concat2(ccall("cndReads", k_), ccall("srcReads", ry("src"))),
                    addr=concat2(lst(ry("r")), concat2(ccall("cndAddr", k_), ccall("srcReads", ry("src")))))
     # a give from the host is a record made (the key the host allocates); a give of a value is a field set no run gives a meaning, and newFormPoints refuses it (verbPoints reads a give of a value beside it: a held field)
@@ -469,11 +492,32 @@ def chk_defs() -> list[dict]:
                                                                                        and_(eqs(cget("RInfo", "rec", V("v")), cget("RInfo", "rec", g)),
                                                                                             eqs(cget("RInfo", "fld", V("v")), tget("FaOfArgs", "fld", V("y")))))), infos_)))))))])),
                      tget("BCarryArgs", "fae", V("x"))), lst()))], default=lst()))], default=lst()))))
+    # a replace of a field every record carries leaves the field with nothing where its value can be nothing (an optional input left out or blank, a field the record lacks, the word
+    # blank) and no refusal of the action names an answer for that blank input: the field stands in no record then
+    fae_has = prim("lists.map", lam("e", TT("FaE"), tcases("FaE", V("e"), [("FaOf", "y", TT("FaOfArgs"), eqs(tget("FaOfArgs", "fld", V("y")), V("f")))])),
+                   tget("BCarryArgs", "fae", V("x")))
+    carry_rule = tcases("Rule", V("q"), [("PChk", "c", TT("Chk"), tcases("Chk", V("c"), [("BCarry", "x", TT("BCarryArgs"),
+                                                                   ite(eqs(tget("BCarryArgs", "r", V("x")), V("r")), fae_has, lst()))], default=lst()))], default=lst())
+    out.append(CF("carriedBy", [("rs", L(TT("Rule"))), ("r", S), ("f", S)], B,
+                  any_of(prim("lists.bind", V("rs"), lam("q", TT("Rule"), carry_rule))),
+                  "a rule says EVERY record of the kind carries the field"))
+    out.append(CF("shutOut", [("act", S), ("infos", L(TYC("RInfo"))), ("g", TYC("RInfo"))], B,
+                  and_(not_(eqs(cget("RInfo", "vname", V("g")), lit(""))),
+                       any_of(prim("lists.bind", prim("lists.filter", lam("q", TYC("RInfo"), and_(eqs(cget("RInfo", "action", V("q")), V("act")), eqs(cget("RInfo", "kind", V("q")), lit("refuse")))), V("infos")),
+                                   lam("q", TYC("RInfo"), prim("lists.map", lam("m", TT("Cmp"), icall("cmpSays", V("m"), cget("RInfo", "vname", V("g")), TRUE)), cget("RInfo", "cmps", V("q"))))))),
+                  "a refusal of the action names an answer for the blank input the value of the rule is"))
+    out.append(CF("replBroken", [("act", S), ("rs", L(TT("Rule"))), ("infos", L(TYC("RInfo"))), ("g", TYC("RInfo"))], B,
+                  and_(and_(and_(cget("RInfo", "nothing", V("g")), ccall("carriedBy", V("rs"), cget("RInfo", "rec", V("g")), cget("RInfo", "fld", V("g")))), not_(ccall("shutOut", V("act"), V("infos"), V("g")))),
+                       not_(and_(not_(eqs(cget("RInfo", "vname", V("g")), lit(""))), eqs(cget("RInfo", "guard", V("g")), cget("RInfo", "vname", V("g")))))),
+                  "a replace takes away a field every record carries: its value can be nothing, no refusal of the action shuts that out and the rule's own condition does not"))
     out.append(CF("carryPoints", [("ds", TYI("Decls")), ("act", S), ("rs", L(TT("Rule"))), ("infos", L(TYC("RInfo")))], L(TYC("Problem")),
                   match(ccall("actOf", ds, act), lst(), "d", TYI("ActDecl"),
-                        prim("lists.bind", prim("lists.filter", lam("g", TYC("RInfo"), and_(eqs(cget("RInfo", "action", V("g")), act), eqs(cget("RInfo", "kind", V("g")), lit("give")))), V("infos")),
-                             lam("g", TYC("RInfo"), ite(broken(V("g"), V("infos")), lst(crec("Problem", point=lit("carry-broken"), action=act, at=lst(cget("RInfo", "at", V("g"))))), lst())))),
-                  "point 10: an action gives a record every field a rule says every record carries, as the key the host allocates or as an input"))
+                        concat2(prim("lists.bind", prim("lists.filter", lam("g", TYC("RInfo"), and_(eqs(cget("RInfo", "action", V("g")), act), eqs(cget("RInfo", "kind", V("g")), lit("give")))), V("infos")),
+                                     lam("g", TYC("RInfo"), ite(broken(V("g"), V("infos")), lst(crec("Problem", point=lit("carry-broken"), action=act, at=lst(cget("RInfo", "at", V("g"))))), lst()))),
+                                prim("lists.bind", prim("lists.filter", lam("g", TYC("RInfo"), and_(eqs(cget("RInfo", "action", V("g")), act), eqs(cget("RInfo", "kind", V("g")), lit("replace")))), V("infos")),
+                                     lam("g", TYC("RInfo"), ite(ccall("replBroken", act, rs, V("infos"), V("g")),
+                                                                lst(crec("Problem", point=lit("carry-broken"), action=act, at=lst(cget("RInfo", "at", V("g"))))), lst()))))),
+                  "point 10: an action gives a record every field a rule says every record carries, as the key the host allocates or as an input, and no replace takes one away"))
     idents = prim("lists.bind", prim("lists.zipWith", lam("n", I32, lam("r", TT("Rule"), tcases("Rule", V("r"), [("PChk", "c", TT("Chk"), tcases("Chk", V("c"), [("BIdentify", "x", TT("BIdentifyArgs"),
         lst(crec("Ident", at=V("n"), rec=tget("BIdentifyArgs", "r", V("x")), fld=tget("BIdentifyArgs", "fld", V("x")))))], default=lst()))], default=lst()))),
                                      I.indices(prim("lists.length", rs)), rs), lam("x", L(TYC("Ident")), V("x")))

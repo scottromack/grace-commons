@@ -76,15 +76,23 @@ Proof.
   rewrite holds_k_is, sets_of_is. reflexivity.
 Qed.
 
-Lemma replacement_is : forall cx r f, meaning.replacement cx r f = meaning_i.replacement cx r f.
-Proof. intros cx r f. unfold meaning.replacement, meaning_i.replacement. rewrite repl_pairs_is. reflexivity. Qed.
-
 Lemma replaces_any_is : forall cx r, meaning.replaces_any cx r = meaning_i.replaces_any cx r.
 Proof. intros cx r. unfold meaning.replaces_any, meaning_i.replaces_any. rewrite repl_pairs_is. reflexivity. Qed.
 
+Lemma fold_left_ext_b : forall {A B} (f g : A -> B -> A) (l : list B) (x : A), (forall a b, f a b = g a b) -> List.fold_left f l x = List.fold_left g l x.
+Proof. intros A B f g l. induction l as [|b l IH]; intros x H; simpl; [reflexivity|]. rewrite H. apply IH. exact H. Qed.
+
+Lemma set_cell_is : forall cs p, meaning.set_cell cs p = setCell cs (fst p) (snd p).
+Proof.
+  intros cs [f o]. unfold meaning.set_cell, setCell, hydra.core.lib.optionals.match_. simpl. destruct o as [t|].
+  - rewrite replaceCell_put. unfold put_cell. simpl. reflexivity.
+  - unfold dropCell, hydra.core.lib.lists.filter. apply filter_ext. intros c. unfold hydra.core.lib.logic.not. rewrite eqStr_spec. reflexivity.
+Qed.
+
 Lemma replaced_record_is : forall cx r s, meaning.replaced_record cx r s = meaning_i.replaced_record cx r s.
 Proof.
-  intros cx r s. unfold meaning.replaced_record, meaning_i.replaced_record. setoid_rewrite replacement_is. rewrite repl_pairs_is. reflexivity.
+  intros cx r s. unfold meaning.replaced_record, meaning_i.replaced_record. rewrite repl_pairs_is. f_equal.
+  apply fold_left_ext_b. intros cs p. apply set_cell_is.
 Qed.
 
 Lemma put_of_replace_is : forall cx r, meaning.put_of_replace cx r = meaning_i.put_of_replace cx r.
