@@ -45,6 +45,7 @@ const cellName = (k: number) => `fld_1_${k + 1}`;
 // ---- the two sides
 const host: I.Host = {
   isBlank: (s: string) => rt.isBlank(s), isMalformed: (s: string) => rt.isMalformed(s), length: (s: string) => S.length(s), bounds: [CAP],
+  instantKey: (s: string) => (rt.isMalformedInstant(s) ? { tag: "none" } : { tag: "given", value: rt.instantKey(s) }),
 } as any;
 const input = (v: Val): I.Input => (v === NOT ? ({ tag: "notText" } as any) : v === LEFT ? ({ tag: "leftOut" } as any) : ({ tag: "text", value: v } as any));
 const old = (v: Val): any => (v === NOT || v === LEFT ? undefined : v);
@@ -79,7 +80,7 @@ const fromCells = (s: I.Stored): Rec => {
   return { listId: g(0), name: g(1), author: g(2) };
 };
 function newStep(kind: keyof typeof ACT, args: Val[], store: I.Stored[], id: string): { out: any; store: I.Stored[] } {
-  const o: any = I.interpret(spec, host, { action: ACT[kind], inputs: args.map(input), allocated: id } as any, store);
+  const o: any = I.interpret(spec, host, { action: ACT[kind], inputs: args.map(input), allocated: id, now: { tag: "none" } } as any, store);
   if (o.tag === "refused") return { out: { refused: o.value }, store };
   if (o.tag === "unreadable") return { out: { unreadable: true }, store };
   const ans = o.value.answer;

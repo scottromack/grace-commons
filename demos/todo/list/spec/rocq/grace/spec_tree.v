@@ -1159,6 +1159,21 @@ Inductive Hst : Type :=
 | Hst_HAllocate : forall (_ : grace.spec_tree.HAllocateArgs) , Hst
 | Hst_HNoReuse : forall (_ : grace.spec_tree.HNoReuseArgs) , Hst.
 
+Record ItFldArgs : Type := Build_ItFldArgs {
+itFldArgs_r : string ;
+itFldArgs_fld : string ;
+}.
+
+Record ItPrmArgs : Type := Build_ItPrmArgs {
+itPrmArgs_a : string ;
+itPrmArgs_prm : string ;
+}.
+
+Inductive Ite : Type :=
+| Ite_ItNmv : forall (_ : string) , Ite
+| Ite_ItFld : forall (_ : grace.spec_tree.ItFldArgs) , Ite
+| Ite_ItPrm : forall (_ : grace.spec_tree.ItPrmArgs) , Ite.
+
 Record LBoundsArgs : Type := Build_LBoundsArgs {
 lBoundsArgs_nm : grace.spec_tree.Nm ;
 lBoundsArgs_gw : (list) (grace.spec_tree.Gw) ;
@@ -1177,6 +1192,11 @@ lCitedArgs_nm2 : grace.spec_tree.Nm ;
 Record LEffArgs : Type := Build_LEffArgs {
 lEffArgs_cnd : grace.spec_tree.Cnd ;
 lEffArgs_ueff : grace.spec_tree.UEff ;
+}.
+
+Record LListArgs : Type := Build_LListArgs {
+lListArgs_nmv : string ;
+lListArgs_ite : (list) (grace.spec_tree.Ite) ;
 }.
 
 Record LNeedArgs : Type := Build_LNeedArgs {
@@ -1311,7 +1331,8 @@ Inductive Line : Type :=
 | Line_LCitedMany : forall (_ : (list) (grace.spec_tree.Ci)) , Line
 | Line_LCitedW1 : forall (_ : (list) (grace.spec_tree.Gd)) , Line
 | Line_LRecordsNone : forall (_ : grace.spec_tree.Nm) , Line
-| Line_LDef : forall (_ : grace.spec_tree.Def) , Line.
+| Line_LDef : forall (_ : grace.spec_tree.Def) , Line
+| Line_LList : forall (_ : grace.spec_tree.LListArgs) , Line.
 
 Inductive Mode : Type :=
 | Mode_Bare : forall (_ : unit) , Mode

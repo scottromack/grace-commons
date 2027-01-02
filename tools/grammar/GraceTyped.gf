@@ -40,13 +40,15 @@ abstract GraceTyped = {
     Act ; Rec ; Fld Rec ; Actor ; Bnd ;
     -- the names an answer's arm may be made of beside a record's fields: a record said as an identifier, a value set, a name a page cites, a term it defines
     Rsn Rec ; Rpl Rec ; Nmd Rec ; Rcd Rec ; Rol Rec ; Vs ; Cit ; [Cit]{1} ; Trm ; Nmv ;
-    Inp Act ; Rfs Act ; Pay Act ;
+    Inp Act ; Prm Act ; Rfs Act ; Pay Act ;
     Mode ; Op ;
     Ref Mode Act ; Val Mode Act ; UVal Mode Act ; Cmp Mode Act ; UCmp Mode Act ; Cond Mode Act ; UPrt Mode Act ; Prt Mode Act ; PrtA Mode Act ; [PrtA Mode Act]{1} ; PrtO Mode Act ; [PrtO Mode Act]{1} ; Qn ;
     Cnd Mode Act ; Eff Mode Act ; Src Mode Act Rec ; Verb ;
     Setn ; Pys Act ; RcE Mode Act Rec ; [RcE Mode Act Rec]{2} ; Bar Mode Act ; Cnn Mode Act ;
     -- a name a Term line defines by a condition of one record
     Def ; Dcn Rec ; DPrt Rec ; [DPrt Rec]{2} ; DVal Rec ;
+    -- a name a Term line says as a list of names: a field, a parameter of an action, or a name whose own line lists more
+    Ite ; [Ite]{2} ;
     Cg Act Rec ; [Cg Act Rec]{2} ; FaE Rec ; [FaE Rec]{2} ; FaaE Rec ; [FaaE Rec]{2} ; FlE Rec ; [FlE Rec]{1} ;
 
   fun
@@ -371,6 +373,15 @@ abstract GraceTyped = {
     DvMem : (r : Rec) -> Mem -> DVal r ;
     DvBnd : (r : Rec) -> Bnd -> DVal r ;
     DvFld : (r : Rec) -> Fld r -> DVal r ;                       -- its expiry instant   (another field of the same record)
+
+    -- ---------------------------------------------------------------- a name a Term line says as a list
+    -- The line lists what the name stands for, each item a field of a record (ItFld), an input that only a Parameter entry spells (ItPrm: an input no field is spelled as) or another name
+    -- whose own line lists more (ItNmv, said with an article). What follows a dash is a gloss and is passed over. A rule that says the name (UAny) is said of every input of the call the list
+    -- names, so the rule and the line are tied by the constant.
+    LList : Nmv -> [Ite] -> Line ;                               -- Term string input: a reference, credential type, presented id, credential name OR reason
+    ItNmv : Nmv -> Ite ;                                         -- a reference
+    ItFld : (r : Rec) -> Fld r -> Ite ;                          -- credential type
+    ItPrm : (a : Act) -> Prm a -> Ite ;                          -- reason
 
     -- ---------------------------------------------------------------- lists of fields
     FaOf : (r : Rec) -> Fld r -> FaE r ;                         -- list id, name and author

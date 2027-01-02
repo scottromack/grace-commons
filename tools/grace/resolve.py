@@ -2743,21 +2743,25 @@ def one_arm(lx: Lexicon, act: Action) -> str | None:
     return arm
 
 
-def answer_rule(act: Action, arm: str) -> re.Pattern:
-    """The rule `[Action] MUST answer <arm>.` as a page writes it, alone or under its IF (Task's Operation 10, `IF ... THEN
-    [Edit] MUST answer ok`, says the answer where the page has it say so, and the action reads as written)."""
-    return re.compile(rf"^[A-Z][\w ]*? \d+[a-z]?: (?:IF .* THEN )?\[{re.escape(act.name)}\] MUST answer {re.escape(arm)}\.$",
-                      re.M)
+ANSWER_RULE = re.compile(r"^[A-Z][\w ]*? \d+[a-z]?: (?:IF .* THEN )?(.+?) MUST answer ([a-z]+(?:-[a-z]+)*)\.$", re.M)
+
+
+def answered_by_rules(lx: Lexicon) -> set[tuple[str, str]]:
+    """(action, arm) for each rule of the page `<who> MUST answer <arm>.`, alone or under its IF (Task's Operation 10, `IF ... THEN
+    [Edit] MUST answer ok`), by whom the rule is addressed to: the action itself, several (`[Agree] and [Decline]`), a name a Term
+    line gives several actions (`A changing action`), or the action's admitted call (`An admitted revoke`). The reading of
+    who a rule is addressed to is `subject_actions`', the one the resolver reads every rule by; no text is searched."""
+    return {(a.name, m.group(2)) for m in ANSWER_RULE.finditer(lx.text) for a in subject_actions(m.group(1).split(), lx)}
 
 
 def one_answers(lx: Lexicon) -> list[dict]:
     """The rules Closed vocabulary 36 reads that the page does not write: label, text, action, and the line it stands
     before (the heading after the action's signature, or the page's end)."""
     lines = lx.text.split("\n")
-    out = []
+    out, said = [], answered_by_rules(lx)
     for act in lx.actions.values():
         arm = one_arm(lx, act)
-        if arm is None or answer_rule(act, arm).search(lx.text):
+        if arm is None or (act.name, arm) in said:
             continue
         at = next((i for i, ln in enumerate(lines) if ln.startswith(f"{act.sig}(")), None)
         if at is None:

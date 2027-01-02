@@ -208,7 +208,7 @@ Proof.
 Qed.
 
 (* an answer rule of the action, at a place, is one of the call's answer rules *)
-Lemma ans_origin : forall (sp : Spec) (cx : Ctx) r, ctx_rules cx = spec_rules sp -> ctx_decls cx = declsOf sp -> In r (ans_of (actDecl_name (ctx_act cx)) (infosOf (declsOf sp) (spec_rules sp))) ->
+Lemma ans_origin : forall (sp : Spec) (cx : Ctx) r, ctx_rules cx = urules sp -> ctx_decls cx = declsOf sp -> In r (ans_of (actDecl_name (ctx_act cx)) (infosOf (declsOf sp) (urules sp))) ->
   exists n u, In (Rule_PRun u) (ctx_rules cx) /\ r = runInfo (ctx_decls cx) n u /\ is_ans u = true /\ on_action cx (run_act u) = true.
 Proof.
   intros sp cx r Hr Hd H. unfold ans_of, hydra.core.lib.lists.filter in H. apply filter_In in H. destruct H as [Hin Hf].
@@ -218,23 +218,23 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ the theorem *)
-Theorem answers_cover : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx ->
+Theorem answers_cover : forall sp h st c cx, ActClear sp (ctx_act cx) -> read_call sp h st c = Some cx ->
   exists q, In q (answer_rules cx) /\ fst q = true.
 Proof.
   intros sp h st c cx Hc Hrc. pose proof Hrc as Hrc0. unfold read_call in Hrc.
   destruct (List.find (fun a => String.eqb (actDecl_name a) (call_action c)) (decls_acts (declsOf sp))) as [a|] eqn:Hf; [|discriminate].
   injection Hrc as <-. pose proof (List.find_some _ _ Hf) as [Ha _].
-  set (cx := Build_Ctx h (declsOf sp) (spec_rules sp) a (callInputs a (call_inputs c)) st (call_allocated c)) in *.
-  assert (Hr : ctx_rules cx = spec_rules sp) by reflexivity. assert (Hd : ctx_decls cx = declsOf sp) by reflexivity.
+  set (cx := withNames (Build_Ctx h (declsOf sp) (urules sp) a (callInputs a (call_inputs c)) st (call_allocated c) (call_now c) []) (nameTable (Build_Ctx h (declsOf sp) (urules sp) a (callInputs a (call_inputs c)) st (call_allocated c) (call_now c) []) (spec_lines sp))) in *.
+  assert (Hr : ctx_rules cx = urules sp) by reflexivity. assert (Hd : ctx_decls cx = declsOf sp) by reflexivity.
   assert (Hact : In (ctx_act cx) (decls_acts (declsOf sp))) by exact Ha.
-  pose proof (check_answerPoints sp _ Hc Hact) as Hp.
+  pose proof (clear_answerPoints sp _ Hc) as Hp.
   destruct (answers_shape _ _ Hp (infos_sorted _ _)) as [[r [Hans [Hcan Hl]]]|[r0 [r1 [rest [Hans [Hcan Hunc]]]]]].
-  - assert (Hin : In r (ans_of (actDecl_name (ctx_act cx)) (infosOf (declsOf sp) (spec_rules sp)))) by (rewrite Hans; left; reflexivity).
+  - assert (Hin : In r (ans_of (actDecl_name (ctx_act cx)) (infosOf (declsOf sp) (urules sp)))) by (rewrite Hans; left; reflexivity).
     destruct (ans_origin sp cx r Hr Hd Hin) as [n [u [Hu [Er [Hk Ho]]]]]. subst r.
     destruct (lits_answer _ _ _ Hk Hcan Hl) as [x [p [-> [Ee [Hs Hcn]]]]]. pose proof (answer_rule_in cx (Rule_PRun (Run_RDo x)) Hu) as Hq. simpl in Ho, Hq. rewrite Ee in Hq.
     exists (cndHolds cx (rDoArgs_cnd x), p). split; [exact (Hq Ho)|]. simpl. exact (cnd_empty cx _ Hs Hcn).
   - (* the answer rules of the action, each of the form the check decides, and no way of giving their atoms is left: one holds *)
-    set (ans := ans_of (actDecl_name (ctx_act cx)) (infosOf (declsOf sp) (spec_rules sp))) in *.
+    set (ans := ans_of (actDecl_name (ctx_act cx)) (infosOf (declsOf sp) (urules sp))) in *.
     assert (Horig : forall r, In r ans -> exists (n : Z) (u : Run), In (Rule_PRun u) (ctx_rules cx) /\ r = info_of cx n u /\ (is_ans u = true /\ on_action cx (run_act u) = true /\ rInfo_canon (info_of cx n u) = true)).
     { intros r Hr'. destruct (ans_origin sp cx r Hr Hd Hr') as [n [u [Hu [Er [Hk Ho]]]]]. exists n, u. split; [exact Hu|]. split; [exact Er|]. split; [exact Hk|].
       split; [exact Ho|]. exact (eq_ind r (fun z => rInfo_canon z = true) (Hcan r Hr') (info_of cx n u) Er). }

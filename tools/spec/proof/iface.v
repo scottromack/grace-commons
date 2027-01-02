@@ -6,6 +6,25 @@ Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdl
 Require Import grace.spec_tree grace.spec_interp grace.spec_check meaning_i.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 
+(* The check's points of one action are none. Step 3 of `spec-first: [Revoke] of Credential has its meaning, and both theorems are said of it`:
+   what is said of one call leans on this, and on no point of another action, nor on a point of the spec as a whole. *)
+Definition ActClear (sp : Spec) (a : ActDecl) : Prop :=
+  checkAction (declsOf sp) (urules sp) a (infosOf (declsOf sp) (urules sp)) = [].
+
+Lemma flat_map_nil_each : forall {A B} (f : A -> list B) l, flat_map f l = [] -> forall a, In a l -> f a = [].
+Proof.
+  intros A B f l H a Ha. destruct (f a) as [|x xs] eqn:E; [reflexivity|]. exfalso.
+  assert (H0 : In x (flat_map f l)) by (apply in_flat_map; exists a; split; [exact Ha|rewrite E; left; reflexivity]).
+  rewrite H in H0. exact H0.
+Qed.
+
+(* the whole check finds nothing: so it finds nothing of each action *)
+Lemma check_clear : forall sp a, check sp = [] -> In a (decls_acts (declsOf sp)) -> ActClear sp a.
+Proof.
+  intros sp a H Ha. unfold check in H. cbv zeta in H. unfold hydra.core.lib.lists.concat2, hydra.core.lib.lists.bind in H.
+  apply app_eq_nil in H. destruct H as [H _]. exact (flat_map_nil_each _ _ H a Ha).
+Qed.
+
 (* the record the call names exists *)
 Definition names_one (cx : Ctx) (r : string) : bool := match addressed cx r with Some _ => true | None => false end.
 

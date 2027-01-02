@@ -242,6 +242,11 @@ def author_optional(v):   # Make's author may be left out or blank, and no rule 
             eff_of(x)["value"] = "rfs_1_3"
 
 
+def parameter_of(word):   # the entry of an input (Kind: Parameter, Parameter of, Projection): read where its Projection is a word of a signature, or now
+    return V("Entry", "EntryOf", R("EntryOfArgs", hd=V("Hd", "H4", V("Nm", "MkNm", ["Probe"])), kindv=V("KindV", "KParameter"),
+                                   eln=[V("ELn", "EParamOf", V("Nm", "MkNm", ["Read"])), V("ELn", "EProj", word)]))
+
+
 def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     out = []
 
@@ -470,18 +475,18 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
         make_(f"an answer arm is {what}: a form no run gives a meaning", form_plant(arm), [("form-without-a-meaning", "act_2")])
 
     # unit `spec-first: every rule of Credential and Task has one tree, or is named`, step 5: the grammar reads an operator, a comparison and a value no run gives a meaning yet
-    for what, cmp_plant in (("an operator that says an instant comes before another", cmp_(ref("inp_2_2"), "OPre", ref("inp_2_2"))),
-                            ("the opposite operator", cmp_(ref("inp_2_2"), "ONpre", ref("inp_2_2"))),
-                            ("a comparison that says an id is malformed", V("Cmp", "CLat", V("UCmp", "UMal", ref("inp_2_1")))),
+    for what, cmp_plant in (("a comparison that says an id is malformed", V("Cmp", "CLat", V("UCmp", "UMal", ref("inp_2_1")))),
                             ("a comparison that says a name is not malformed", V("Cmp", "CLat", V("UCmp", "UNmal", ref("inp_2_2")))),
-                            ("a value that is a member of a value set", cmp_(ref("inp_2_2"), "OEq", V("Val", "VLat", V("UVal", "UMember", "mem_1"))))):
+                            ("a value of a kind no run gives a meaning yet", cmp_(ref("inp_2_2"), "OEq", V("Val", "VLat", V("UVal", "UNorm", "inp_2_2"))))):
         make_(f"a refusal rule has {what}: a form no run gives a meaning",
               lambda v, c=cmp_plant: rs(v).append(run("RRefuse", a="act_2", cond=C1(c), rfs="rfs_2_4")), [("form-without-a-meaning", "act_2")])
 
     # unit `spec-first: a set by its name, a name for several actions, and the rest of Credential's calls are read`: what the grammar now reads of a set, an effect, a host function and a bar, each a form no run gives a meaning
     for what, cmp_plant in (("a value IS IN a set the page names", V("Cmp", "CLat", V("UCmp", "UIn", R("UInArgs", val=ref("inp_2_2"), setn="set_1")))),
                             ("a value IS NOT IN a set the page names", V("Cmp", "CLat", V("UCmp", "UNin", R("UNinArgs", val=ref("inp_2_2"), setn="set_1")))),
-                            ("an input of a kind a Term line names EXCEEDS a bound", V("Cmp", "CLat", V("UCmp", "UAny", R("UAnyArgs", nmv="nmv_1", op=V("Op", "OEq"), val=ref("inp_2_2")))))):
+                            ("an input of a kind a Term line names EQUALS a bound", V("Cmp", "CLat", V("UCmp", "UAny", R("UAnyArgs", nmv="nmv_1", op=V("Op", "OEq"), val=ref("inp_2_2"))))),
+                            ("a string input of a name no line lists EXCEEDS a bound", V("Cmp", "CLat", V("UCmp", "UAny", R("UAnyArgs", nmv="nmv_1", op=V("Op", "OExc"), val=V("Val", "VBound", "bnd_1"))))),
+                            ("a string input of a name no line lists DOES NOT EXCEED a bound", V("Cmp", "CLat", V("UCmp", "UAny", R("UAnyArgs", nmv="nmv_1", op=V("Op", "ONexc"), val=V("Val", "VBound", "bnd_1")))))):
         make_(f"a refusal rule has {what}: a form no run gives a meaning",
               lambda v, c=cmp_plant: rs(v).append(run("RRefuse", a="act_2", cond=C1(c), rfs="rfs_2_4")), [("form-without-a-meaning", "act_2")])
     lat = lambda a, l: V("Rule", "PLat", R("PLatArgs", a=a, lat=l))
@@ -501,17 +506,48 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     is_ = lambda n: V("DPrt", "DpIs", R("DpIsArgs", r="rec_1", nmv=n))
     blank_of = lambda f: V("DPrt", "DpCmp", R("DpCmpArgs", r="rec_1", fld=f, op=V("Op", "OEq"), dval=V("DVal", "DvBlank", "rec_1")))
     defn = lambda n, *ps: V("Line", "LDef", V("Def", "DefOne", R("DefOneArgs", nmv=n, r="rec_1", dcn=V("Dcn", "DcAnd", R("DcAndArgs", r="rec_1", dprt=list(ps))))))
-    make_("a name a line defines through itself", lambda v: v["lines"].append(defn("nmv_1", is_("nmv_1"))), [("definition-ring", "nmv_1")])
+    make_("a name a line defines through itself", lambda v: v["lines"].append(defn("nmv_1", is_("nmv_1"))), [("definition-order", "nmv_1")])
     make_("two names each defined by the other's line", lambda v: v["lines"].extend([defn("nmv_1", blank_of("fld_1_2"), is_("nmv_2")), defn("nmv_2", is_("nmv_1"))]),
-          [("definition-ring", "nmv_1"), ("definition-ring", "nmv_2")])
+          [("definition-order", "nmv_1"), ("definition-order", "nmv_2")])
+    make_("a name that leans on a line below its own, and one that leans on it", lambda v: v["lines"].extend([defn("nmv_1", is_("nmv_2")), defn("nmv_2", blank_of("fld_1_2")), defn("nmv_3", is_("nmv_1"))]),
+          [("definition-order", "nmv_1"), ("definition-order", "nmv_3")])
     make_("three names in a ring, and a fourth that leans on it", lambda v: v["lines"].extend([defn("nmv_1", is_("nmv_2")), defn("nmv_2", is_("nmv_3")), defn("nmv_3", is_("nmv_1")),
                                                                                                   defn("nmv_4", is_("nmv_1"))]),
-          [("definition-ring", "nmv_1"), ("definition-ring", "nmv_2"), ("definition-ring", "nmv_3")])
+          [("definition-order", "nmv_1"), ("definition-order", "nmv_2"), ("definition-order", "nmv_3"), ("definition-order", "nmv_4")])
     lean = lambda n: run("RRefuse", a="act_2", cond=V("Cond", "COne", V("Prt", "PU", V("UPrt", "UIs", R("UIsArgs", r="rec_1", nmv=n)))), rfs="rfs_2_3")
-    make_("a rule's condition leans on a name no line defines", lambda v: rs(v).append(lean("nmv_1")), [("definition-undefined", "nmv_1"), ("form-without-a-meaning", "act_2")])
-    make_("a rule's condition leans on a name a line defines", lambda v: (v["lines"].append(defn("nmv_1", blank_of("fld_1_2"))), rs(v).append(lean("nmv_1"))), [("form-without-a-meaning", "act_2")])
-    make_("a check says a record MAY carry a field: a form no run gives a meaning", lambda v: rs(v).append(V("Rule", "PChk", V("Chk", "BMayCarry", R("BMayCarryArgs", r="rec_1", fld="fld_1_2")))),
-          [("form-without-a-meaning", f"act_{i}") for i in (1, 2, 3, 4)])
+    make_("a rule's condition leans on a name no line defines", lambda v: rs(v).append(lean("nmv_1")), [("form-without-a-meaning", "act_2"), ("read-unguarded", "act_2")])
+    make_("a rule's condition leans on a name a line defines", lambda v: (v["lines"].append(defn("nmv_1", blank_of("fld_1_2"))), rs(v).append(lean("nmv_1"))), [("read-unguarded", "act_2")])
+    make_("a rule's condition leans on a name a line defines by a name no line defines", lambda v: (v["lines"].append(defn("nmv_1", is_("nmv_2"))), rs(v).append(lean("nmv_1"))),
+          [("definition-order", "nmv_1"), ("form-without-a-meaning", "act_2"), ("read-unguarded", "act_2")])
+    other = lambda n: V("Line", "LDef", V("Def", "DefOne", R("DefOneArgs", nmv=n, r="rec_2", dcn=V("Dcn", "DcOne", R("DcOneArgs", r="rec_2", dprt=V("DPrt", "DpCmp", R("DpCmpArgs", r="rec_2", fld="fld_2_1", op=V("Op", "OEq"), dval=V("DVal", "DvBlank", "rec_2"))))))))
+    filled = V("DPrt", "DpCmp", R("DpCmpArgs", r="rec_1", fld="fld_1_2", op=V("Op", "ONeq"), dval=V("DVal", "DvBlank", "rec_1")))
+    make_("a name two lines define, each the other's denial", lambda v: (v["lines"].extend([defn("nmv_1", blank_of("fld_1_2")), defn("nmv_1", filled)]), rs(v).append(lean("nmv_1"))),
+          [("definition-order", "nmv_1"), ("form-without-a-meaning", "act_2"), ("read-unguarded", "act_2")])
+    make_("a rule says of the list a name a line defines of another record", lambda v: (v["lines"].append(other("nmv_1")), rs(v).append(lean("nmv_1"))),
+          [("form-without-a-meaning", "act_2"), ("read-unguarded", "act_2")])
+    make_("a name of the list whose line reads another record", lambda v: v["lines"].append(V("Line", "LDef", V("Def", "DefOne", R("DefOneArgs", nmv="nmv_1", r="rec_1", dcn=V("Dcn", "DcOne", R("DcOneArgs", r="rec_1", dprt=V("DPrt", "DpCmp", R("DpCmpArgs", r="rec_2", fld="fld_2_1", op=V("Op", "OEq"), dval=V("DVal", "DvBlank", "rec_2"))))))))),
+          [("definition-order", "nmv_1")])
+    make_("a name of the list that leans on a name of another record", lambda v: v["lines"].extend([other("nmv_1"), defn("nmv_2", is_("nmv_1"))]), [("definition-order", "nmv_2")])
+    lists_ = lambda n, *items: V("Line", "LList", R("LListArgs", nmv=n, ite=list(items)))
+    l_fld, l_nmv = (lambda f: V("Ite", "ItFld", R("ItFldArgs", r="rec_1", fld=f))), (lambda n: V("Ite", "ItNmv", n))
+    over = lambda n: run("RRefuse", a="act_2", cond=C1(V("Cmp", "CLat", V("UCmp", "UAny", R("UAnyArgs", nmv=n, op=V("Op", "OExc"), val=V("Val", "VBound", "bnd_1"))))), rfs="rfs_2_4")
+    for what, lines_, n in (("two lines list", [lists_("nmv_1", l_fld("fld_1_1")), lists_("nmv_1", l_fld("fld_1_2"))], "nmv_1"),
+                            ("lists a name a line below lists", [lists_("nmv_2", l_nmv("nmv_1"), l_fld("fld_1_2")), lists_("nmv_1", l_fld("fld_1_1"))], "nmv_2"),
+                            ("lists a name no line lists", [lists_("nmv_2", l_nmv("nmv_1"), l_fld("fld_1_2"))], "nmv_2"),
+                            ("lists itself", [lists_("nmv_1", l_nmv("nmv_1"), l_fld("fld_1_2"))], "nmv_1")):
+        make_(f"a string input of a name EXCEEDS a bound, and the name is one {what}" if what.startswith("two") else f"a string input of a name EXCEEDS a bound, and the name {what}",
+              lambda v, ls=lines_, m=n: (v["lines"].extend(ls), rs(v).append(over(m))), [("form-without-a-meaning", "act_2")])
+    make_("a name a line lists and a line defines by a condition, and a string input of it EXCEEDS a bound", lambda v: (v["lines"].extend([defn("nmv_1", blank_of("fld_1_2")), lists_("nmv_1", l_fld("fld_1_1"))]), rs(v).append(over("nmv_1"))),
+          [("definition-order", "nmv_1"), ("form-without-a-meaning", "act_2")])
+    found = lambda qn, n, i: run("RRefuse", a="act_2", cond=V("Cond", "COne", V("Prt", "PU", V("UPrt", "UFound", R("UFoundArgs", qn=V("Qn", qn), nmv=n, ref=V("Ref", "RBare", i))))), rfs="rfs_2_4")
+    make_("a record found by an id that is not the record's key", lambda v: (v["lines"].append(defn("nmv_1", blank_of("fld_1_2"))), rs(v).append(found("QnNo", "nmv_1", "inp_2_2"))),
+          [("form-without-a-meaning", "act_2")])
+    make_("another record found by its id and a name", lambda v: (v["lines"].append(defn("nmv_1", blank_of("fld_1_2"))), rs(v).append(found("QnAnother", "nmv_1", "inp_2_1"))),
+          [("form-without-a-meaning", "act_2")])
+    make_("a record found by its id and a name no line defines", lambda v: rs(v).append(found("QnA", "nmv_1", "inp_2_1")),
+          [("form-without-a-meaning", "act_2")])
+    make_("a field is said both to be one a record MAY carry and one EVERY record MUST carry", lambda v: rs(v).append(V("Rule", "PChk", V("Chk", "BMayCarry", R("BMayCarryArgs", r="rec_1", fld="fld_1_2")))),
+          [("carry-both-ways", "")])
 
     # unit `spec-first: a rule is one condition and one effect, and a check is the rule it cites`, step 3
     make_("a rule that refuses and has no condition", lambda v: rs(v).append(run("RRefuse", a="act_2", rfs="rfs_2_3")), [("refusal-no-condition", "act_2")])
@@ -598,6 +634,8 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
         v["entries"].append(V("Entry", "EntryKind", R("EntryKindArgs", hd=V("Hd", "H4", V("Nm", "MkNm", ["Probe"])), kindv=V("KindV", "KParameter"))))
     make_("an entry of Kind: Parameter", parameter, [("unread-form", "kind-parameter")])
 
+    make_("an entry of Kind: Parameter whose Projection is no word of a signature", lambda v: v["entries"].append(parameter_of("zzz")), [("unread-form", "kind-parameter")])
+
     def member_several(v):   # AJ: a Member entry whose Projection is of several words, which the interpreter's members leave out
         v["entries"].append(V("Entry", "EntryOf", R("EntryOfArgs", hd=V("Hd", "H4", V("Nm", "MkNm", ["Probe"])), kindv=V("KindV", "KMember"),
                                                     eln=[V("ELn", "EProjSn", [V("Sx", "SxOf", "two"), V("Sx", "SxOf", "words")])])))
@@ -632,7 +670,7 @@ def answers(term: dict) -> list[dict]:
     def case(name, edit, calls, bounds=(3,), store=STORE):
         v = view(copy.deepcopy(term))
         edit(v)
-        out.append({"name": name, "term": unview(v), "bounds": list(bounds), "store": store, "calls": [{"action": a, "inputs": i, "allocated": "N1", "expect": e} for a, i, e in calls]})
+        out.append({"name": name, "term": unview(v), "bounds": list(bounds), "store": store, "calls": [{"action": a, "inputs": i, "allocated": "N1", "expect": e, **({"now": n[0]} if (n := rest) else {})} for a, i, e, *rest in calls]})
     rs = lambda v: v["rules"]
     put = lambda *cells: "put rec_1(" + ",".join(f"fld_1_{k + 1}={c}" for k, c in enumerate(cells)) + ")"
     # A: two rules replace two fields of the one record: one put, each field changed
@@ -781,9 +819,9 @@ def answers(term: dict) -> list[dict]:
     ok_rename = [(RENAME, ["L1", "b"], f"answered member ok [{put('L1', 'b', 'u')}]"), (RENAME, ["L2", "b"], "refused unknown-list")]
     def named_by_named(v):
         one = lambda n, p: V("Line", "LDef", V("Def", "DefOne", R("DefOneArgs", nmv=n, r="rec_1", dcn=V("Dcn", "DcOne", R("DcOneArgs", r="rec_1", dprt=p)))))
-        v["lines"].extend([one("nmv_1", V("DPrt", "DpIs", R("DpIsArgs", r="rec_1", nmv="nmv_2"))),
-                           one("nmv_2", V("DPrt", "DpCmp", R("DpCmpArgs", r="rec_1", fld="fld_1_2", op=V("Op", "OEq"), dval=V("DVal", "DvBlank", "rec_1"))))])
-    case("a name defined by another name's line, and no ring", named_by_named, ok_rename)
+        v["lines"].extend([one("nmv_2", V("DPrt", "DpCmp", R("DpCmpArgs", r="rec_1", fld="fld_1_2", op=V("Op", "OEq"), dval=V("DVal", "DvBlank", "rec_1")))),
+                           one("nmv_1", V("DPrt", "DpIs", R("DpIsArgs", r="rec_1", nmv="nmv_2")))])
+    case("a name defined by the line of a name above it", named_by_named, ok_rename)
     case("three answers that cover", lambda v: answers_by(v, [(0, True)], [(0, False), (1, True)], [(0, False), (1, False)]), ok_rename)
     case("four answers of two atoms that cover", lambda v: answers_by(v, [(0, True), (1, True)], [(0, True), (1, False)], [(0, False), (1, True)], [(0, False), (1, False)]), ok_rename)
     case("a conjunction and its denial said as three rules", lambda v: answers_by(v, [(0, True), (1, True)], [(0, False)], [(0, True), (1, False)]), ok_rename)
@@ -813,6 +851,68 @@ def answers(term: dict) -> list[dict]:
         (READ, ["L1"], "refused unknown-list"), (READ, ["L2"], "answered member none []"), (READ, ["abcd"], "refused unknown-list"), (READ, ["!x"], "refused invalid-request")], store=bang_store)
     case("a list EXISTS for the id and the id EXCEEDS the cap", read_refusing(andd(a_list, over_cap), False), [
         (READ, ["L1"], "answered member none []"), (READ, ["L2"], "answered member none []"), (READ, ["abcd"], "refused invalid-request"), (READ, ["!x"], "refused invalid-request")], store=bang_store)
+    # a record MAY carry a field: true of every outcome, it lays no duty on a call and no action is refused for it (step 2 of `spec-first: [Revoke] of Credential has its meaning, and both theorems are said of it`)
+    case("a record MAY carry a field no rule says every record carries", lambda v: (drop_carry(v, "fld_1_3"), rs(v).append(V("Rule", "PChk", V("Chk", "BMayCarry", R("BMayCarryArgs", r="rec_1", fld="fld_1_3"))))),
+         [(MAKE, ["x", "y"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x,fld_1_3=y)]"), (READ, ["L1"], "answered found found(a) []")])
+    # step 4 of `spec-first: [Revoke] of Credential has its meaning, and both theorems are said of it`: now, and the order of two instants. The host's instant is a text that starts with `t`
+    # (its key the text itself); a call carries one reading of now
+    now = V("Val", "VLat", V("UVal", "UNow"))
+    case("a refusal says now PRECEDES an instant the call carries",
+         lambda v: rs(v).append(run("RRefuse", a=RENAME, cond=C1(cmp_(now, "OPre", ref("inp_2_2"))), rfs="rfs_2_4")), [
+        (RENAME, ["L1", "t2"], "refused unknown-list", "t1"), (RENAME, ["L1", "t2"], f"answered member ok [{put('L1', 't2', 'u')}]", "t3"),
+        (RENAME, ["L1", "t2"], f"answered member ok [{put('L1', 't2', 'u')}]", "t2"), (RENAME, ["L1", "t9"], "refused unknown-list", "t10"),
+        (RENAME, ["L1", "t10"], f"answered member ok [{put('L1', 't10', 'u')}]", "t9"), (RENAME, ["L1", "t2"], f"answered member ok [{put('L1', 't2', 'u')}]"),
+        (RENAME, ["L1", "zz"], f"answered member ok [{put('L1', 'zz', 'u')}]", "t1"), (RENAME, ["L1", "t2"], f"answered member ok [{put('L1', 't2', 'u')}]", "zz")])
+    case("a refusal says now DOES NOT PRECEDE an instant the call carries",
+         lambda v: rs(v).append(run("RRefuse", a=RENAME, cond=C1(cmp_(now, "ONpre", ref("inp_2_2"))), rfs="rfs_2_4")), [
+        (RENAME, ["L1", "t2"], f"answered member ok [{put('L1', 't2', 'u')}]", "t1"), (RENAME, ["L1", "t2"], "refused unknown-list", "t3"),
+        (RENAME, ["L1", "t2"], "refused unknown-list", "t2"), (RENAME, ["L1", "t2"], "refused unknown-list"),
+        (RENAME, ["L1", "zz"], "refused unknown-list", "t1"), (RENAME, ["L1", "t2"], "refused unknown-list", "zz")])
+    # step 5: a name a Term line defines is its condition, read of the record the call names, and a name on a line above is leaned on
+    is_ = lambda n: V("DPrt", "DpIs", R("DpIsArgs", r="rec_1", nmv=n))
+    blank_of = lambda f: V("DPrt", "DpCmp", R("DpCmpArgs", r="rec_1", fld=f, op=V("Op", "OEq"), dval=V("DVal", "DvBlank", "rec_1")))
+    defn = lambda n, *ps: V("Line", "LDef", V("Def", "DefOne", R("DefOneArgs", nmv=n, r="rec_1", dcn=V("Dcn", "DcAnd", R("DcAndArgs", r="rec_1", dprt=list(ps))))))
+    found = lambda qn, n, i: run("RRefuse", a=RENAME, cond=V("Cond", "COne", V("Prt", "PU", V("UPrt", "UFound", R("UFoundArgs", qn=V("Qn", qn), nmv=n, ref=V("Ref", "RBare", i))))), rfs="rfs_2_4")
+    lean_is = lambda kind, n: run("RRefuse", a=RENAME, cond=V("Cond", "COne", V("Prt", "PU", V("UPrt", kind, R(kind + "Args", r="rec_1", nmv=n)))), rfs="rfs_2_4")
+    unnamed = [{"rec": "rec_1", "cells": [["fld_1_1", "L1"], ["fld_1_2", ""], ["fld_1_3", "u"]]}]
+    for what, kind, blank_says in (("is", "UIs", "refused invalid-name"), ("is not", "UIsNot", f"answered member ok [{put('L1', 'b', 'u')}]")):
+        for where, store, says in (("the record has a blank name", unnamed, blank_says), ("the record has a name", STORE, f"answered member ok [{put('L1', 'b', 'u')}]" if kind == "UIs" else "refused invalid-name")):
+            case(f"a refusal says the record {what} a name a line defines by a name above it, and {where}",
+                 lambda v, k=kind: (refusals(v, [3, 0, 1, 2, 4]), v["lines"].extend([defn("nmv_1", blank_of("fld_1_2")), defn("nmv_2", is_("nmv_1"))]), rs(v).append(lean_is(k, "nmv_2"))),
+                 [(RENAME, ["L1", "b"], says)], store=store)
+    for what, qn in (("a", "QnA"), ("no", "QnNo")):
+        for where, store in (("the record has a blank name", unnamed), ("the record has a name", STORE), ("no record stands under the id", [])):
+            holds = (where == "the record has a blank name") == (qn == "QnA")
+            case(f"a refusal says {what} record EXISTS for the list id and is a name a line defines, and {where}",
+                 lambda v, q=qn: (refusals(v, [3, 0, 1, 2, 4]), v["lines"].append(defn("nmv_1", blank_of("fld_1_2"))), rs(v).append(found(q, "nmv_1", "inp_2_1"))),
+                 [(RENAME, ["L1", "b"], "refused invalid-name" if holds and where != "no record stands under the id" else ("refused unknown-list" if where == "no record stands under the id" else f"answered member ok [{put('L1', 'b', 'u')}]"))], store=store)
+    # step 7: a name a Term line says as a list, and a rule that says a string input of it EXCEEDS a bound (or DOES NOT): any input the list covers, by its field or by the list a name in it is.
+    # The refusal the rule gives is put first on the refuses line, ahead of the contract's, so that what the rule covers is what answers; a list stands under the id `LLLL`, over the cap
+    lst_of = lambda n, *items: V("Line", "LList", R("LListArgs", nmv=n, ite=list(items)))
+    it_fld = lambda f: V("Ite", "ItFld", R("ItFldArgs", r="rec_1", fld=f))
+    any_over = lambda op, n: run("RRefuse", a=RENAME, cond=C1(V("Cmp", "CLat", V("UCmp", "UAny", R("UAnyArgs", nmv=n, op=V("Op", op), val=V("Val", "VBound", "bnd_1"))))), rfs="rfs_2_1")
+    long_id = STORE + [{"rec": "rec_1", "cells": [["fld_1_1", "LLLL"], ["fld_1_2", "b"], ["fld_1_3", "u"]]}]
+    put_name = lambda i, n: f"answered member ok [{put(i, n, 'u')}]"
+
+    def any_case(name, op, lines, calls):
+        case(name, lambda v: (refusals(v, [3, 0, 1, 2, 4]), v["lines"].extend(lines), rs(v).append(any_over(op, "nmv_2" if len(lines) == 2 else "nmv_1"))), calls, store=long_id)
+    any_case("a refusal says a string input of a name that lists the id's field EXCEEDS a bound", "OExc", [lst_of("nmv_1", it_fld("fld_1_1"))],
+             [(RENAME, ["L1", "b"], put_name("L1", "b")), (RENAME, ["LLLL", "c"], "refused unknown-list"), (RENAME, ["L1", "bbbb"], "refused invalid-name")])
+    any_case("a refusal says a string input of a name that lists the name's field EXCEEDS a bound", "OExc", [lst_of("nmv_1", it_fld("fld_1_2"))],
+             [(RENAME, ["L1", "b"], put_name("L1", "b")), (RENAME, ["LLLL", "c"], "refused invalid-request"), (RENAME, ["L1", "bbbb"], "refused unknown-list")])
+    any_case("a refusal says a string input of a name that lists the name's field DOES NOT EXCEED a bound", "ONexc", [lst_of("nmv_1", it_fld("fld_1_2"))],
+             [(RENAME, ["L1", "b"], "refused unknown-list"), (RENAME, ["L1", "bbbb"], "refused invalid-name"), (RENAME, ["LLLL", "c"], "refused unknown-list")])
+    any_case("a refusal says a string input of a name that lists a name above it EXCEEDS a bound", "OExc",
+             [lst_of("nmv_1", it_fld("fld_1_1")), lst_of("nmv_2", V("Ite", "ItNmv", "nmv_1"), it_fld("fld_1_2"))],
+             [(RENAME, ["L1", "b"], put_name("L1", "b")), (RENAME, ["LLLL", "c"], "refused unknown-list"), (RENAME, ["L1", "bbbb"], "refused unknown-list")])
+    case("a line lists names no line lists, and no rule says its name: no fault", lambda v: v["lines"].append(lst_of("nmv_2", V("Ite", "ItNmv", "nmv_1"), V("Ite", "ItNmv", "nmv_3"))),
+         [(RENAME, ["L1", "b"], put_name("L1", "b"))])
+    # a value that is a member of a value set is the member's word
+    case("a refusal says a name EQUALS a member of a value set",
+         lambda v: (refusals(v, [3, 0, 1, 2, 4]), rs(v).append(run("RRefuse", a=RENAME, cond=C1(cmp_(ref("inp_2_2"), "OEq", V("Val", "VLat", V("UVal", "UMember", "mem_1")))), rfs="rfs_2_4"))),
+         [(RENAME, ["L1", "invalid-id"], "refused invalid-name"), (RENAME, ["L1", "b"], f"answered member ok [{put('L1', 'b', 'u')}]")])
+    case("an entry of Kind: Parameter whose Projection is a word of a signature, and one whose Projection is now", lambda v: v["entries"].extend([parameter_of("name"), parameter_of("now")]),
+         [(MAKE, ["x", "y"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x,fld_1_3=y)]"), (READ, ["L1"], "answered found found(a,u) []")])
     return out
 
 

@@ -5,7 +5,7 @@
    and List is its case: State 1 is the store that file says (`Stores`), and List passes the check. Its own proof of List's four actions is gone; git keeps it. *)
 From Stdlib Require Import micromega.Lia.
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool hydra.lib.base.
-Require Import grace.spec_tree grace.spec_interp grace.spec_data meaning_i reading writes answers theorems list_history wf_link answered_total stores_kept.
+Require Import grace.spec_tree grace.spec_interp grace.spec_data meaning_i reading writes answers theorems list_history wf_link writes_link answered_total stores_kept.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 
 (* State 1: every list in the store carries list id, name and author. *)
@@ -63,7 +63,7 @@ Theorem list_total : forall h c st, state_1 st -> In (call_action c) list_action
   (exists w, interpret lst h c st = Outcome_Refused w) \/ (exists ans ws, interpret lst h c st = Outcome_Answered (Build_Answered ans ws)).
 Proof.
   intros h c st S1 Hn. destruct (read_exists h st c Hn) as [cx Er]. rewrite (interpret_some lst h c st cx Er).
-  destruct (answered_or_refused lst list_passes_the_check h st c cx Er (state_1_stores st S1)) as [[w E]|[ans E]].
+  destruct (answered_or_refused lst h st c cx (clear_of_read lst h st c cx list_passes_the_check Er) Er (state_1_stores st S1)) as [[w E]|[ans E]].
   - left. exists w. exact E.
   - right. exists ans, (writesOf cx). exact E.
 Qed.

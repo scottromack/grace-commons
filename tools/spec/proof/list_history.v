@@ -18,7 +18,7 @@ Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdl
 From Stdlib Require Import micromega.Lia.
 Require Import grace.spec_tree grace.spec_interp grace.spec_data meaning_i reading writes answers theorems.
 Require meaning bridge the_two_theorems lits.
-Require Import wf_link stores_kept answered_total judge_new.
+Require Import wf_link writes_link stores_kept answered_total judge_new.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 Definition lst : Spec := grace.spec_data.List.
 Definition rules := spec_rules lst.
@@ -144,7 +144,7 @@ Lemma sets_x_repl : setsOf (rDoArgs_eff x_repl) = [Build_FieldSet "rec_1" "fld_1
 Proof. reflexivity. Qed.
 
 Lemma operandSet_text : forall cx o t, operandSet cx o = Some t -> o = Operand_Text t.
-Proof. intros cx [t0|u|n|] t H; simpl in H; try discriminate. destruct (host_isBlank (ctx_host cx) t0); inversion H. reflexivity. Qed.
+Proof. intros cx [t0|u|n|u2|k] t H; simpl in H; try discriminate. destruct (host_isBlank (ctx_host cx) t0); inversion H. reflexivity. Qed.
 
 Lemma step_x_repl : forall cx, step_rule cx (Rule_PRun (Run_RDo x_repl)) =
   if on_action cx "act_2" then if cndHolds cx (rDoArgs_cnd x_repl) then
@@ -406,7 +406,7 @@ Theorem shape_of_interpret : forall h st c ans ws, interpret lst h c st = Outcom
 Proof.
   intros h st c ans ws H. destruct (interpret_answered h st c ans ws H) as [cx [Er [Ef Hw]]].
   destruct (read_facts h st c cx Er) as [Hr [Hd [Hs [Hal [Hin [Hn Hact]]]]]].
-  assert (RKc : ReplKeeps cx) by exact (repl_keeps_of_check lst h st c cx list_passes_the_check Er Ef).
+  assert (RKc : ReplKeeps cx) by exact (repl_keeps_of_check lst h st c cx (clear_of_read lst h st c cx list_passes_the_check Er) Er Ef).
   rewrite <- Hw. rewrite writesOf_split, (eff_flat cx Hr). destruct (repl_part cx Hr RKc) as [Rp|[s0 [t [Ra [Rh Rp]]]]]; rewrite Rp.
   - (* no replacement *)
     destruct Hact as [Ha|[Ha|[Ha|Ha]]]; destruct A_facts as [F0 [F1 [F2 F3]]]; rewrite Ha in Hn.
@@ -908,8 +908,8 @@ Qed.
 (* A build puts a new list with a wrong author and then, in the same call, puts it again with the right one. Every rule of List is kept (the last write to a
    record stands), and what the call commits is the one list. Over the bare list of writes the call would put two versions of one id with two authors,
    which breaks Invariant 1.1 and Invariant 2.1. *)
-Definition host3 : Host := Build_Host (fun s => String.eqb s "") (fun s => String.prefix "!" s) (fun s => hydra.core.lib.strings.length s) [3].
-Definition make_call : Call := Build_Call "act_1" [Input_Text "x"; Input_Text "y"] "N1".
+Definition host3 : Host := Build_Host (fun s => String.eqb s "") (fun s => String.prefix "!" s) (fun s => hydra.core.lib.strings.length s) [3] (fun _ => None).
+Definition make_call : Call := Build_Call "act_1" [Input_Text "x"; Input_Text "y"] "N1" None.
 Definition twice (o : Outcome) : Outcome :=
   match o with Outcome_Answered a => Outcome_Answered (Build_Answered (answered_answer a) (Write_Put (mk3 "N1" "x" "zzz") :: answered_writes a)) | o => o end.
 Definition twice_outcome : Outcome := twice (interpret lst host3 make_call []).

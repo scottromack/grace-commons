@@ -22,12 +22,13 @@ concrete GraceTypedEng of GraceTyped = {
     Prt, PrtA, [PrtA], PrtO, [PrtO] = Str ;
     Fld = FldR ;
     Rol = Str ;
-    Inp, Rfs, Pay, Mode, Op, Cmp, UCmp, Cond = Str ;
+    Inp, Prm, Rfs, Pay, Mode, Op, Cmp, UCmp, Cond = Str ;
     -- a reference and a value: as they stand, and as they lead a comparison (`IF principal reference EQUALS blank`: an input may lose its article there, an older spelling)
     Ref, Val = { s : Str ; l : Str } ;
     UVal = { s : Str ; l : Str ; i : Alone } ;      -- i: the value is an instant, so only a field that is an instant takes it
     Cnd, Eff, Src, Setn, Pys, Bar, Cnn = Str ;
     Def, Dcn, DPrt, DVal = Str ;
+    Ite, [Ite] = Str ;
     [DPrt] = { a : Str ; o : Str } ;
     RcE, [RcE] = { s : Str ; u : Alone } ;      -- u: an item says what it is recorded as
     Verb = { s : Str ; k : Kind } ;
@@ -426,6 +427,12 @@ concrete GraceTypedEng of GraceTyped = {
     UMatches m a v q r n w = v.l ++ "matches" ++ q ++ r ++ "in" ++ "the" ++ n ++ "of" ++ w.s ;
 
     -- ---------------------------------------------------------------- a name a Term line defines by a condition
+    LList n is = "Term" ++ n ++ ":" ++ is ;
+    BaseIte x y = x ++ "OR" ++ y ;
+    ConsIte x xs = x ++ "," ++ xs ;
+    ItNmv n = variants { "a" ; "an" } ++ n ;
+    ItFld r f = f.sg ;
+    ItPrm a p = p ;
     LDef d = d ;
     DefOne n r c = "Term" ++ n ++ ":" ++ variants { "a" ; "an" } ++ r ++ c ;
     DefAll n r p c = "Term" ++ n ++ ":" ++ "the" ++ p ++ c ;

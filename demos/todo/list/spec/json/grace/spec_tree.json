@@ -642,6 +642,51 @@
   },
   {
    "type": {
+    "name": "grace.spec_tree.LListArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "nmv",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "ite",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Ite"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of LList, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
     "name": "grace.spec_tree.Line",
     "body": {
      "variables": [],
@@ -783,6 +828,12 @@
           "name": "LDef",
           "type": {
            "variable": "grace.spec_tree.Def"
+          }
+         },
+         {
+          "name": "LList",
+          "type": {
+           "variable": "grace.spec_tree.LListArgs"
           }
          }
         ]
@@ -11195,6 +11246,141 @@
           "value": {
            "literal": {
             "string": "A DVal of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.ItFldArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of ItFld, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.ItPrmArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "a",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "prm",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of ItPrm, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Ite",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "ItNmv",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "ItFld",
+          "type": {
+           "variable": "grace.spec_tree.ItFldArgs"
+          }
+         },
+         {
+          "name": "ItPrm",
+          "type": {
+           "variable": "grace.spec_tree.ItPrmArgs"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Ite of tools/grammar/GraceTyped.gf: one variant for each constructor"
            }
           }
          }

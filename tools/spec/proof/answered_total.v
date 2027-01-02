@@ -1,7 +1,7 @@
 (* answered_total.v: every call of a spec the check passes that names an action of the spec is refused or answered, on every store that carries what the spec's
    rules say every record carries (unit `spec-first: every call of a spec the check passes is refused or answered`, steps 2 and 3).
    First, from the interpreter's own functions and what the check owes it (`Readable`, `Carrying`, `GivesCarry`, `InCount`): a call that is
-   not refused and has an answer rule that holds is answered (`answered_of_readable`). Then each of those from the check (`check sp = []`): the answer
+   not refused and has an answer rule that holds is answered (`answered_of_readable`). Then each of those from the check's points of the call's action (`ActClear`, iface.v: none): the answer
    arm exists and its members are declared (arm-missing, member-undeclared), every field it reads is one a rule says every record carries
    (read-uncarried), the record it reads stands, the action gives it, or its own rule says EXISTS of it, or a refusal for the missing record stands before
    it and no input is over its cap with no refusal (read-unguarded, no-key-input, no-invalid-request, bound-undeclared), a give hands over every field
@@ -336,11 +336,11 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ the check's points of the call's action *)
-Lemma ca_of_check : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx ->
+Lemma ca_of_check : forall sp h st c cx, ActClear sp (ctx_act cx) -> read_call sp h st c = Some cx ->
   checkAction (ctx_decls cx) (ctx_rules cx) (ctx_act cx) (infosOf (ctx_decls cx) (ctx_rules cx)) = [].
 Proof.
   intros sp h st c cx Hc Hr. destruct (read_call_ctx sp h st c cx Hr) as [Hd [Hru [Ha _]]].
-  rewrite Hd, Hru. exact (check_action sp _ Hc Ha).
+  rewrite Hd, Hru. exact Hc.
 Qed.
 
 Lemma arm_of_find : forall cx pay, arm_of cx pay = arm_find (ctx_act cx) pay.
@@ -368,7 +368,7 @@ Proof.
   destruct (on_action cx (rDoArgs_a x)) eqn:E; [|contradiction]. destruct Hq as [<-|[]]. simpl. rewrite Ee. simpl. apply on_action_eq in E. rewrite E. reflexivity.
 Qed.
 
-Lemma arm_of_check : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx ->
+Lemma arm_of_check : forall sp h st c cx, ActClear sp (ctx_act cx) -> read_call sp h st c = Some cx ->
   forall q, In q (answer_rules cx) -> exists arm, arm_of cx (snd q) = Some arm /\ arm_old arm /\ (forall m, In m (arm_mems arm) -> exists w, memWord cx m = Some w).
 Proof.
   intros sp h st c cx Hc Hr q Hq. pose proof (ca_of_check sp h st c cx Hc Hr) as CA.
@@ -501,7 +501,7 @@ Proof.
   unfold hydra.core.lib.logic.ifElse in Hp'. rewrite eqStr_spec, eqb_reflx_str in Hp'. rewrite Ha in Hp'. exact Hp'.
 Qed.
 
-Lemma carried_of_check : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx ->
+Lemma carried_of_check : forall sp h st c cx, ActClear sp (ctx_act cx) -> read_call sp h st c = Some cx ->
   forall q arm, In q (answer_rules cx) -> arm_of cx (snd q) = Some arm -> forall r f, In (r, f) (arm_reads arm) -> carried_in cx r f.
 Proof.
   intros sp h st c cx Hc Hr q arm Hq Ha r f Hrf. pose proof (ca_of_check sp h st c cx Hc Hr) as CA.
@@ -874,7 +874,7 @@ Proof.
   rewrite He in E. unfold names_one in E. rewrite Ha in E. discriminate.
 Qed.
 
-Lemma hbound_of_check : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx -> BoundsDeclared cx.
+Lemma hbound_of_check : forall sp h st c cx, ActClear sp (ctx_act cx) -> read_call sp h st c = Some cx -> BoundsDeclared cx.
 Proof.
   intros sp h st c cx Hc Hr m x w c0 Hcc Hm Em Ev. pose proof (ca_of_check sp h st c cx Hc Hr) as CA.
   destruct (refusal_conds_in cx c0 Hcc) as [x' [w' [Hx' [Hef [Ha Hcd]]]]].
@@ -886,13 +886,13 @@ Proof.
   unfold runInfo. rewrite Hef. cbn. rewrite Hcd. simpl. rewrite nameCmps_alone. subst m. exact Hm.
 Qed.
 
-Lemma guard_stands : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx -> refusalOf cx = None -> contractRefuses cx = false ->
+Lemma guard_stands : forall sp h st c cx, ActClear sp (ctx_act cx) -> read_call sp h st c = Some cx -> refusalOf cx = None -> contractRefuses cx = false ->
   forall x w r ref cond, In (Rule_PRun (Run_RDo x)) (ctx_rules cx) -> rDoArgs_eff x = Eff_ERefuse w -> on_action cx (rDoArgs_a x) = true ->
   rDoArgs_cnd x = Cnd_CIf cond -> In (Prt_PNoEx (Build_PNoExArgs r ref)) (condParts cond) -> (forall y, cond <> Cond_CAnd y) ->
   refName ref = keyOf (ctx_decls cx) (actDecl_name (ctx_act cx)) r -> addressed cx r <> None.
 Proof.
   intros sp h st c cx Hc Hr Hn Hcr x w r ref cond Hx Hef Ha Hcd Hpart Hna Hk.
-  pose proof (wf_of_check sp Hc h st c cx Hr) as [Hwf _].
+  pose proof (wf_of_clear sp h st c cx Hc Hr) as [Hwf _].
   destruct (read_call_facts sp h st c cx Hr) as [Hd [Hru [Hf _]]].
   destruct (existsFor cx r ref) eqn:Ee; [exact (addressed_of_exists sp h st c cx r ref Hr Hk Ee)|]. exfalso.
   assert (Hheld : cndHeld cx (rDoArgs_cnd x) = true).
@@ -964,10 +964,14 @@ Qed.
 (* ------------------------------------------------------------------------------------------------ the check's literals, back to the rule's condition *)
 Lemma lit_src : forall cond rec k pos l, In l (List.map src_lit (condSrcs cond)) -> lit_says rec k pos l -> exists ref, In (SEx rec ref pos) (condSrcs cond) /\ refName ref = k.
 Proof.
-  intros cond rec k pos l H [Hs Hp]. apply in_map_iff in H. destruct H as [s [<- Hs']]. destruct s as [[[v op v2]|y]|r ref p].
+  intros cond rec k pos l H [Hs Hp]. apply in_map_iff in H. destruct H as [s [<- Hs']]. destruct s as [[[v op v2]|y]|r ref p|n p|n0 rf p0].
   - exfalso. cbn [src_lit lit_atom] in Hs. rewrite litOfCmp_cmp in Hs. cbn [lit_atom] in Hs. apply eqWords_spec in Hs. destruct op; simpl in Hs; discriminate Hs.
-  - exfalso. cbn [src_lit lit_atom] in Hs. rewrite litOfCmp_lat in Hs. cbn [lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.
+  - exfalso. cbn [src_lit lit_atom] in Hs. destruct (litOfCmp_lat_atom y) as [E|[n [v E]]]; rewrite E in Hs; apply eqWords_spec in Hs; discriminate Hs.
   - cbn [src_lit lit_atom lit_positive] in Hs, Hp. apply eqWords_spec in Hs. injection Hs as E1 E2. subst r p. exists ref. split; [exact Hs'|exact E2].
+
+  - exfalso. cbn [src_lit lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.
+
+  - exfalso. cbn [src_lit lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.
 Qed.
 
 Lemma ainfo_give : forall ds rs g, In g (infosOf ds rs) -> rInfo_kind g = "give" ->
@@ -1001,19 +1005,23 @@ Qed.
 
 Lemma lit_src_list : forall ss rec k pos l, In l (List.map src_lit ss) -> lit_says rec k pos l -> exists ref, In (SEx rec ref pos) ss /\ refName ref = k.
 Proof.
-  intros ss rec k pos l H [Hs Hp]. apply in_map_iff in H. destruct H as [s [<- Hs']]. destruct s as [[[v op v2]|y]|r ref p].
+  intros ss rec k pos l H [Hs Hp]. apply in_map_iff in H. destruct H as [s [<- Hs']]. destruct s as [[[v op v2]|y]|r ref p|n p|n0 rf p0].
   - exfalso. cbn [src_lit lit_atom] in Hs. rewrite litOfCmp_cmp in Hs. cbn [lit_atom] in Hs. apply eqWords_spec in Hs. destruct op; simpl in Hs; discriminate Hs.
-  - exfalso. cbn [src_lit lit_atom] in Hs. rewrite litOfCmp_lat in Hs. cbn [lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.
+  - exfalso. cbn [src_lit lit_atom] in Hs. destruct (litOfCmp_lat_atom y) as [E|[n [v E]]]; rewrite E in Hs; apply eqWords_spec in Hs; discriminate Hs.
   - cbn [src_lit lit_atom lit_positive] in Hs, Hp. apply eqWords_spec in Hs. injection Hs as E1 E2. subst r p. exists ref. split; [exact Hs'|exact E2].
+
+  - exfalso. cbn [src_lit lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.
+
+  - exfalso. cbn [src_lit lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.
 Qed.
 
 Lemma guard_noexists : forall cond r ref, In (SEx r ref false) (condGuardSrcs cond) ->
   In (Prt_PNoEx (Build_PNoExArgs r ref)) (condParts cond) /\ (forall y, cond <> Cond_CAnd y).
 Proof.
   intros cond r ref H. destruct cond as [p|x|x]; cbn [condGuardSrcs] in H.
-  - destruct H as [H|[]]. destruct p as [m|y|y|u]; simpl in H; try discriminate H. injection H as E1 E2. subst. destruct y. split; [left; reflexivity|intros; discriminate].
+  - destruct H as [H|[]]. destruct p as [m|y|y|u]; simpl in H; try discriminate H; try (destruct u; simpl in H; try discriminate H; try (destruct u as [qn nm rf]; simpl in H; destruct qn; discriminate H)). injection H as E1 E2. subst. destruct y. split; [left; reflexivity|intros; discriminate].
   - destruct H.
-  - apply in_map_iff in H. destruct H as [p [Hp Hin]]. destruct p as [m|y|y|u]; simpl in Hp; try discriminate Hp. injection Hp as E1 E2. subst. destruct y. split; [exact Hin|intros; discriminate].
+  - apply in_map_iff in H. destruct H as [p [Hp Hin]]. destruct p as [m|y|y|u]; simpl in Hp; try discriminate Hp; try (destruct u; simpl in Hp; try discriminate Hp; try (destruct u as [qn nm rf]; simpl in Hp; destruct qn; discriminate Hp)). injection Hp as E1 E2. subst. destruct y. split; [exact Hin|intros; discriminate].
 Qed.
 
 Lemma case_nothing : forall (P : Prop), P -> P. Proof. auto. Qed.
@@ -1024,7 +1032,7 @@ Proof. intros cx k Hl Hc. apply cnd_empty; [|exact Hc]. destruct (cndSrcs k); [r
 
 (* the record an answer arm reads stands in the call *)
 Lemma stands_of_info : forall sp h st c cx (i : RInfo) (cc : bool) (ss : list Src) r,
-  check sp = [] -> read_call sp h st c = Some cx -> In i (infosOf (ctx_decls cx) (ctx_rules cx)) -> rInfo_action i = actDecl_name (ctx_act cx) -> rInfo_kind i = "answer" ->
+  ActClear sp (ctx_act cx) -> read_call sp h st c = Some cx -> In i (infosOf (ctx_decls cx) (ctx_rules cx)) -> rInfo_action i = actDecl_name (ctx_act cx) -> rInfo_kind i = "answer" ->
   In r (rInfo_reads i) -> In r (rInfo_addr i) -> rInfo_lits i = List.map src_lit ss -> (cc = true -> forall s, In s ss -> src_true cx s = true) -> stands cx cc r.
 Proof.
   intros sp h st c cx i cc ss r Hc Hr Hi Ha Hk Hrd Had Hl Hcc.
@@ -1084,7 +1092,7 @@ Proof.
   destruct (on_action cx (rDoArgs_a x)) eqn:E; [|contradiction]. destruct Hq as [<-|[]]. exists x, p. repeat split; [exact Ee|apply on_action_eq in E; exact E].
 Qed.
 
-Theorem readable_of_check : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx -> Readable cx.
+Theorem readable_of_check : forall sp h st c cx, ActClear sp (ctx_act cx) -> read_call sp h st c = Some cx -> Readable cx.
 Proof.
   intros sp h st c cx Hc Hr q Hq. destruct (arm_of_check sp h st c cx Hc Hr q Hq) as [arm [Ha [Hold Hm]]].
   exists arm. split; [exact Ha|]. split; [exact Hold|]. split; [exact Hm|]. intros r f Hrf. split; [exact (carried_of_check sp h st c cx Hc Hr q arm Hq Ha r f Hrf)|].
@@ -1302,7 +1310,7 @@ Proof.
   unfold hydra.core.lib.logic.not in Hc. apply negb_true_iff in Hc. exact Hc.
 Qed.
 
-Lemma repl_keeps_of_check : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx -> refusalOf cx = None -> ReplKeeps cx.
+Lemma repl_keeps_of_check : forall sp h st c cx, ActClear sp (ctx_act cx) -> read_call sp h st c = Some cx -> refusalOf cx = None -> ReplKeeps cx.
 Proof.
   intros sp h st c cx Hc Hr Hn r f Hcar o Hin Ho. subst o.
   destruct (pairs_src_op cx r f None Hin) as [x [v [Hru [Ha [He [Hcd Hop]]]]]].
@@ -1310,7 +1318,7 @@ Proof.
   { unfold pair_op in Hop. destruct (operandSet cx (operandOf cx v)) as [t|]; [discriminate|]. destruct (isBlankOp cx (operandOf cx v)) eqn:E; [reflexivity|discriminate]. }
   pose proof (ca_of_check sp h st c cx Hc Hr) as CA.
   destruct (read_call_facts sp h st c cx Hr) as [Hd [Hru' [Hfind _]]]. pose proof (actOf_ctx cx Hfind) as Hact.
-  destruct (wf_of_check sp Hc h st c cx Hr) as [Hwf _].
+  destruct (wf_of_clear sp h st c cx Hc Hr) as [Hwf _].
   assert (Hcp : carryPoints (ctx_decls cx) (actDecl_name (ctx_act cx)) (ctx_rules cx) (infosOf (ctx_decls cx) (ctx_rules cx)) = []).
   { eapply nil_sub; [exact CA|]. intros z Hz. unfold checkAction. unfold hydra.core.lib.lists.concat2. rewrite !in_app_iff. tauto. }
   assert (Hep : effectPoints (ctx_decls cx) (actDecl_name (ctx_act cx)) (ctx_rules cx) (infosOf (ctx_decls cx) (ctx_rules cx)) = []).
@@ -1341,7 +1349,7 @@ Proof.
   - destruct Hmain as [N|[S|[G1 G2]]]; [simpl in N; discriminate N| |simpl in G1; exfalso; apply G1; reflexivity]. destruct (shutOut_spec _ _ _ S) as [Hv _]. rewrite Nv in Hv. simpl in Hv. apply Hv. reflexivity.
   - destruct Hmain as [N|[S|[G1 G2]]]; [simpl in N; discriminate N| |simpl in G1; exfalso; apply G1; reflexivity]. destruct (shutOut_spec _ _ _ S) as [Hv _]. rewrite Nv in Hv. simpl in Hv. apply Hv. reflexivity.
   - rewrite (bound_not_blank cx b) in Eb. discriminate.
-  - simpl in Eb. discriminate.
+  - rewrite (vlat_not_blank cx u) in Eb. discriminate.
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ carry-broken, the give side: each field its kind is said to carry is in the record a give puts *)
@@ -1462,12 +1470,12 @@ Proof.
 Qed.
 
 (* carry-broken: a give whose condition holds puts a record with each field its kind is said to carry *)
-Lemma gives_carry_of_check : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx -> refusalOf cx = None -> GivesCarry cx.
+Lemma gives_carry_of_check : forall sp h st c cx, ActClear sp (ctx_act cx) -> read_call sp h st c = Some cx -> refusalOf cx = None -> GivesCarry cx.
 Proof.
   intros sp h st c cx Hc Hr Hn x r fld f Hin Hg Ha Hcd [dr Hd] [b [Hb [Hbr [y [Hy Hf]]]]] s Hp.
   pose proof (ca_of_check sp h st c cx Hc Hr) as CA.
   destruct (read_call_facts sp h st c cx Hr) as [Hd0 [Hru [Hfind _]]]. pose proof (actOf_ctx cx Hfind) as Hact.
-  destruct (wf_of_check sp Hc h st c cx Hr) as [Hwf _].
+  destruct (wf_of_clear sp h st c cx Hc Hr) as [Hwf _].
   assert (Hcnt : InCount cx) by exact (incount_of sp h st c cx Hr).
   assert (Hcp : carryPoints (ctx_decls cx) (actDecl_name (ctx_act cx)) (ctx_rules cx) (infosOf (ctx_decls cx) (ctx_rules cx)) = []).
   { eapply nil_sub; [exact CA|]. intros z Hz. unfold checkAction. unfold hydra.core.lib.lists.concat2. rewrite !in_app_iff. tauto. }
@@ -1539,14 +1547,14 @@ Proof.
 Qed.
 
 
-Theorem answered_or_refused : forall sp, check sp = [] -> forall h st c cx, read_call sp h st c = Some cx -> Stores sp st ->
+Theorem answered_or_refused : forall sp h st c cx, ActClear sp (ctx_act cx) -> read_call sp h st c = Some cx -> Stores sp st ->
   (exists w, run_cx cx = Outcome_Refused w) \/ (exists ans, run_cx cx = Outcome_Answered (Build_Answered ans (writesOf cx))).
 Proof.
-  intros sp Hc h st c cx Hr Hs. unfold run_cx. destruct (refusalOf cx) as [w|] eqn:Ef; [left; exists w; reflexivity|]. right.
-  destruct (wf_of_check sp Hc h st c cx Hr) as [_ [Hw [_ [Hcov _]]]].
+  intros sp h st c cx Hc Hr Hs. unfold run_cx. destruct (refusalOf cx) as [w|] eqn:Ef; [left; exists w; reflexivity|]. right.
+  destruct (wf_of_clear sp h st c cx Hc Hr) as [_ [Hw [_ [Hcov _]]]].
   assert (Hcar : Carrying cx).
   { intros s f Hin Hcf. destruct (read_call_facts sp h st c cx Hr) as [_ [Hru _]]. rewrite (read_call_store sp h st c cx Hr) in Hin. apply (Hs s f Hin).
-    destruct Hcf as [x [Hx [Hxr Hy]]]. rewrite Hru in Hx. exists x. auto. }
+    destruct Hcf as [x [Hx [Hxr Hy]]]. rewrite Hru in Hx. apply urules_chk in Hx. exists x. auto. }
   destruct (answered_of_readable cx Hw Hcov Hcar (gives_carry_of_check sp h st c cx Hc Hr Ef) (repl_keeps_of_check sp h st c cx Hc Hr Ef) (incount_of sp h st c cx Hr)
               (readable_of_check sp h st c cx Hc Hr) Ef) as [ans Ha].
   rewrite Ha. exists ans. reflexivity.

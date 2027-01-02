@@ -498,9 +498,9 @@ Print Assumptions list_hist_rules.
 (* ================================================================================================ the sentence decides: three plants *)
 (* Each plant is List's own rule with one place changed. Each is false of a history of a build that keeps every rule of List, an example decided by computing; the rule itself
    is true of it (`list_hist_rules`). The histories are the interpreter's own steps: a Make, then a Rename (hist2), and two Makes of one author (hist3). *)
-Definition pc1 : Call := Build_Call "act_1" [Input_Text "x"; Input_Text "y"] "N1".
-Definition pc2 : Call := Build_Call "act_2" [Input_Text "N1"; Input_Text "z"] "N2".
-Definition pc3 : Call := Build_Call "act_1" [Input_Text "a"; Input_Text "y"] "N3".
+Definition pc1 : Call := Build_Call "act_1" [Input_Text "x"; Input_Text "y"] "N1" None.
+Definition pc2 : Call := Build_Call "act_2" [Input_Text "N1"; Input_Text "z"] "N2" None.
+Definition pc3 : Call := Build_Call "act_1" [Input_Text "a"; Input_Text "y"] "N3" None.
 Definition pv1 : Stored := mk3 "N1" "x" "y".
 Definition pv2 : Stored := mk3 "N1" "z" "y".
 Definition pv3 : Stored := mk3 "N3" "a" "y".

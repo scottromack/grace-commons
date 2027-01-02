@@ -13,6 +13,35 @@ import * as $mod_core_lib_optionals from "./core/overlay/typescript/lib/optional
 import * as $mod_core_lib_strings from "./core/overlay/typescript/lib/strings.js";
 
 /**
+ * what a name a Term line defines comes to on one call: the name (the constant the rules say it by), the record it is said of and whether the record the call names is what the name says
+ */
+export interface NameVal {
+  readonly name: string;
+  readonly rec: string;
+  readonly holds: boolean;
+}
+
+
+/**
+ * a Term line that defines a name by a condition: the name, the record it is said of, and the condition's parts and joiner
+ */
+export interface NameDef {
+  readonly name: string;
+  readonly rec: string;
+  readonly body: DefParts;
+}
+
+
+/**
+ * a name a Term line defines and the record it is said of
+ */
+export interface NameRec {
+  readonly name: string;
+  readonly rec: string;
+}
+
+
+/**
  * what a Term line that defines a name by a condition says, as a rule's condition says it: its parts, each a comparison of a stored field (PCmp, CmpOf) or a named condition of the record (PU, UIs), and whether they hold together (AND) or one is enough (OR)
  */
 export interface DefParts {
@@ -28,23 +57,25 @@ export type Input = { readonly tag: "text"; readonly value: string } | { readonl
 
 
 /**
- * what the host judges (GRACE-lang Term blank; Execution Contract Input 1 and Input 2): a string blank, a string malformed, a string's length in code points, the value of each bound the page declares, in the order of the page's Term bounds lines
+ * what the host judges (GRACE-lang Term blank; Execution Contract Input 1 and Input 2): a string blank, a string malformed, a string's length in code points, the value of each bound the page declares, in the order of the page's Term bounds lines, and an instant's key: a text whose order is the order of time, or none where the text is no instant of the host's
  */
 export interface Host {
   readonly isBlank: ((...args: any[]) => any);
   readonly isMalformed: ((...args: any[]) => any);
   readonly length: ((...args: any[]) => any);
   readonly bounds: ReadonlyArray<number>;
+  readonly instantKey: ((...args: any[]) => any);
 }
 
 
 /**
- * a call: the action's constant, its inputs in the order of its signature, the id the host allocated for it
+ * a call: the action's constant, its inputs in the order of its signature, the id the host allocated for it, and the one reading of now it carries (the clock at the call, as the host says an instant; none where the host gives none)
  */
 export interface Call {
   readonly action: string;
   readonly inputs: ReadonlyArray<Input>;
   readonly allocated: string;
+  readonly now: { readonly tag: "given"; readonly value: string } | { readonly tag: "none" };
 }
 
 
@@ -162,19 +193,21 @@ export interface ActDecl {
 
 
 /**
- * a field's declaration: its constant and its words
+ * a field's declaration: its constant, its words (its Projection) and the words of its entry's heading
  */
 export interface FldDecl {
   readonly name: string;
   readonly words: ReadonlyArray<string>;
+  readonly head: ReadonlyArray<string>;
 }
 
 
 /**
- * a record's declaration
+ * a record's declaration: its constant, its words and its fields
  */
 export interface RecDecl {
   readonly name: string;
+  readonly words: ReadonlyArray<string>;
   readonly fields: ReadonlyArray<FldDecl>;
 }
 
@@ -190,16 +223,17 @@ export interface RecSrc {
 
 
 /**
- * a member's declaration: its constant and its word
+ * a member's declaration: its constant, its word and the words of the set its entry says it is a member of
  */
 export interface MemDecl {
   readonly name: string;
   readonly word: string;
+  readonly set_: ReadonlyArray<string>;
 }
 
 
 /**
- * the declarations of a spec, found by counting
+ * the declarations of a spec, found by counting, and the names its Term lines define that are read: each leans only on names a line above its own defines, and those are read
  */
 export interface Decls {
   readonly acts: ReadonlyArray<ActDecl>;
@@ -207,6 +241,18 @@ export interface Decls {
   readonly mems: ReadonlyArray<MemDecl>;
   readonly keys: ReadonlyArray<Keyed>;
   readonly bounds: ReadonlyArray<string>;
+  readonly oks: ReadonlyArray<string>;
+  readonly nrecs: ReadonlyArray<NameRec>;
+  readonly lists: ReadonlyArray<ListDecl>;
+}
+
+
+/**
+ * a name a Term line says as a list: its constant, and the items of the list, a name whose own line lists more said by the items of that line
+ */
+export interface ListDecl {
+  readonly name: string;
+  readonly items: ReadonlyArray<$type_spec_tree.Ite>;
 }
 
 
@@ -220,13 +266,13 @@ export interface Keyed {
 
 
 /**
- * what a place of a rule comes to: a text, blank (an input left out, a field a record that stands lacks, or the word blank), a bound's value, or nothing (absent)
+ * what a place of a rule comes to: a text, blank (an input left out, a field a record that stands lacks, or the word blank), a bound's value, nothing (absent), or now, as the key the host gives it
  */
-export type Operand = { readonly tag: "text"; readonly value: string } | { readonly tag: "blank" } | { readonly tag: "bound"; readonly value: number } | { readonly tag: "absent" };
+export type Operand = { readonly tag: "text"; readonly value: string } | { readonly tag: "blank" } | { readonly tag: "bound"; readonly value: number } | { readonly tag: "absent" } | { readonly tag: "instant"; readonly value: string };
 
 
 /**
- * what one call is read in
+ * what one call is read in (the names a Term line defines are worked out for it once, down the page's lines)
  */
 export interface Ctx {
   readonly host: Host;
@@ -236,6 +282,8 @@ export interface Ctx {
   readonly inputs: ReadonlyArray<Input>;
   readonly store: ReadonlyArray<Stored>;
   readonly allocated: string;
+  readonly now: { readonly tag: "given"; readonly value: string } | { readonly tag: "none" };
+  readonly names: ReadonlyArray<NameVal>;
 }
 
 
@@ -332,6 +380,16 @@ export function addressed (cx: Ctx, r: string) : any {
 }
 
 /**
+ * the words after the first: the article a name opens with is not one of the words the name is said by
+ */
+export function afterFirst (a: ReadonlyArray<string>) : any {
+  return $mod_core_lib_optionals.givens ($mod_core_lib_lists.map (
+    (k: any) => $mod_core_lib_logic.ifElse (eqZ (k, 1), () => ({
+      tag : "none"} as any), () => $mod_core_lib_lists.at ($mod_core_lib_math.sub (k, 1), a)),
+    indices ($mod_core_lib_lists.length (a))));
+}
+
+/**
  * the answer of the call
  */
 export function answerOf (cx: Ctx, ws: ReadonlyArray<Write>) : any {
@@ -371,6 +429,83 @@ export function answerPay (cx: Ctx) : any {
   return $mod_core_lib_lists.head ($mod_core_lib_lists.bind (
     actionRules (cx),
     (x: any) => $mod_core_lib_logic.ifElse (cndHolds (cx, x.cnd), () => _hoist_grace_spec_interp_answerPay_1 (x.eff), () => ([] as any))));
+}
+
+/**
+ * a string input of a named list's covering is a text over the bound
+ */
+export function anyExceeds (cx: Ctx, n: string, r: Operand) : any {
+  function _hoist_grace_spec_interp_anyExceeds_1 (cx: Ctx, r: Operand, v1: Input) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "text" :
+        return ((t: any) => exceedsOp (
+          cx,
+          ({
+            tag : "text",
+            value : t} as any),
+          r)) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.foldl (
+    (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+    false,
+    $mod_core_lib_lists.map (
+      (k: any) => $mod_core_lib_logic.and (
+        listCovers (cx, n, k),
+        $mod_core_lib_optionals.match (
+          $mod_core_lib_lists.at ($mod_core_lib_math.sub (k, 1), cx.inputs),
+          () => false,
+          (i: any) => _hoist_grace_spec_interp_anyExceeds_1 (cx, r, i))),
+      indices ($mod_core_lib_lists.length (cx.inputs))));
+}
+
+/**
+ * a comparison of any input of a named list: one of them exceeds a bound (EXCEEDS), or none does (DOES NOT EXCEED)
+ */
+export function anyHolds (cx: Ctx, u: $type_spec_tree.UCmp) : any {
+  function _hoist_grace_spec_interp_anyHolds_1 (cx: Ctx, x: $type_spec_tree.UAnyArgs, v1: $type_spec_tree.Op) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "OExc" :
+        return ((w: any) => anyExceeds (cx, x.nmv, operandOf (cx, x.val))) ((u as any).value);
+        case "ONexc" :
+        return ((w: any) => $mod_core_lib_logic.not (anyExceeds (cx, x.nmv, operandOf (cx, x.val)))) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "UAny" :
+      return ((x: any) => _hoist_grace_spec_interp_anyHolds_1 (cx, x, x.op)) ((u as any).value);
+      default:
+      return false;
+    }
+  }) (u);
+}
+
+/**
+ * a text comes before another, code point for code point (Execution Contract Logic confinement 10): the first place where the two differ decides; where there is none, the shorter comes first
+ */
+export function beforeStr (a: string, b: string) : any {
+  return $mod_core_lib_optionals.match (
+    $mod_core_lib_lists.head ($mod_core_lib_optionals.givens ($mod_core_lib_lists.zipWith (
+      (x: any, y: any) => $mod_core_lib_logic.ifElse (
+        eqZ (x, y),
+        () => ({
+          tag : "none"} as any),
+        () => ({
+          tag : "given",
+          value : gtZ (y, x)} as any)),
+      $mod_core_lib_strings.toList (a),
+      $mod_core_lib_strings.toList (b)))),
+    () => gtZ ($mod_core_lib_strings.length (b), $mod_core_lib_strings.length (a)),
+    (d: any) => d);
 }
 
 /**
@@ -480,9 +615,9 @@ export function cmpHolds (cx: Ctx, c: $type_spec_tree.Cmp) : any {
               case "ONexc" :
               return ((u: any) => $mod_core_lib_logic.not (exceedsOp (cx, l, r))) ((u as any).value);
               case "OPre" :
-              return ((u: any) => false) ((u as any).value);
+              return ((u: any) => precedesOp (cx, l, r)) ((u as any).value);
               case "ONpre" :
-              return ((u: any) => false) ((u as any).value);
+              return ((u: any) => $mod_core_lib_logic.not (precedesOp (cx, l, r))) ((u as any).value);
               default:
               return (() => { throw new Error('unmatched case'); }) ();
             }
@@ -491,7 +626,7 @@ export function cmpHolds (cx: Ctx, c: $type_spec_tree.Cmp) : any {
         return _hoist_l_body_1 (x.op);
       }) ()) ((u as any).value);
       case "CLat" :
-      return ((x: any) => false) ((u as any).value);
+      return ((x: any) => anyHolds (cx, x)) ((u as any).value);
       default:
       return (() => { throw new Error('unmatched case'); }) ();
     }
@@ -741,7 +876,10 @@ export function declsOf (sp: Spec) : Decls {
     recs : recsOf (sp.lines, sp.entries),
     mems : memsOf (sp.entries),
     keys : keysOf (sp.rules),
-    bounds : boundsOf (sp.lines)};
+    bounds : boundsOf (sp.lines),
+    oks : okNames (sp.lines),
+    nrecs : nameRecs (sp.lines),
+    lists : listsOf (sp.lines)};
 }
 
 /**
@@ -766,6 +904,46 @@ export function definedBody (c: $type_spec_tree.Dcn) : DefParts {
       return (() => { throw new Error('unmatched case'); }) ();
     }
   }) (c);
+}
+
+/**
+ * the names the Term lines define, each with its condition, in the order of the page
+ */
+export function definedLines (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
+  function _hoist_grace_spec_interp_definedLines_1 (v1: $type_spec_tree.Def) : ReadonlyArray<NameDef> {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "DefOne" :
+        return ((x: any) => [{
+          name : x.nmv,
+          rec : x.r,
+          body : definedBody (x.dcn)}]) ((u as any).value);
+        case "DefAll" :
+        return ((x: any) => [{
+          name : x.nmv,
+          rec : x.r,
+          body : definedBody (x.dcn)}]) ((u as any).value);
+        case "DefAllOf" :
+        return ((x: any) => [{
+          name : x.nmv,
+          rec : x.r,
+          body : definedBody (x.dcn)}]) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_definedLines_2 (v1: $type_spec_tree.Line) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "LDef" :
+        return ((d: any) => _hoist_grace_spec_interp_definedLines_1 (d)) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.bind (ls, (l: any) => _hoist_grace_spec_interp_definedLines_2 (l));
 }
 
 /**
@@ -913,6 +1091,44 @@ export function dropCell (cs: ReadonlyArray<Cell>, f: string) : any {
 }
 
 /**
+ * the headings of those Field entries, in the same order: the words a field is named by
+ */
+export function entryFieldHeads (es: ReadonlyArray<$type_spec_tree.Entry>, name: ReadonlyArray<string>) : any {
+  function _hoist_grace_spec_interp_entryFieldHeads_1 (hh: ReadonlyArray<string>, v1: $type_spec_tree.ELn) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "EFieldOf" :
+        return ((n: any) => eqWords (nmWords (n), hh)) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_entryFieldHeads_2 (hh: ReadonlyArray<string>, v1: $type_spec_tree.Entry) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "EntryOf" :
+        return ((x: any) => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_logic.and (
+            isField (x.kindv),
+            $mod_core_lib_lists.foldl (
+              (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+              false,
+              $mod_core_lib_lists.map ((l: any) => _hoist_grace_spec_interp_entryFieldHeads_1 (hh, l), x.eln))),
+          () => $mod_core_lib_optionals.match ($mod_core_lib_lists.head (projOf (x.eln)), () => ([] as any), (p: any) => [hdWords (x.hd)]),
+          () => ([] as any))) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_optionals.match (
+    $mod_core_lib_lists.head (typeHeads (es, name)),
+    () => ([] as any),
+    (hh: any) => $mod_core_lib_lists.bind (es, (e: any) => _hoist_grace_spec_interp_entryFieldHeads_2 (hh, e)));
+}
+
+/**
  * the fields of a record whose line says its gloss only: the Field entries of its Type entry, in the order of the page, each by the words a signature spells it with
  */
 export function entryFieldWords (es: ReadonlyArray<$type_spec_tree.Entry>, name: ReadonlyArray<string>) : any {
@@ -963,6 +1179,21 @@ export function eqStr (a: string, b: string) : boolean {
 }
 
 /**
+ * two strings are equal where their code points are, one for one, a capital letter of the ASCII range and its small one the same
+ */
+export function eqStrFold (a: string, b: string) : boolean {
+  return $mod_core_lib_logic.and (
+    eqZ ($mod_core_lib_strings.length (a), $mod_core_lib_strings.length (b)),
+    $mod_core_lib_lists.foldl (
+      (a2: any, b2: any) => $mod_core_lib_logic.and (a2, b2),
+      true,
+      $mod_core_lib_lists.zipWith (
+        (x: any, y: any) => eqZ (lowerCp (x), lowerCp (y)),
+        $mod_core_lib_strings.toList (a),
+        $mod_core_lib_strings.toList (b))));
+}
+
+/**
  * two lists of words are equal where their words are, one for one
  */
 export function eqWords (a: ReadonlyArray<string>, b: ReadonlyArray<string>) : boolean {
@@ -972,6 +1203,18 @@ export function eqWords (a: ReadonlyArray<string>, b: ReadonlyArray<string>) : b
       (a2: any, b2: any) => $mod_core_lib_logic.and (a2, b2),
       true,
       $mod_core_lib_lists.zipWith ((x: any, y: any) => eqStr (x, y), a, b)));
+}
+
+/**
+ * two lists of words are equal where their words are, capitals and small letters the same
+ */
+export function eqWordsFold (a: ReadonlyArray<string>, b: ReadonlyArray<string>) : boolean {
+  return $mod_core_lib_logic.and (
+    eqZ ($mod_core_lib_lists.length (a), $mod_core_lib_lists.length (b)),
+    $mod_core_lib_lists.foldl (
+      (a2: any, b2: any) => $mod_core_lib_logic.and (a2, b2),
+      true,
+      $mod_core_lib_lists.zipWith ((x: any, y: any) => eqStrFold (x, y), a, b)));
 }
 
 /**
@@ -1034,6 +1277,16 @@ export function fieldWords (cx: Ctx, r: string, f: string) : any {
       (g: any) => ({
         tag : "given",
         value : g.words} as any)));
+}
+
+/**
+ * a record found by its id and a name: the record of the name's kind the id names is there, and it is what the name says (the name's own value on the record the call names, which the check holds to be the one the id names)
+ */
+export function foundHolds (cx: Ctx, n: string, r: $type_spec_tree.Ref) : any {
+  return $mod_core_lib_optionals.match (
+    $mod_core_lib_lists.find ((v: any) => eqStr (v.name, n), cx.names),
+    () => false,
+    (v: any) => $mod_core_lib_logic.and (existsFor (cx, v.rec, r), v.holds));
 }
 
 /**
@@ -1247,14 +1500,17 @@ export function interpret (sp: Spec, host: Host, call: Call, store: ReadonlyArra
     () => ({
       tag : "unreadable"} as any),
     (a: any) => (() => {
-      const cx = {
+      const cx0 = {
         host : host,
         decls : ds,
-        rules : sp.rules,
+        rules : unfoldRules (ds, sp.rules),
         act : a,
         inputs : callInputs (a, call.inputs),
         store : store,
-        allocated : call.allocated};
+        allocated : call.allocated,
+        now : call.now,
+        names : ([] as any)};
+      const cx = withNames (cx0, nameTable (cx0, sp.lines));
       return $mod_core_lib_optionals.match (
         refusalOf (cx),
         () => (() => {
@@ -1355,6 +1611,67 @@ export function isZero (d: number) : boolean {
 }
 
 /**
+ * an item of a list covers the k-th input of the action: the field it names is spelled as that input, or it is the parameter of that input (an item that is itself a name was said by its own line's items)
+ */
+export function itemCovers (cx: Ctx, i: $type_spec_tree.Ite, k: number) : boolean {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "ItFld" :
+      return ((x: any) => $mod_core_lib_optionals.match (
+        fieldWords (cx, x.r, x.fld),
+        () => false,
+        (w: any) => $mod_core_lib_optionals.match ($mod_core_lib_lists.at ($mod_core_lib_math.sub (k, 1), cx.act.ins), () => false, (y: any) => eqWords (w, y)))) ((u as any).value);
+      case "ItPrm" :
+      return ((x: any) => eqStr (x.prm, $mod_core_lib_strings.concat (["prm_", cx.act.no, "_", $mod_core_lib_literals.printInt32 (k)]))) ((u as any).value);
+      default:
+      return false;
+    }
+  }) (i);
+}
+
+/**
+ * one item of a list of fields recorded, as the replace of its field
+ */
+export function itemEff (ds: Decls, a: string, c: $type_spec_tree.RcE) : any {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "RcAs" :
+      return ((z: any) => ({
+        tag : "given",
+        value : ({
+          tag : "ESet",
+          value : {
+            verb : ({
+              tag : "VReplace"} as any),
+            r : z.r,
+            fld : z.fld,
+            src : ({
+              tag : "SVal",
+              value : z.val} as any)}} as any)} as any)) ((u as any).value);
+      case "RcF" :
+      return ((z: any) => $mod_core_lib_optionals.match (
+        spellInput (ds, a, z.r, z.fld),
+        () => ({
+          tag : "none"} as any),
+        (v: any) => ({
+          tag : "given",
+          value : ({
+            tag : "ESet",
+            value : {
+              verb : ({
+                tag : "VReplace"} as any),
+              r : z.r,
+              fld : z.fld,
+              src : ({
+                tag : "SVal",
+                value : v} as any)}} as any)} as any))) ((u as any).value);
+      default:
+      return (() => { throw new Error('unmatched case'); }) ();
+    }
+  }) (c);
+}
+
+/**
  * the input that names the record r by its key is bad: no string, malformed or over its cap
  */
 export function keyBad (cx: Ctx, r: string) : any {
@@ -1395,6 +1712,25 @@ export function keyIndex (cx: Ctx, r: string) : any {
       (w: any) => $mod_core_lib_lists.find (
         (k: any) => $mod_core_lib_optionals.match ($mod_core_lib_lists.at ($mod_core_lib_math.sub (k, 1), cx.act.ins), () => false, (x: any) => eqWords (x, w)),
         indices ($mod_core_lib_lists.length (cx.act.ins)))));
+}
+
+/**
+ * the key of an operand: a text's, the host's; now's, given; none for blank, a bound or nothing
+ */
+export function keyOfOp (cx: Ctx, o: Operand) : any {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "text" :
+      return ((t: any) => cx.host.instantKey (t)) ((u as any).value);
+      case "instant" :
+      return ((k: any) => ({
+        tag : "given",
+        value : k} as any)) ((u as any).value);
+      default:
+      return ({
+        tag : "none"} as any);
+    }
+  }) (o);
 }
 
 /**
@@ -1483,6 +1819,99 @@ export function leftRecord (cx: Ctx, ws: ReadonlyArray<Write>, r: string) : any 
 }
 
 /**
+ * a named list covers the k-th input of the action
+ */
+export function listCovers (cx: Ctx, n: string, k: number) : any {
+  return $mod_core_lib_optionals.match (
+    $mod_core_lib_lists.find ((d: any) => eqStr (d.name, n), cx.decls.lists),
+    () => false,
+    (d: any) => $mod_core_lib_lists.foldl (
+      (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+      false,
+      $mod_core_lib_lists.map ((i: any) => itemCovers (cx, i, k), d.items)));
+}
+
+/**
+ * the names the Term lines say as a list that are read, each with its items, in the order of the page (a name two lines say, and one that leans on a name no line above lists, is not)
+ */
+export function listsOf (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
+  function _hoist_grace_spec_interp_listsOf_1 (acc: ReadonlyArray<ListDecl>, v1: $type_spec_tree.Ite) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "ItNmv" :
+        return ((m: any) => $mod_core_lib_lists.foldl (
+          (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+          false,
+          $mod_core_lib_lists.map ((d: any) => eqStr (d.name, m), acc))) ((u as any).value);
+        default:
+        return true;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_listsOf_2 (acc: ReadonlyArray<ListDecl>, i: $type_spec_tree.Ite, v1: $type_spec_tree.Ite) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "ItNmv" :
+        return ((m: any) => $mod_core_lib_optionals.match ($mod_core_lib_lists.find ((d: any) => eqStr (d.name, m), acc), () => ([] as any), (d: any) => d.items)) ((u as any).value);
+        default:
+        return [i];
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_listsOf_3 (acc: ReadonlyArray<ListDecl>, ls: ReadonlyArray<$type_spec_tree.Line>, v1: $type_spec_tree.Line) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "LList" :
+        return ((x: any) => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_logic.and (
+            saidOnce (ls, x.nmv),
+            $mod_core_lib_lists.foldl (
+              (a: any, b: any) => $mod_core_lib_logic.and (a, b),
+              true,
+              $mod_core_lib_lists.map ((i: any) => _hoist_grace_spec_interp_listsOf_1 (acc, i), x.ite))),
+          () => $mod_core_lib_lists.concat2 (
+            acc,
+            [{
+              name : x.nmv,
+              items : $mod_core_lib_lists.bind (x.ite, (i: any) => _hoist_grace_spec_interp_listsOf_2 (acc, i, i))}]),
+          () => acc)) ((u as any).value);
+        default:
+        return acc;
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.foldl ((acc: any, l: any) => _hoist_grace_spec_interp_listsOf_3 (acc, ls, l), ([] as any), ls);
+}
+
+/**
+ * a code point with its capital letter of the ASCII range made small
+ */
+export function lowerCp (x: number) : any {
+  return $mod_core_lib_logic.ifElse ($mod_core_lib_logic.and (gtZ (x, 64), gtZ (91, x)), () => $mod_core_lib_math.add (x, 32), () => x);
+}
+
+/**
+ * the fields of a record whose name is the set a member is of: the field's own name (the task state), or the record's and then the field's (the credential status)
+ */
+export function memFields (ds: Decls, r: string, m: string) : any {
+  return $mod_core_lib_optionals.match (
+    $mod_core_lib_lists.find ((d: any) => eqStr (d.name, m), ds.mems),
+    () => ([] as any),
+    (md: any) => $mod_core_lib_optionals.match (
+      $mod_core_lib_lists.find ((d: any) => eqStr (d.name, r), ds.recs),
+      () => ([] as any),
+      (rd: any) => $mod_core_lib_lists.map (
+        (g: any) => g.name,
+        $mod_core_lib_lists.filter (
+          (g: any) => $mod_core_lib_logic.or (
+            $mod_core_lib_logic.or (eqWordsFold (g.head, afterFirst (md.set_)), eqWordsFold (g.head, md.set_)),
+            $mod_core_lib_logic.or (
+              eqWordsFold ($mod_core_lib_lists.concat2 (rd.words, g.head), afterFirst (md.set_)),
+              eqWordsFold ($mod_core_lib_lists.concat2 (rd.words, g.head), md.set_))),
+          rd.fields))));
+}
+
+/**
  * a member's word
  */
 export function memWord (cx: Ctx, m: string) : any {
@@ -1496,45 +1925,76 @@ export function memWord (cx: Ctx, m: string) : any {
 }
 
 /**
- * the members of a spec: the n-th Projection line of an entry of Kind: Member is `mem_n`, and `ok`, which the contract says, is `mem_ok` where no entry declares it
+ * the members of a spec: the n-th Projection line of an entry of Kind: Member is `mem_n`, with the words of the set its entry says it is a member of, and `ok`, which the contract says, is `mem_ok` where no entry declares it
  */
 export function memsOf (es: ReadonlyArray<$type_spec_tree.Entry>) : any {
-  const ws = (() => {
-    function _hoist_ws_1 (v1: $type_spec_tree.ELn) : any {
-      return ((u) => {
-        switch ((u as any).tag) {
-          case "EProj" :
-          return ((p: any) => [p]) ((u as any).value);
-          default:
-          return ([] as any);
-        }
-      }) (v1);
-    }
-    function _hoist_ws_2 (v1: $type_spec_tree.Entry) : any {
+  const ms = (() => {
+    function _hoist_ms_1 (v1: $type_spec_tree.Entry) : any {
       return ((u) => {
         switch ((u as any).tag) {
           case "EntryOf" :
-          return ((x: any) => $mod_core_lib_logic.ifElse (isMember (x.kindv), () => $mod_core_lib_lists.bind (x.eln, (l: any) => _hoist_ws_1 (l)), () => ([] as any))) ((u as any).value);
+          return ((x: any) => $mod_core_lib_logic.ifElse (
+            isMember (x.kindv),
+            () => (() => {
+              const set_ = (() => {
+                function _hoist_set_1 (v12: $type_spec_tree.ELn) : any {
+                  return ((u) => {
+                    switch ((u as any).tag) {
+                      case "EMemberOf" :
+                      return ((n: any) => [nmWords (n)]) ((u as any).value);
+                      default:
+                      return ([] as any);
+                    }
+                  }) (v12);
+                }
+                return $mod_core_lib_optionals.match (
+                  $mod_core_lib_lists.head ($mod_core_lib_lists.bind (x.eln, (l: any) => _hoist_set_1 (l))),
+                  () => ([] as any),
+                  (w: any) => w);
+              }) ();
+              return (() => {
+                function _hoist_set_body_1 (v12: $type_spec_tree.ELn) : any {
+                  return ((u) => {
+                    switch ((u as any).tag) {
+                      case "EProj" :
+                      return ((p: any) => [{
+                        name : "",
+                        word : p,
+                        set_ : set_}]) ((u as any).value);
+                      default:
+                      return ([] as any);
+                    }
+                  }) (v12);
+                }
+                return $mod_core_lib_lists.bind (x.eln, (l: any) => _hoist_set_body_1 (l));
+              }) ();
+            }) (),
+            () => ([] as any))) ((u as any).value);
           default:
           return ([] as any);
         }
       }) (v1);
     }
-    return $mod_core_lib_lists.bind (es, (e: any) => _hoist_ws_2 (e));
+    return $mod_core_lib_lists.bind (es, (e: any) => _hoist_ms_1 (e));
   }) ();
   return $mod_core_lib_lists.concat2 (
     $mod_core_lib_lists.zipWith (
-      (n: any, p: any) => ({
+      (n: any, m: any) => ({
         name : $mod_core_lib_strings.concat2 ("mem_", $mod_core_lib_literals.printInt32 (n)),
-        word : p}),
-      indices ($mod_core_lib_lists.length (ws)),
-      ws),
+        word : m.word,
+        set_ : m.set_}),
+      indices ($mod_core_lib_lists.length (ms)),
+      ms),
     $mod_core_lib_logic.ifElse (
-      $mod_core_lib_lists.foldl ((a: any, b: any) => $mod_core_lib_logic.or (a, b), false, $mod_core_lib_lists.map ((p: any) => eqStr (p, "ok"), ws)),
+      $mod_core_lib_lists.foldl (
+        (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+        false,
+        $mod_core_lib_lists.map ((m: any) => eqStr (m.word, "ok"), ms)),
       () => ([] as any),
       () => [{
         name : "mem_ok",
-        word : "ok"}]));
+        word : "ok",
+        set_ : ([] as any)}]));
 }
 
 /**
@@ -1551,6 +2011,62 @@ export function nameCmps (c: $type_spec_tree.Cond) : any {
       return ([] as any);
     }
   }) (c);
+}
+
+/**
+ * a name holds on the call: the first entry of the call's table of names that says it; a name the table has not (no line above defines it) holds nowhere
+ */
+export function nameHolds (cx: Ctx, n: string) : any {
+  return $mod_core_lib_optionals.match ($mod_core_lib_lists.find ((v: any) => eqStr (v.name, n), cx.names), () => false, (v: any) => v.holds);
+}
+
+/**
+ * a line defines the name, and of this record
+ */
+export function nameOf (nrs: ReadonlyArray<NameRec>, n: string, r: string) : any {
+  return $mod_core_lib_lists.foldl (
+    (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+    false,
+    $mod_core_lib_lists.map ((nr: any) => $mod_core_lib_logic.and (eqStr (nr.name, n), eqStr (nr.rec, r)), nrs));
+}
+
+/**
+ * the names the Term lines define, each with the record it is said of
+ */
+export function nameRecs (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
+  return $mod_core_lib_lists.map (
+    (nd: any) => ({
+      name : nd.name,
+      rec : nd.rec}),
+    definedLines (ls));
+}
+
+/**
+ * the names the page defines, worked out in one pass down its lines: each name from its own parts, read of the record the call names and of now, and the names above it
+ */
+export function nameTable (cx: Ctx, ls: ReadonlyArray<$type_spec_tree.Line>) : any {
+  return $mod_core_lib_lists.foldl (
+    (acc: any, nd: any) => (() => {
+      const b = nd.body;
+      const here = withNames (cx, acc);
+      return $mod_core_lib_lists.concat2 (
+        acc,
+        [{
+          name : nd.name,
+          rec : nd.rec,
+          holds : $mod_core_lib_logic.ifElse (
+            b.andJoin,
+            () => $mod_core_lib_lists.foldl (
+              (a: any, b2: any) => $mod_core_lib_logic.and (a, b2),
+              true,
+              $mod_core_lib_lists.map ((p: any) => partHolds (here, p), b.parts)),
+            () => $mod_core_lib_lists.foldl (
+              (a: any, b2: any) => $mod_core_lib_logic.or (a, b2),
+              false,
+              $mod_core_lib_lists.map ((p: any) => partHolds (here, p), b.parts)))}]);
+    }) (),
+    ([] as any),
+    definedLines (ls));
 }
 
 /**
@@ -1575,6 +2091,33 @@ export function nmWords (n: $type_spec_tree.Nm) : ReadonlyArray<string> {
       return (() => { throw new Error('unmatched case'); }) ();
     }
   }) (n);
+}
+
+/**
+ * the names that are read: a name one line alone defines, each of whose parts is said of the line's own record and leans only on names of that record an earlier line of the page defines and that are read themselves (a name two lines define, one that reads another record, one that leans on itself, on a line below its own or on a name no line defines is not)
+ */
+export function okNames (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
+  return $mod_core_lib_lists.foldl (
+    (acc: any, nd: any) => $mod_core_lib_logic.ifElse (
+      $mod_core_lib_logic.and (
+        $mod_core_lib_logic.and (
+          saidOnce (ls, nd.name),
+          $mod_core_lib_lists.foldl (
+            (a: any, b: any) => $mod_core_lib_logic.and (a, b),
+            true,
+            $mod_core_lib_lists.map ((r: any) => eqStr (r, nd.rec), $mod_core_lib_lists.bind (nd.body.parts, (p: any) => partRecs (p))))),
+        $mod_core_lib_lists.foldl (
+          (a: any, b: any) => $mod_core_lib_logic.and (a, b),
+          true,
+          $mod_core_lib_lists.map (
+            (m: any) => $mod_core_lib_logic.and (
+              nameOf (nameRecs (ls), m, nd.rec),
+              $mod_core_lib_lists.foldl ((a: any, b: any) => $mod_core_lib_logic.or (a, b), false, $mod_core_lib_lists.map ((k: any) => eqStr (k, m), acc))),
+            $mod_core_lib_lists.bind (nd.body.parts, (p: any) => partLeans (p))))),
+      () => $mod_core_lib_lists.concat2 (acc, [nd.name]),
+      () => acc),
+    ([] as any),
+    definedLines (ls));
 }
 
 /**
@@ -1605,6 +2148,39 @@ export function opEntries (es: ReadonlyArray<$type_spec_tree.Entry>) : any {
  * what a value of a rule comes to in this call
  */
 export function operandOf (cx: Ctx, v: $type_spec_tree.Val) : any {
+  function _hoist_grace_spec_interp_operandOf_1 (cx: Ctx, v1: $type_spec_tree.UVal) : Operand {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "UNow" :
+        return ((u: any) => $mod_core_lib_optionals.match (
+          cx.now,
+          () => ({
+            tag : "absent"} as any),
+          (t: any) => $mod_core_lib_logic.ifElse (
+            cx.host.isBlank (t),
+            () => ({
+              tag : "absent"} as any),
+            () => ({
+              tag : "text",
+              value : t} as any)))) ((u as any).value);
+        case "UMember" :
+        return ((m: any) => $mod_core_lib_optionals.match (
+          memWord (cx, m),
+          () => ({
+            tag : "absent"} as any),
+          (w: any) => $mod_core_lib_logic.ifElse (
+            cx.host.isBlank (w),
+            () => ({
+              tag : "absent"} as any),
+            () => ({
+              tag : "text",
+              value : w} as any)))) ((u as any).value);
+        default:
+        return ({
+          tag : "absent"} as any);
+      }
+    }) (v1);
+  }
   return ((u) => {
     switch ((u as any).tag) {
       case "VRef" :
@@ -1639,8 +2215,7 @@ export function operandOf (cx: Ctx, v: $type_spec_tree.Val) : any {
           tag : "bound",
           value : n} as any))) ((u as any).value);
       case "VLat" :
-      return ((x: any) => ({
-        tag : "absent"} as any)) ((u as any).value);
+      return ((x: any) => _hoist_grace_spec_interp_operandOf_1 (cx, x)) ((u as any).value);
       default:
       return (() => { throw new Error('unmatched case'); }) ();
     }
@@ -1747,9 +2322,43 @@ export function overCap (cx: Ctx, n: string, t: string) : boolean {
 }
 
 /**
+ * an entry of Kind: Parameter is read where its Projection is the words of an input of some signature, or `now`
+ */
+export function parameterRead (es: ReadonlyArray<$type_spec_tree.Entry>, ls: ReadonlyArray<$type_spec_tree.ELn>) : any {
+  return $mod_core_lib_optionals.match (
+    $mod_core_lib_lists.head (projOf (ls)),
+    () => false,
+    (p: any) => $mod_core_lib_logic.or (
+      eqWords (p, ["now"]),
+      $mod_core_lib_lists.foldl (
+        (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+        false,
+        $mod_core_lib_lists.map (
+          (a: any) => $mod_core_lib_lists.foldl (
+            (a2: any, b: any) => $mod_core_lib_logic.or (a2, b),
+            false,
+            $mod_core_lib_lists.map ((w: any) => eqWords (w, p), a.ins)),
+          actsOf (es)))));
+}
+
+/**
  * a part is decided on the record the call names (EXISTS for an input, a field of the record read) by an input that is bad (Refusal 2)
  */
-export function partBad (cx: Ctx, p: $type_spec_tree.Prt) : boolean {
+export function partBad (cx: Ctx, p: $type_spec_tree.Prt) : any {
+  function _hoist_grace_spec_interp_partBad_1 (cx: Ctx, v1: $type_spec_tree.UPrt) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "UIs" :
+        return ((x: any) => keyBad (cx, x.r)) ((u as any).value);
+        case "UIsNot" :
+        return ((x: any) => keyBad (cx, x.r)) ((u as any).value);
+        case "UFound" :
+        return ((x: any) => refBad (cx, x.ref)) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
   return ((u) => {
     switch ((u as any).tag) {
       case "PCmp" :
@@ -1759,7 +2368,7 @@ export function partBad (cx: Ctx, p: $type_spec_tree.Prt) : boolean {
       case "PNoEx" :
       return ((x: any) => refBad (cx, x.ref)) ((u as any).value);
       case "PU" :
-      return ((u: any) => false) ((u as any).value);
+      return ((u: any) => _hoist_grace_spec_interp_partBad_1 (cx, u)) ((u as any).value);
       default:
       return (() => { throw new Error('unmatched case'); }) ();
     }
@@ -1767,9 +2376,35 @@ export function partBad (cx: Ctx, p: $type_spec_tree.Prt) : boolean {
 }
 
 /**
- * a part of a rule's condition holds; a part no run gives a meaning yet holds nowhere
+ * a part of a rule's condition holds; a name a Term line defines holds where the record is what the name says (the call's own table of names), a part no run gives a meaning yet holds nowhere
  */
-export function partHolds (cx: Ctx, p: $type_spec_tree.Prt) : boolean {
+export function partHolds (cx: Ctx, p: $type_spec_tree.Prt) : any {
+  function _hoist_grace_spec_interp_partHolds_1 (cx: Ctx, x: $type_spec_tree.UFoundArgs, v1: $type_spec_tree.Qn) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "QnA" :
+        return ((w: any) => foundHolds (cx, x.nmv, x.ref)) ((u as any).value);
+        case "QnNo" :
+        return ((w: any) => $mod_core_lib_logic.not (foundHolds (cx, x.nmv, x.ref))) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_partHolds_2 (cx: Ctx, v1: $type_spec_tree.UPrt) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "UIs" :
+        return ((x: any) => nameHolds (cx, x.nmv)) ((u as any).value);
+        case "UIsNot" :
+        return ((x: any) => $mod_core_lib_logic.not (nameHolds (cx, x.nmv))) ((u as any).value);
+        case "UFound" :
+        return ((x: any) => _hoist_grace_spec_interp_partHolds_1 (cx, x, x.qn)) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
   return ((u) => {
     switch ((u as any).tag) {
       case "PCmp" :
@@ -1779,9 +2414,35 @@ export function partHolds (cx: Ctx, p: $type_spec_tree.Prt) : boolean {
       case "PNoEx" :
       return ((x: any) => $mod_core_lib_logic.not (existsFor (cx, x.r, x.ref))) ((u as any).value);
       case "PU" :
-      return ((u: any) => false) ((u as any).value);
+      return ((u: any) => _hoist_grace_spec_interp_partHolds_2 (cx, u)) ((u as any).value);
       default:
       return (() => { throw new Error('unmatched case'); }) ();
+    }
+  }) (p);
+}
+
+/**
+ * the name a part of a condition says the record is (or is not)
+ */
+export function partLeans (p: $type_spec_tree.Prt) : any {
+  function _hoist_grace_spec_interp_partLeans_1 (v1: $type_spec_tree.UPrt) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "UIs" :
+        return ((x: any) => [x.nmv]) ((u as any).value);
+        case "UIsNot" :
+        return ((x: any) => [x.nmv]) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "PU" :
+      return ((u: any) => _hoist_grace_spec_interp_partLeans_1 (u)) ((u as any).value);
+      default:
+      return ([] as any);
     }
   }) (p);
 }
@@ -1794,6 +2455,64 @@ export function partNameCmps (p: $type_spec_tree.Prt) : any {
     switch ((u as any).tag) {
       case "PCmp" :
       return ((m: any) => [m]) ((u as any).value);
+      default:
+      return ([] as any);
+    }
+  }) (p);
+}
+
+/**
+ * the records a part of a definition is said of
+ */
+export function partRecs (p: $type_spec_tree.Prt) : any {
+  function _hoist_grace_spec_interp_partRecs_1 (v1: $type_spec_tree.Val) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VStored" :
+        return ((x2: any) => [x2.r]) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_partRecs_2 (v1: $type_spec_tree.Val) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VStored" :
+        return ((x2: any) => [x2.r]) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_partRecs_3 (v1: $type_spec_tree.Cmp) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "CmpOf" :
+        return ((x: any) => $mod_core_lib_lists.concat2 (_hoist_grace_spec_interp_partRecs_1 (x.val), _hoist_grace_spec_interp_partRecs_2 (x.val2))) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_partRecs_4 (v1: $type_spec_tree.UPrt) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "UIs" :
+        return ((x: any) => [x.r]) ((u as any).value);
+        case "UIsNot" :
+        return ((x: any) => [x.r]) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "PCmp" :
+      return ((m: any) => _hoist_grace_spec_interp_partRecs_3 (m)) ((u as any).value);
+      case "PU" :
+      return ((u: any) => _hoist_grace_spec_interp_partRecs_4 (u)) ((u as any).value);
       default:
       return ([] as any);
     }
@@ -1904,6 +2623,16 @@ export function payAnswer (cx: Ctx, ws: ReadonlyArray<Write>, arm: $type_spec_tr
 }
 
 /**
+ * PRECEDES: both sides have a key and the first is before the second
+ */
+export function precedesOp (cx: Ctx, l: Operand, r: Operand) : any {
+  return $mod_core_lib_optionals.match (
+    keyOfOp (cx, l),
+    () => false,
+    (a: any) => $mod_core_lib_optionals.match (keyOfOp (cx, r), () => false, (b: any) => beforeStr (a, b)));
+}
+
+/**
  * the words of each Projection line of an entry: a word, or the words of a name said as a signature's input is
  */
 export function projOf (ls: ReadonlyArray<$type_spec_tree.ELn>) : any {
@@ -2001,23 +2730,37 @@ export function recsOf (ls: ReadonlyArray<$type_spec_tree.Line>, es: ReadonlyArr
           }
         }) (v1);
       }
+      function _hoist_ns_body_2 (v1: $type_spec_tree.FldE) : ReadonlyArray<string> {
+        return ((u) => {
+          switch ((u as any).tag) {
+            case "FldOf" :
+            return ((m: any) => nmWords (m)) ((u as any).value);
+            default:
+            return (() => { throw new Error('unmatched case'); }) ();
+          }
+        }) (v1);
+      }
       const ns = $mod_core_lib_literals.printInt32 (n);
       return {
         name : $mod_core_lib_strings.concat2 ("rec_", ns),
+        words : x.name,
         fields : $mod_core_lib_logic.ifElse (
           x.carried,
           () => $mod_core_lib_lists.zipWith (
             (k: any, f: any) => ({
               name : $mod_core_lib_strings.concat (["fld_", ns, "_", $mod_core_lib_literals.printInt32 (k)]),
-              words : _hoist_ns_body_1 (f)}),
+              words : _hoist_ns_body_1 (f),
+              head : _hoist_ns_body_2 (f)}),
             indices ($mod_core_lib_lists.length (x.clause)),
             x.clause),
           () => (() => {
+            const hs = entryFieldHeads (es, x.name);
             const ws = entryFieldWords (es, x.name);
             return $mod_core_lib_lists.zipWith (
               (k: any, w: any) => ({
                 name : $mod_core_lib_strings.concat (["fld_", ns, "_", $mod_core_lib_literals.printInt32 (k)]),
-                words : w}),
+                words : w,
+                head : $mod_core_lib_optionals.match ($mod_core_lib_lists.at ($mod_core_lib_math.sub (k, 1), hs), () => ([] as any), (h: any) => h)}),
               indices ($mod_core_lib_lists.length (ws)),
               ws);
           }) ())};
@@ -2208,6 +2951,32 @@ export function replacedPut (cx: Ctx, r: string) : any {
           (cs: any, p: any) => $mod_core_lib_logic.ifElse (eqStr (p.rec, r), () => setCell (cs, p.fld, p.value), () => cs),
           s.cells,
           replSteps (cx))}} as any)]);
+}
+
+/**
+ * the names the Term lines say, by a condition or as a list, each as often as a line says it
+ */
+export function saidNames (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
+  function _hoist_grace_spec_interp_saidNames_1 (v1: $type_spec_tree.Line) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "LList" :
+        return ((x: any) => [x.nmv]) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.concat2 (
+    $mod_core_lib_lists.map ((nr: any) => nr.name, nameRecs (ls)),
+    $mod_core_lib_lists.bind (ls, (l: any) => _hoist_grace_spec_interp_saidNames_1 (l)));
+}
+
+/**
+ * one line alone says the name
+ */
+export function saidOnce (ls: ReadonlyArray<$type_spec_tree.Line>, n: string) : boolean {
+  return eqZ ($mod_core_lib_lists.length ($mod_core_lib_lists.filter ((m: any) => eqStr (m, n), saidNames (ls))), 1);
 }
 
 /**
@@ -2465,6 +3234,46 @@ export function snakeWords (s: $type_spec_tree.Snake) : any {
 }
 
 /**
+ * the value a field is recorded by its own name: the input the action's signature spells as the field
+ */
+export function spellInput (ds: Decls, a: string, r: string, f: string) : any {
+  return $mod_core_lib_optionals.match (
+    $mod_core_lib_lists.find ((d: any) => eqStr (d.name, r), ds.recs),
+    () => ({
+      tag : "none"} as any),
+    (rd: any) => $mod_core_lib_optionals.match (
+      $mod_core_lib_lists.find ((g: any) => eqStr (g.name, f), rd.fields),
+      () => ({
+        tag : "none"} as any),
+      (g: any) => $mod_core_lib_optionals.match (
+        $mod_core_lib_lists.find ((d: any) => eqStr (d.name, a), ds.acts),
+        () => ({
+          tag : "none"} as any),
+        (ad: any) => $mod_core_lib_optionals.match (
+          $mod_core_lib_lists.find (
+            (k: any) => $mod_core_lib_optionals.match ($mod_core_lib_lists.at ($mod_core_lib_math.sub (k, 1), ad.ins), () => false, (x: any) => eqWords (x, g.words)),
+            indices ($mod_core_lib_lists.length (ad.ins))),
+          () => ({
+            tag : "none"} as any),
+          (k: any) => ({
+            tag : "given",
+            value : ({
+              tag : "VRef",
+              value : ({
+                tag : "RBare",
+                value : $mod_core_lib_strings.concat (["inp_", ad.no, "_", $mod_core_lib_literals.printInt32 (k)])} as any)} as any)} as any)))));
+}
+
+/**
+ * the one field the set of a member names, of a record (none, or two, is none)
+ */
+export function standField (ds: Decls, r: string, m: string) : any {
+  const fs = memFields (ds, r, m);
+  return $mod_core_lib_logic.ifElse (eqZ ($mod_core_lib_lists.length (fs), 1), () => $mod_core_lib_lists.head (fs), () => ({
+    tag : "none"} as any));
+}
+
+/**
  * the stored record of r whose key is k
  */
 export function storedFor (cx: Ctx, r: string, k: string) : any {
@@ -2500,15 +3309,108 @@ export function typeHeads (es: ReadonlyArray<$type_spec_tree.Entry>, name: Reado
 }
 
 /**
+ * a rule as the rules that run in its place: a form of the fifth kind that sets fields is one replace of a field each, and every other rule is itself
+ */
+export function unfoldRule (ds: Decls, ru: $type_spec_tree.Rule) : any {
+  function _hoist_grace_spec_interp_unfoldRule_1 (
+    ds: Decls,
+    l: $type_spec_tree.PLatArgs,
+    ru: $type_spec_tree.Rule,
+    y: $type_spec_tree.LEffArgs,
+    v1: $type_spec_tree.UEff) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "UStand" :
+        return ((z: any) => $mod_core_lib_optionals.match (
+          standField (ds, z.r, z.mem),
+          () => [ru],
+          (f: any) => [({
+            tag : "PRun",
+            value : ({
+              tag : "RDo",
+              value : {
+                a : l.a,
+                cnd : y.cnd,
+                eff : ({
+                  tag : "ESet",
+                  value : {
+                    verb : ({
+                      tag : "VReplace"} as any),
+                    r : z.r,
+                    fld : f,
+                    src : ({
+                      tag : "SVal",
+                      value : ({
+                        tag : "VLat",
+                        value : ({
+                          tag : "UMember",
+                          value : z.mem} as any)} as any)} as any)}} as any)}} as any)} as any)])) ((u as any).value);
+        case "URecList" :
+        return ((z: any) => (() => {
+          const es = $mod_core_lib_lists.map ((c: any) => itemEff (ds, l.a, c), z.rce);
+          return $mod_core_lib_logic.ifElse (
+            $mod_core_lib_lists.foldl (
+              (a: any, b: any) => $mod_core_lib_logic.and (a, b),
+              true,
+              $mod_core_lib_lists.map ((o: any) => $mod_core_lib_optionals.match (o, () => false, (e1: any) => true), es)),
+            () => $mod_core_lib_lists.bind (
+              es,
+              (o: any) => $mod_core_lib_optionals.match (
+                o,
+                () => ([] as any),
+                (e1: any) => [({
+                  tag : "PRun",
+                  value : ({
+                    tag : "RDo",
+                    value : {
+                      a : l.a,
+                      cnd : y.cnd,
+                      eff : e1}} as any)} as any)])),
+            () => [ru]);
+        }) ()) ((u as any).value);
+        default:
+        return [ru];
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_unfoldRule_2 (ds: Decls, l: $type_spec_tree.PLatArgs, ru: $type_spec_tree.Rule, v1: $type_spec_tree.Lat) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "LEff" :
+        return ((y: any) => _hoist_grace_spec_interp_unfoldRule_1 (ds, l, ru, y, y.ueff)) ((u as any).value);
+        default:
+        return [ru];
+      }
+    }) (v1);
+  }
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "PLat" :
+      return ((l: any) => _hoist_grace_spec_interp_unfoldRule_2 (ds, l, ru, l.lat)) ((u as any).value);
+      default:
+      return [ru];
+    }
+  }) (ru);
+}
+
+/**
+ * the rules of a spec as they run: each rule as the rules in its place
+ */
+export function unfoldRules (ds: Decls, rs: ReadonlyArray<$type_spec_tree.Rule>) : any {
+  return $mod_core_lib_lists.bind (rs, (ru: any) => unfoldRule (ds, ru));
+}
+
+/**
  * the forms of a spec's lines and entries that the interpreter has no reading of, each named by its form (none for a spec it reads whole)
  */
 export function unreadForms (sp: Spec) : any {
+  const es = sp.entries;
   function _hoist_es_body_1 (v1: $type_spec_tree.Entry) : any {
     return ((u) => {
       switch ((u as any).tag) {
         case "EntryOf" :
         return ((x: any) => $mod_core_lib_logic.ifElse (
-          isParameter (x.kindv),
+          $mod_core_lib_logic.and (isParameter (x.kindv), $mod_core_lib_logic.not (parameterRead (es, x.eln))),
           () => ["kind-parameter"],
           () => $mod_core_lib_logic.ifElse (
             $mod_core_lib_logic.and (isMember (x.kindv), severalWords (x.eln)),
@@ -2529,7 +3431,6 @@ export function unreadForms (sp: Spec) : any {
       }
     }) (v1);
   }
-  const es = sp.entries;
   return $mod_core_lib_lists.concat2 (
     $mod_core_lib_lists.map (
       (r: any) => "term-records-untied",
@@ -2539,6 +3440,22 @@ export function unreadForms (sp: Spec) : any {
           $mod_core_lib_logic.not ($mod_core_lib_optionals.match ($mod_core_lib_lists.head (typeHeads (es, r.name)), () => false, (h: any) => true))),
         recSrcs (sp.lines))),
     $mod_core_lib_lists.bind (es, (e: any) => _hoist_es_body_1 (e)));
+}
+
+/**
+ * the call's reading with the table of names put in
+ */
+export function withNames (cx: Ctx, ns: ReadonlyArray<NameVal>) : Ctx {
+  return {
+    host : cx.host,
+    decls : cx.decls,
+    rules : cx.rules,
+    act : cx.act,
+    inputs : cx.inputs,
+    store : cx.store,
+    allocated : cx.allocated,
+    now : cx.now,
+    names : ns};
 }
 
 /**

@@ -812,6 +812,8 @@ def ops_lexicon(lx: Lexicon, ops: list[tuple[int, Tree]], by_entry: dict, word_o
                 spell.append(lin_words(list(fw)))
                 lx.input_words.add(fw)
             lx.add(f"inp_{ai}_{ii}", f"Inp {ac}", spell[0] if len(spell) == 1 else "variants { " + " ; ".join(spell) + " }", hl)
+            if tuple(i) not in lx.spelled and not fws:       # an input no field is spelled as is one only a Parameter entry spells: a list of names may say it (ItPrm)
+                lx.add(f"prm_{ai}_{ii}", f"Prm {ac}", lin_words(i), hl)
         rs = [word_of[x.args[0].name] for x in elems(r[0].args[0])] if r else []
         lx.refusal_order[key] = rs
         for ri, w in enumerate(rs, 1):
@@ -959,6 +961,37 @@ def definitions(text: str, pgf: Path, lang: str = "GraceTypedLexEng") -> list[di
     return out
 
 
+# a Term line that says its name as a list of names, the last after OR (`Term string input: a reference, credential type OR reason — every caller-supplied string`)
+LISTS = re.compile(r"^Term [^:]+: [^\u2014,]*,[^\u2014]*?\bOR\b")
+
+
+def lists(text: str, pgf: Path, lang: str = "GraceTypedLexEng") -> list[dict]:
+    """The Term lines that say their name as a list of names (`LList`), each as one tree against the page's lexicon: each item a field, an input only a Parameter entry spells, or a name whose
+    own line lists more. What follows a dash is a gloss, and is passed over. A line whose items are not such names has no tree and is no fault (the report names it)."""
+    lines = text.split("\n")
+    items, meta = [], {}
+    for no, name in term_lines(text):
+        if DEFINES.match(lines[no - 1]) or not LISTS.match(lines[no - 1]):
+            continue
+        body, _, gloss = lines[no - 1].strip().partition(" \u2014 ")
+        lab = f"T{no}"
+        items.append((lab, grammar.tokenize(body)))
+        meta[lab] = {"line": no, "name": " ".join(name), "text": body, "gloss": gloss}
+    if not items:
+        return []
+    res = parse_many(pgf, items, "Line", lang)
+    back = linearize_all(pgf, lang, {k: v["trees"][0] for k, v in res.items() if len(v["trees"]) == 1})
+    out = []
+    for lab, toks in items:
+        p = res.get(lab, {"trees": [], "error": "no output"})
+        row = dict(meta[lab], trees=len(p["trees"]), **{"failed at": first_failure(toks, p.get("error"))})
+        if len(p["trees"]) == 1:
+            row["tree"] = p["trees"][0]
+            row["prints back"] = any(grammar.tokenize(b) == toks for b in back.get(lab, []))
+        out.append(row)
+    return out
+
+
 CONDITION_NAMES = {"UIs": 1, "UIsNot": 1, "UFound": 1, "UFoundFor": 1}       # the places of a rule's condition that lean on a name's own condition, and which argument is the name
 
 
@@ -1041,6 +1074,7 @@ def typed(page: Path, keep: Path | None = None) -> dict:
     lx.groups = {m.group(1): acts for m in GROUP.finditer(text) if set(acts := m.group(2).split(" | ")) <= known}
     rows = rules_pass(doc, pgf, admitted=lx.admitted, groups=lx.groups)
     defs = definitions(text, pgf)
+    lsts = lists(text, pgf)
     left = [r for r in rows if r["family"] in LEFT_TO_OTHERS]
     thirty_one = [r for r in rows if r["family"] not in LEFT_TO_OTHERS or r["label"] == "Composition note 1"]
     placed = OrderedDict((p, []) for p in PLACES)
@@ -1092,6 +1126,7 @@ def typed(page: Path, keep: Path | None = None) -> dict:
         "checks and the rules they cite": check_pairs(rows),
         "decided": sorted(set(decided)),
         "definitions": {"rows": defs, "one tree": sum(1 for d in defs if d["trees"] == 1), "leaned on": name_gaps(rows, defs, lx)},
+        "lists": {"rows": lsts, "one tree": sum(1 for d in lsts if d["trees"] == 1)},
         "rows": rows,
         "build": str(keep),
     }

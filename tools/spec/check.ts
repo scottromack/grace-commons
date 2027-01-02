@@ -40,9 +40,9 @@ const answers: any = {};
 const cases = fs.existsSync(new URL("./answers.json", import.meta.url)) ? JSON.parse(fs.readFileSync(new URL("./answers.json", import.meta.url), "utf8")) : [];
 for (const c of cases) {
   const sp = decode(c.term);
-  const host: any = { isBlank: (s: string) => s === "", isMalformed: (s: string) => s.startsWith("!"), length: (s: string) => [...s].length, bounds: c.bounds };
+  const host: any = { isBlank: (s: string) => s === "", isMalformed: (s: string) => s.startsWith("!"), length: (s: string) => [...s].length, bounds: c.bounds, instantKey: (s: string) => (s.startsWith("t") ? { tag: "given", value: s } : { tag: "none" }) };
   const store = c.store.map((s: any) => ({ rec: s.rec, cells: s.cells.map(([name, value]: string[]) => ({ name, value })) }));
   answers[c.name] = c.calls.map((k: any) =>
-    render((I as any).interpret(sp, host, { action: k.action, inputs: k.inputs.map((x: string | null | false) => (x === null ? { tag: "notText" } : x === false ? { tag: "leftOut" } : { tag: "text", value: x })), allocated: k.allocated }, store)));
+    render((I as any).interpret(sp, host, { action: k.action, inputs: k.inputs.map((x: string | null | false) => (x === null ? { tag: "notText" } : x === false ? { tag: "leftOut" } : { tag: "text", value: x })), allocated: k.allocated, now: k.now == null ? { tag: "none" } : { tag: "given", value: k.now } }, store)));
 }
 console.log(JSON.stringify({ problems: out, answers, defs, ms: checkMs }));

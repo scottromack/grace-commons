@@ -60,7 +60,7 @@ def coq_problem(p: dict) -> str:
 
 RENDER = r"""
 Definition host_for (bounds : list Z) : Host :=
-  Build_Host (fun s => String.eqb s "") (fun s => String.prefix "!" s) (fun s => hydra.core.lib.strings.length s) bounds.
+  Build_Host (fun s => String.eqb s "") (fun s => String.prefix "!" s) (fun s => hydra.core.lib.strings.length s) bounds (fun s => if String.prefix "t" s then Some s else None).
 Definition ren_answer (a : Answer) : string :=
   match a with
   | Answer_Member m => String.append "member " m
@@ -99,8 +99,9 @@ def coq_input(x) -> str:
     return "Input_NotText tt" if x is None else "Input_LeftOut tt" if x is False else f"Input_Text {coq_string(x)}"
 
 
-def coq_call(action: str, inputs: list, allocated: str) -> str:
-    return f'Build_Call {coq_string(action)} [{"; ".join(coq_input(x) for x in inputs)}] {coq_string(allocated)}'
+def coq_call(action: str, inputs: list, allocated: str, now: str | None = None) -> str:
+    at = "None" if now is None else f"(Some {coq_string(now)})"
+    return f'Build_Call {coq_string(action)} [{"; ".join(coq_input(x) for x in inputs)}] {coq_string(allocated)} {at}'
 
 
 def coq_store(store: list[dict]) -> str:
@@ -113,7 +114,7 @@ def answers_file(cases: list[dict], names: dict[str, str]) -> str:
     for i, c in enumerate(cases, 1):
         for j, k in enumerate(c["calls"], 1):
             bounds = "[" + "; ".join(f"{b}%Z" for b in c["bounds"]) + "]"
-            out.append(f"Example answers_{i}_{j} : fst (step grace.spec_data.{names[c['name']]} (host_for {bounds}) {coq_store(c['store'])} ({coq_call(k['action'], k['inputs'], k['allocated'])})) = {coq_string(k['expect'])}.")
+            out.append(f"Example answers_{i}_{j} : fst (step grace.spec_data.{names[c['name']]} (host_for {bounds}) {coq_store(c['store'])} ({coq_call(k['action'], k['inputs'], k['allocated'], k.get('now'))})) = {coq_string(k['expect'])}.")
             out.append("Proof. vm_compute. reflexivity. Qed.")
     return "\n".join(out) + "\n"
 
@@ -126,12 +127,12 @@ def calls_file(c: dict) -> str:
     out += [f"Definition tbl : list (string * (bool * bool * Z)) := [{rows}].",
             "Definition look (s : string) : bool * bool * Z :=",
             "  match List.find (fun p => String.eqb (fst p) s) tbl with Some p => snd p | None => (false, false, 0) end.",
-            "Definition host : Host := Build_Host (fun s => fst (fst (look s))) (fun s => snd (fst (look s))) (fun s => snd (look s)) [3%Z].",
+            "Definition host : Host := Build_Host (fun s => fst (fst (look s))) (fun s => snd (fst (look s))) (fun s => snd (look s)) [3%Z] (fun s => None).",
             "Definition lst : Spec := grace.spec_data.List.",
             "Definition EXPS : list string := [" + "; ".join(coq_string(e) for e in c["exp"]) + "].",
             "Definition word (n : nat) : string := List.nth n EXPS \"\".", ""]
     out.append("Definition CALLS : list (string * list Input) := [" + "; ".join(f'({coq_string(a)}, [{"; ".join(coq_input(x) for x in ins)}])' for a, ins in c["calls"]) + "].")
-    out.append("Definition mk (c : string * list Input) (alloc : string) : Call := Build_Call (fst c) (snd c) alloc.")
+    out.append("Definition mk (c : string * list Input) (alloc : string) : Call := Build_Call (fst c) (snd c) alloc None.")
     out.append("Definition FIRST : list nat := [" + "; ".join(f"{i}%nat" for i in c["first"]) + "].")
     out.append("Definition SECOND : list (list nat) := [" + ";\n  ".join("[" + "; ".join(f"{i}%nat" for i in row) + "]" for row in c["second"]) + "].")
     out.append("""Definition pairs_ok : bool :=
@@ -143,7 +144,7 @@ def calls_file(c: dict) -> str:
     out.append("Time Example every_run_two_deep : pairs_ok = true.\nProof. vm_compute. reflexivity. Qed.\n")
     out.append("Definition run_row (l : list (string * list Input * string * nat)) : bool :=")
     out.append("  fst (List.fold_left (fun acc x => let '(ok, cs) := acc in let '(a, ins, alloc, e) := x in")
-    out.append("      let '(r, cs') := step lst host cs (Build_Call a ins alloc) in (andb ok (String.eqb r (word e)), cs')) l (true, [])).")
+    out.append("      let '(r, cs') := step lst host cs (Build_Call a ins alloc None) in (andb ok (String.eqb r (word e)), cs')) l (true, [])).")
     for r in c["rows"]:
         items = "; ".join(f'({coq_string(c["actions"][k["kind"]])}, [{"; ".join(coq_input(x) for x in k["inputs"])}], {coq_string(k["allocated"])}, {e}%nat)' for k, e in zip(r["calls"], r["exp"]))
         out.append(f"Example row_{r['row']} : run_row [{items}] = true.\nProof. vm_compute. reflexivity. Qed.")
@@ -159,13 +160,13 @@ def test_file(expect: dict[str, list[dict]], names: dict[str, str]) -> str:
         out.append(f"Example check_{names[n]} : grace.spec_check.check grace.spec_data.{names[n]} = [{'; '.join(coq_problem(p) for p in ps)}].")
         out.append("Proof. vm_compute. reflexivity. Qed.")
     out += ["", "(* the host: blank is the empty string here, nothing is malformed, a length is the string's own, the one bound is 1024 *)",
-            "Definition host : Host := Build_Host (fun s => String.eqb s \"\") (fun s => false) (fun s => hydra.core.lib.strings.length s) [1024].",
+            "Definition host : Host := Build_Host (fun s => String.eqb s \"\") (fun s => false) (fun s => hydra.core.lib.strings.length s) [1024] (fun s => None).",
             "Definition rec1 (id name author : string) : Stored :=",
             "  Build_Stored \"rec_1\" [Build_Cell \"fld_1_1\" id; Build_Cell \"fld_1_2\" name; Build_Cell \"fld_1_3\" author].",
             f"Definition ids : list string := List.map (fun n => \"L\" ++ hydra.core.lib.literals.printInt32 n) (hydra.core.lib.math.range 1 {RECORDS}).",
             "Definition store : list Stored := List.map (fun id => rec1 id \"name\" \"author\") ids.",
             "Definition read (id : string) : Outcome :=",
-            f"  interpret grace.spec_data.List host (Build_Call \"act_4\" [Input_Text id] \"L0\") store.",
+            f"  interpret grace.spec_data.List host (Build_Call \"act_4\" [Input_Text id] \"L0\" None) store.",
             "(* the last record, the first, one that is not there, and a blank *)",
             f"Example read_last : read \"L{RECORDS}\" = Outcome_Answered (Build_Answered (Answer_Found (Build_Found \"found\" [\"name\"; \"author\"])) []).",
             "Proof. vm_compute. reflexivity. Qed.",

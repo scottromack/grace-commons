@@ -14,27 +14,29 @@ Lemma src_cover : forall cx s1 s2,
   src_true cx s1 = true \/ src_true cx s2 = true.
 Proof.
   intros cx s1 s2 A P.
-  destruct s1 as [m|r ref p]; destruct s2 as [m'|r' ref' p'].
+  destruct s1 as [m|r ref p|n p|n0 rf p0]; destruct s2 as [m'|r' ref' p'|n' p''|n0' rf' p0']; try (cross A).
   - destruct m as [[v op v2]|y]; destruct m' as [[w op' w2]|y'].
     + cbn [src_lit] in A, P. destruct (cmp_atom_inj cx _ _ _ _ _ _ A) as [Hn [E3 E4]].
       rewrite !litOfCmp_cmp in P. cbn [lit_positive] in P. cbn [src_true cmpHolds cmpOfArgs_val cmpOfArgs_op cmpOfArgs_val2].
       destruct op as [u|u|u|u|u|u]; destruct op' as [u'|u'|u'|u'|u'|u']; simpl in Hn, P; try (exfalso; apply P; reflexivity); try discriminate Hn;
         (rewrite E3, E4; unfold hydra.core.lib.logic.not;
-         match goal with |- context [sameOp ?a ?b ?d] => destruct (sameOp a b d) | |- context [exceedsOp ?a ?b ?d] => destruct (exceedsOp a b d) end; simpl; auto).
-    (* a comparison no run gives a meaning yet has the sign true, so of two literals of one atom and opposite signs neither is one of them *)
-    + cbn [src_lit lit_atom lit_positive] in A, P. rewrite litOfCmp_cmp, ?litOfCmp_lat in A, P. cbn [lit_atom lit_positive] in A, P.
-      destruct op; simpl in A, P; first [exfalso; apply P; reflexivity | discriminate A].
-    + cbn [src_lit lit_atom lit_positive] in A, P. rewrite litOfCmp_cmp, ?litOfCmp_lat in A, P. cbn [lit_atom lit_positive] in A, P.
-      destruct op'; simpl in A, P; first [exfalso; apply P; reflexivity | discriminate A | symmetry in A; discriminate A].
-    + cbn [src_lit lit_positive] in P. rewrite ?litOfCmp_lat in P. cbn [lit_positive] in P. exfalso. apply P. reflexivity.
-  - destruct m as [[v op v2]|y]; [| cbn [src_lit lit_atom] in A; rewrite litOfCmp_lat in A; cbn [lit_atom] in A; discriminate A].
-    cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
-  - destruct m' as [[v op v2]|y]; [| cbn [src_lit lit_atom] in A; rewrite litOfCmp_lat in A; cbn [lit_atom] in A; discriminate A].
-    cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
+         match goal with |- context [sameOp ?a ?b ?d] => destruct (sameOp a b d) | |- context [exceedsOp ?a ?b ?d] => destruct (exceedsOp a b d) | |- context [precedesOp ?a ?b ?d] => destruct (precedesOp a b d) end; simpl; auto).
+    + exfalso. cbn [src_lit] in A. exact (cmp_not_lat v op v2 y' A).
+    + exfalso. cbn [src_lit] in A. exact (cmp_not_lat w op' w2 y (eq_sym A)).
+    (* two comparisons of a list's inputs of one atom and opposite signs: one of them holds; a comparison no run gives a meaning yet has the sign true, so of two of one atom neither is one of them *)
+    + cbn [src_lit] in A, P. destruct y as [a|a|a|a|[n op v]]; destruct y' as [a'|a'|a'|a'|[n' op' v']]; cbn [src_true cmpHolds anyHolds];
+        try (destruct op as [u|u|u|u|u|u]); try (destruct op' as [u'|u'|u'|u'|u'|u']); try rewrite litOfCmp_any in A, P; try rewrite litOfCmp_any in A, P;
+        cbn [lit_atom lit_positive] in A, P; try (exfalso; apply P; reflexivity); try discriminate A;
+        try (injection A as En Av; destruct (showVal_operand cx v v' [] [] (eq_trans (app_nil_r _) (eq_trans Av (eq_sym (app_nil_r _))))) as [Eo _];
+             cbn [uAnyArgs_nmv uAnyArgs_val] in *; subst n'; rewrite <- Eo; unfold hydra.core.lib.logic.not; destruct (anyExceeds cx n (operandOf cx v)); simpl; auto).
   - cbn [src_lit lit_atom lit_positive] in A, P. injection A as E1 E2. subst r'.
     assert (Ee : existsFor cx r ref = existsFor cx r ref').
     { unfold existsFor, refOperand. rewrite E2. reflexivity. }
     simpl. rewrite <- Ee. destruct (existsFor cx r ref), p, p'; simpl in P |- *; auto; exfalso; apply P; reflexivity.
+  - cbn [src_lit lit_atom lit_positive] in A, P. injection A as E1. subst n'.
+    simpl. destruct (nameHolds cx n), p, p''; simpl in P |- *; auto; exfalso; apply P; reflexivity.
+  - cbn [src_lit lit_atom lit_positive] in A, P. injection A as E1 E2. subst n0'. simpl. rewrite <- (found_same_ref cx n0 rf rf' E2).
+    destruct (foundHolds cx n0 rf), p0, p0'; simpl in P |- *; auto; exfalso; apply P; reflexivity.
 Qed.
 
 (* a condition of one literal holds where its literal is true *)
