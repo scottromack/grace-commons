@@ -44,6 +44,7 @@ abstract GraceTyped = {
     Mode ; Op ;
     Ref Mode Act ; Val Mode Act ; UVal Mode Act ; Cmp Mode Act ; UCmp Mode Act ; Cond Mode Act ; UCnd Mode Act ; UPrt Mode Act ; Prt Mode Act ; PrtA Mode Act ; [PrtA Mode Act]{1} ; PrtO Mode Act ; [PrtO Mode Act]{1} ; Qn ; Conj Mode Act ; [Conj Mode Act]{1} ; Disj Mode Act ; [Disj Mode Act]{1} ;
     Cnd Mode Act ; Eff Mode Act ; Src Mode Act Rec ; Verb ;
+    Setn ; Pys Act ; RcE Mode Act Rec ; [RcE Mode Act Rec]{2} ; Bar Mode Act ; Cnn Mode Act ;
     Cg Act Rec ; [Cg Act Rec]{2} ; FaE Rec ; [FaE Rec]{2} ; FaaE Rec ; [FaaE Rec]{2} ; FlE Rec ; [FlE Rec]{1} ;
 
   fun
@@ -197,6 +198,12 @@ abstract GraceTyped = {
     LCnd : ({m} : Mode) -> ({a} : Act) -> UCnd m a -> Eff m a -> Lat a ;   -- a condition no run gives a meaning yet, and an effect one does: IF no task EXISTS for the task id OR the task is removed THEN [Edit] MUST answer not-known.
     LBoth : ({m} : Mode) -> ({a} : Act) -> UCnd m a -> UEff m a -> Lat a ;   -- and an effect none does
     LEff : ({m} : Mode) -> ({a} : Act) -> Cnd m a -> UEff m a -> Lat a ;   -- [Complete] MUST leave EVERY field of the task other than task state, completion instant AND completer.
+    LOnly : ({m} : Mode) -> ({a} : Act) -> Bar m a -> Cnn m a -> Lat a ;   -- [Verify] MUST record a verifier ONLY IF the check function answers a match: a bar on the effect, and no duty to have it
+    BarE : ({m} : Mode) -> ({a} : Act) -> Eff m a -> Bar m a ;
+    BarU : ({m} : Mode) -> ({a} : Act) -> UEff m a -> Bar m a ;
+    BarRec : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> Bar m a ;       -- record a verifier   (a write of the field at all, said of a bar alone)
+    CnnC : ({m} : Mode) -> ({a} : Act) -> Cond m a -> Cnn m a ;
+    CnnU : ({m} : Mode) -> ({a} : Act) -> UCnd m a -> Cnn m a ;
     ULeave : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Oth r -> UEff m a ;   -- MUST leave EVERY field of the task other than ... (the fields the action changes)
     -- the effects read and not yet meant, the forms the two atoms say most (rule-forms.md, *The two compared, and settled*, 3 and 4): a field set (record, stand, stamp, give,
     -- assign, replace: the verb is the word the sentence opens with, and a form names what it prints), and a field left as it was
@@ -222,6 +229,18 @@ abstract GraceTyped = {
     UNoAnswerFld : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;         -- NOT answer a verifier
     RolNamed : (r : Rec) -> Nmd r -> Rol r ;                                                -- the prior credential: the record a call names
     RolRecorded : (r : Rec) -> Rcd r -> Rol r ;                                             -- the successor: the record an admitted call records
+    UAnswerArm : ({m} : Mode) -> ({a} : Act) -> Pys a -> UEff m a ;                         -- answer no-active-credential   |   answer verified   (an arm by its member, or a member of the set an arm carries)
+    UAnswerNoRec : ({m} : Mode) -> ({a} : Act) -> Rec -> UEff m a ;                         -- answer no credential   (none of a kind, said of one)
+    UAnswerEvery : ({m} : Mode) -> ({a} : Act) -> Rec -> UEff m a ;                         -- answer EVERY matching credential
+    UAnswerFldEvery : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;       -- answer the effective status of EVERY matching credential
+    UOrder : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;                -- order the answer by assignment instant, earliest first
+    UOrderTwo : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Rpl r -> Fld r -> Fld r -> UEff m a ;    -- order two consent records sharing a grant instant by consent id ascending
+    UOrderThen : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Rpl r -> Fld r -> Fld r -> Fld r -> UEff m a ;   -- the two in one sentence
+    URecSup : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> UEff m a ;               -- record a supplied expiry instant   (into its own field)
+    URecList : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> [RcE m a r] -> UEff m a ;        -- record revoked by reference, reason as revocation reason and now as revocation instant
+    RcF : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> RcE m a r ;
+    RcAs : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Val m a -> Fld r -> RcE m a r ;
+    URecSameOn : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Rol r -> [FaE r] -> Rol r -> UEff m a ;   -- record the prior credential's principal reference and credential name on the successor
     URoleStand : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Rol r -> Mem -> UEff m a ;     -- stand the prior credential in rotated
     URecAsOf : ({m} : Mode) -> ({a} : Act) -> UVal m a -> (r : Rec) -> Rol r -> Fld r -> UEff m a ;   -- record now as the prior credential's rotation instant
     URecOn : ({m} : Mode) -> ({a} : Act) -> UVal m a -> (r : Rec) -> Rol r -> UEff m a ;    -- record a supplied expiry instant on the successor
@@ -304,6 +323,8 @@ abstract GraceTyped = {
     CmpOf : ({m} : Mode) -> ({a} : Act) -> Val m a -> Op -> Val m a -> Cmp m a ;
     CLat : ({m} : Mode) -> ({a} : Act) -> UCmp m a -> Cmp m a ;      -- a comparison no run gives a meaning yet (UCmp is its kind: the proofs look at this one constructor and never inside it)
     UMal, UNmal : ({m} : Mode) -> ({a} : Act) -> Val m a -> UCmp m a ;      -- the task id is malformed   |   the note is not malformed (the host's answer)
+    UIn, UNin : ({m} : Mode) -> ({a} : Act) -> Val m a -> Setn -> UCmp m a ;      -- credential material IS IN the empty materials   |   the actor type IS NOT IN the actor types   (a set the page names, by its name or its plural)
+    UAny : ({m} : Mode) -> ({a} : Act) -> Nmv -> Op -> Val m a -> UCmp m a ;      -- a string input EXCEEDS the length bound   (any input of a kind a Term line names)
     CCmp : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> Cond m a ;
     CAnd : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> [Conj m a] -> Cond m a ;      -- c AND c AND c
     ConjOf : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> Conj m a ;
@@ -329,6 +350,11 @@ abstract GraceTyped = {
     UFoundFor : ({m} : Mode) -> ({a} : Act) -> Qn -> Nmv -> Nmv -> UPrt m a ;               -- an effective-active credential EXISTS for the pair
     UNames : ({m} : Mode) -> ({a} : Act) -> Val m a -> Qn -> Nmv -> UPrt m a ;               -- the credential type names no default validity   (what a declared table names)
     UFnRefuses : ({m} : Mode) -> ({a} : Act) -> Nmv -> Val m a -> UPrt m a ;                -- the derivation function refuses the credential material   (what a host function answers)
+    UFnTakes : ({m} : Mode) -> ({a} : Act) -> Nmv -> Val m a -> UPrt m a ;                  -- the derivation function takes the presented material   (the denial of refuses)
+    UFnAnswers : ({m} : Mode) -> ({a} : Act) -> Nmv -> Qn -> Nmv -> UPrt m a ;              -- the check function answers a match   |   answers no match
+    UFnSays : ({m} : Mode) -> ({a} : Act) -> Nmv -> Nmv -> UPrt m a ;                       -- the renewal test answers outdated
+    UNamesB : ({m} : Mode) -> ({a} : Act) -> Val m a -> Qn -> Bnd -> UPrt m a ;              -- the credential type names no default validity   (a bound the page's table may name)
+    UFilterField : ({m} : Mode) -> ({a} : Act) -> Inp a -> Op -> Val m a -> UPrt m a ;      -- a filter names a field whose value EQUALS blank
     UDbRefuses : ({m} : Mode) -> ({a} : Act) -> UPrt m a ;                                  -- the database refuses the write
     UActAnswers : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> UPrt m a ;                    -- [Read] answers a task
     UOmits : ({m} : Mode) -> ({a} : Act) -> Inp a -> UPrt m a ;                             -- the call omits the optional window

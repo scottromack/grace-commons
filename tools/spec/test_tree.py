@@ -117,10 +117,12 @@ class Module(unittest.TestCase):
         # each of the three is one constructor of its own, whose argument is the kind of what no run gives a meaning yet: the proofs look at that constructor and never inside the kind
         self.assertEqual(interpreter.NEW_CMPS, [("CLat", "UCmp")])
         self.assertEqual(interpreter.NEW_VALS, [("VLat", "UVal")])
-        self.assertEqual(set(self.ab.constructors("UCmp")), {"UMal", "UNmal"})
+        self.assertEqual(set(self.ab.constructors("UCmp")), {"UMal", "UNmal", "UIn", "UNin", "UAny"})
         self.assertEqual(set(self.ab.constructors("UVal")), {"UMember", "UNorm", "UNow", "UNamed", "UWord", "USupplied", "UOfRole", "UOfRoleTerm"})
         # a condition no run gives a meaning yet is of the kind UCnd, and only a rule of the fifth kind (PLat, by LCnd or LBoth) holds one: no Cond holds a UCnd or a UPrt
         self.assertEqual({a for c in self.ab.constructors("Lat") for a in [c]} & {"LCnd", "LBoth"}, {"LCnd", "LBoth"})
+        # an effect a rule bars (`ONLY IF`, LOnly) is of the fifth kind too, whatever Bar and Cnn it is made of
+        self.assertEqual(set(self.ab.constructors("Lat")), {"LCnd", "LBoth", "LEff", "LOnly"})
         self.assertIn("BMayCarry", self.ab.constructors("Chk"))       # a check the interpreter does not run: the check refuses it (form-without-a-meaning)
 
     def test_the_tools_name_no_constructor(self):
