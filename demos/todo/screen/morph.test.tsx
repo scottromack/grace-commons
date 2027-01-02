@@ -1472,13 +1472,15 @@ test("(ak) a member removes a task and brings it back (the X bullet; Term need p
       await b.eval(`document.getElementById('undo-${t.milk}').click()`);
       await b.until(`document.getElementById('words-${t.milk}') !== null`); await settled();
       assert.equal(await has(`removed-${t.milk}`), false, `at ${w}: the toast is gone after Undo`);
-      // the long words: one line, cut by an ellipsis, the whole text still in the element
-      const cut = await b.eval<{ one: boolean; clipped: boolean; ell: string; whole: boolean }>(`(() => { const e = document.getElementById('words-${added}'); const cs = getComputedStyle(e);
-        return { one: e.getBoundingClientRect().height < 2 * parseFloat(cs.lineHeight), clipped: e.scrollWidth > e.clientWidth, ell: cs.textOverflow, whole: e.textContent.endsWith('LASTWORD') }; })()`);
-      assert.deepEqual(cut, { one: true, clipped: true, ell: "ellipsis", whole: true }, `at ${w}: the long words on one line`);
+      // the long words: at a phone three lines, cut by an ellipsis; on a wide screen the whole title, none cut; the whole text in the element
+      const cut = await b.eval<{ lines: number; clipped: boolean; clamp: string; whole: boolean }>(`(() => { const e = document.getElementById('words-${added}'); const cs = getComputedStyle(e);
+        return { lines: Math.round(e.getBoundingClientRect().height / parseFloat(cs.lineHeight)), clipped: e.scrollHeight > e.clientHeight + 1, clamp: cs.webkitLineClamp, whole: e.textContent.endsWith('LASTWORD') }; })()`);
+      if (w < 768) { assert.equal(cut.clamp, "3", `at ${w}: clamped to three lines`); assert.ok(cut.lines <= 4 && cut.lines >= 3, `at ${w}: three lines, not the old squish: ${cut.lines}`); assert.equal(cut.clipped, true, `at ${w}: the long words are cut`); }
+      else { assert.equal(cut.clamp, "none", `at ${w}: no clamp`); assert.equal(cut.clipped, false, `at ${w}: the whole title shows`); }
+      assert.equal(cut.whole, true, `at ${w}: the whole text in the element`);
     }
-    // the author edits it to its end, at 1280: the caret put at the end, a character typed and Enter saves it; at 390 the column holds
-    // a few letters and an ellipsis (the look change, Scott's `truncate`, and nothing more), which the unit's report says
+    // the author edits it to its end, at 1280: the caret put at the end, a character typed and Enter saves it; at 390 the title
+    // takes three lines (Scott 2027-01-02, line-clamp-3)
     await b.send("Network.setCookie", { name: COOKIE, value: session, url: srv.url, httpOnly: true, sameSite: "Lax" });
     await b.size(1280, 800); await b.go(`${srv.url}/lists`); await placed();
     if (!(await b.eval<boolean>(`document.getElementById('open-${L}').open`))) await openCard(L);

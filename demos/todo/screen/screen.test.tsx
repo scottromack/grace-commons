@@ -456,7 +456,7 @@ test("edit: a task's words edit in place, the same words in the same spot, no Ed
   await act(a.store, deps(), "edit task", s, { "list id": id, "task id": milk, "new description": "Milk", "new note": "the big carton" });
   const html = await text(req(a, "/lists", { session: s }));
   assert.match(html, new RegExp(`<form id="edit-${milk}" method="post" action="/tasks/${milk}/edit\\?list=${id}"`));
-  assert.match(html, new RegExp(`<span id="words-${milk}" contenteditable="plaintext-only" role="textbox" aria-label="Task" data-words="words-value-${milk}" data-was="Milk"[^>]*class="block cursor-text truncate break-words px-3 py-2 outline-none">Milk</span>`));
+  assert.match(html, new RegExp(`<span id="words-${milk}" contenteditable="plaintext-only" role="textbox" aria-label="Task" data-words="words-value-${milk}" data-was="Milk"[^>]*class="block cursor-text line-clamp-3 break-words px-3 py-2 outline-none focus:line-clamp-none">Milk</span>`));
   // the note as read list answers it rides with the words, so the note stays; it is not on the row
   assert.match(html, new RegExp(`<input type="hidden" name="note" value="the big carton"/>`));
   assert.doesNotMatch(html, /\?edit=|edit-words-|edit-note-|note-/);
