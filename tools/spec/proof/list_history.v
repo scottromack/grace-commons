@@ -40,7 +40,7 @@ Qed.
 Definition x_give : RDoArgs := Build_RDoArgs "act_1" (Cnd_CNone tt) (Eff_ESet (Build_ESetArgs (Verb_VGive tt) "rec_1" "fld_1_1" (Src_SHost tt))).
 Definition x_take : RDoArgs := Build_RDoArgs "act_3" (Cnd_CNone tt) (Eff_ETakeOut "rec_1").
 Definition x_repl : RDoArgs := Build_RDoArgs "act_2"
-  (Cnd_CIf (Cond_CCmp (Cmp_CmpOf (Build_CmpOfArgs (Val_VRef (Ref_RCarried "inp_2_2")) (Op_ONeq tt) (Val_VStored (Build_VStoredArgs "rec_1" "fld_1_2"))))))
+  (Cnd_CIf (Cond_COne (Prt_PCmp (Cmp_CmpOf (Build_CmpOfArgs (Val_VRef (Ref_RCarried "inp_2_2")) (Op_ONeq tt) (Val_VStored (Build_VStoredArgs "rec_1" "fld_1_2")))))))
   (Eff_ESet (Build_ESetArgs (Verb_VReplace tt) "rec_1" "fld_1_2" (Src_SVal (Val_VRef (Ref_RCarried "inp_2_2"))))).
 
 Definition is_alloc (f : FieldSet) : bool := match fieldSet_becomes f with Becomes_Allocated _ => true | Becomes_Value _ => false end.
@@ -110,7 +110,7 @@ Proof.
   rewrite eff_rules. simpl. rewrite app_nil_r. reflexivity.
 Qed.
 
-Lemma repl_cond_val : rDoArgs_cnd x_repl = Cnd_CIf (Cond_CCmp (Cmp_CmpOf (Build_CmpOfArgs (Val_VRef (Ref_RCarried "inp_2_2")) (Op_ONeq tt) (Val_VStored (Build_VStoredArgs "rec_1" "fld_1_2"))))).
+Lemma repl_cond_val : rDoArgs_cnd x_repl = Cnd_CIf (Cond_COne (Prt_PCmp (Cmp_CmpOf (Build_CmpOfArgs (Val_VRef (Ref_RCarried "inp_2_2")) (Op_ONeq tt) (Val_VStored (Build_VStoredArgs "rec_1" "fld_1_2")))))).
 Proof. reflexivity. Qed.
 
 (* the rule's own condition: the name the call carries is not the one the stored list has *)

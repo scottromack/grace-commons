@@ -98,12 +98,21 @@ Print Assumptions callInputs_eq.
    specification names another answer for the input" (Input 10). A rule names an answer for an input where its condition is said of the input alone:
    `the input EQUALS blank`, or `the input EXCEEDS a bound`, either by itself or as one alternative of an OR. A comparison joined to others by AND names
    nothing (Input 8 and Input 10 stand for the calls it leaves). *)
+Definition part_cmp (p : Prt) : list Cmp := match p with Prt_PCmp m => [m] | _ => [] end.
 Definition alone_cmps (c : Cond) : list Cmp :=
   match c with
-  | Cond_CCmp m => [m]
-  | Cond_COr x => cOrArgs_cmp x :: List.map (fun d => match d with Disj_DisjOf m => m end) (cOrArgs_disj x)
+  | Cond_COne p => part_cmp p
+  | Cond_COr x => flat_map part_cmp (cOrArgs_prt x :: List.map (fun d => match d with PrtO_PrtOOf p => p end) (cOrArgs_prto x))
   | _ => []
   end.
+
+Lemma nameCmps_alone : forall c, nameCmps c = alone_cmps c.
+Proof.
+  intros [p|x|x]; [|reflexivity|].
+  - destruct p; reflexivity.
+  - unfold nameCmps, alone_cmps. cbv beta iota. change (hydra.core.lib.lists.bind _ _) with (flat_map partNameCmps (condParts (Cond_COr x))). 
+    apply flat_map_ext. intros p. destruct p; reflexivity.
+Qed.
 
 (* the comparison says: the input named n EQUALS blank (blank = true), or the input named n EXCEEDS a bound (blank = false) *)
 Definition names_answer_m (blank : bool) (n : string) (m : Cmp) : bool :=
@@ -152,7 +161,7 @@ Proof.
   change (hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.or a b) false) with any_b.
   rewrite any_b_map, bind_refusalRules. unfold refusal_conds. repeat rewrite existsb_flat_map'. apply existsb_congr. intros ru. destruct ru as [u|c|c|c|c]; try reflexivity. destruct u as [x].
   destruct (String.eqb (rDoArgs_a x) (actDecl_name (ctx_act cx))); [|reflexivity]. destruct (rDoArgs_eff x); try reflexivity. destruct (rDoArgs_cnd x) as [u|c]; [reflexivity|].
-  unfold cndNameCmps, nameCmps. simpl. rewrite ?orb_false_r. apply existsb_congr. intros m. apply cmpSays_eq.
+  unfold cndNameCmps. simpl. rewrite orb_false_r, nameCmps_alone. apply existsb_congr. intros m. apply cmpSays_eq.
 Qed.
 Print Assumptions named_eq.
 
@@ -218,7 +227,7 @@ Proof.
     rewrite any_b_map, bind_refusalRules. unfold refusal_conds. repeat rewrite existsb_flat_map'.
     apply existsb_congr. intros ru. destruct ru as [u|c|c|c|c]; try reflexivity. destruct u as [x].
     destruct (String.eqb (rDoArgs_a x) (actDecl_name (ctx_act cx))); [|reflexivity]. destruct (rDoArgs_eff x); try reflexivity. destruct (rDoArgs_cnd x) as [u|c]; [reflexivity|].
-    unfold cndNameCmps, nameCmps. simpl. rewrite ?orb_false_r. apply existsb_congr. intros m. rewrite cmpSays_eq.
+    unfold cndNameCmps. simpl. rewrite orb_false_r, nameCmps_alone. apply existsb_congr. intros m. rewrite cmpSays_eq.
     destruct (names_answer_m false n m) eqn:En; [|reflexivity].
     unfold hydra.core.lib.logic.and. rewrite (cmp_says_cap_holds cx n t m Hin En). reflexivity.
 Qed.

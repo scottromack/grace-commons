@@ -244,7 +244,7 @@ Proof. vm_compute. reflexivity. Qed.
 Definition gives_author (cnd : Cnd) : Rule :=
   Rule_PRun (Run_RDo (Build_RDoArgs "act_1" cnd (Eff_ESet (Build_ESetArgs (Verb_VGive tt) "rec_1" "fld_1_3" (Src_SVal (Val_VRef (Ref_RCarried "inp_1_1"))))))).
 Definition name_is_author : Cnd :=
-  Cnd_CIf (Cond_CCmp (Cmp_CmpOf (Build_CmpOfArgs (Val_VRef (Ref_RCarried "inp_1_1")) (Op_OEq tt) (Val_VRef (Ref_RCarried "inp_1_2"))))).
+  Cnd_CIf (Cond_COne (Prt_PCmp (Cmp_CmpOf (Build_CmpOfArgs (Val_VRef (Ref_RCarried "inp_1_1")) (Op_OEq tt) (Val_VRef (Ref_RCarried "inp_1_2")))))).
 Definition lst_gv (cnd : Cnd) : Spec := Build_Spec (spec_lines lst) (spec_entries lst) (spec_rules lst ++ [gives_author cnd]).
 Definition interp_gv (cnd : Cnd) : Build := fun h st c => interpret (lst_gv cnd) h c st.
 Definition form_gv (cnd : Cnd) (b : Build) (c : Call) : bool :=
