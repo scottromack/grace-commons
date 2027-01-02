@@ -20,7 +20,7 @@ Proof.
       rewrite !litOfCmp_cmp in P. cbn [lit_positive] in P. cbn [src_true cmpHolds cmpOfArgs_val cmpOfArgs_op cmpOfArgs_val2].
       destruct op as [u|u|u|u|u|u]; destruct op' as [u'|u'|u'|u'|u'|u']; simpl in Hn, P; try (exfalso; apply P; reflexivity); try discriminate Hn;
         (rewrite E3, E4; unfold hydra.core.lib.logic.not;
-         match goal with |- context [sameOp ?a ?b ?d] => destruct (sameOp a b d) | |- context [exceedsOp ?a ?b ?d] => destruct (exceedsOp a b d) end; simpl; auto).
+         match goal with |- context [sameOp ?a ?b ?d] => destruct (sameOp a b d) | |- context [exceedsOp ?a ?b ?d] => destruct (exceedsOp a b d) | |- context [precedesOp ?a ?b ?d] => destruct (precedesOp a b d) end; simpl; auto).
     (* a comparison no run gives a meaning yet has the sign true, so of two literals of one atom and opposite signs neither is one of them *)
     + cbn [src_lit lit_atom lit_positive] in A, P. rewrite litOfCmp_cmp, ?litOfCmp_lat in A, P. cbn [lit_atom lit_positive] in A, P.
       destruct op; simpl in A, P; first [exfalso; apply P; reflexivity | discriminate A].

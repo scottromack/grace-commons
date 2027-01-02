@@ -474,13 +474,45 @@
                  "variable": "grace.spec_tree.UVal"
                 },
                 "body": {
-                 "list": [
-                  {
-                   "literal": {
-                    "string": "mem"
+                 "application": {
+                  "function": {
+                   "cases": {
+                    "typeName": "grace.spec_tree.UVal",
+                    "default": {
+                     "list": [
+                      {
+                       "literal": {
+                        "string": "mem"
+                       }
+                      }
+                     ]
+                    },
+                    "cases": [
+                     {
+                      "name": "UNow",
+                      "handler": {
+                       "lambda": {
+                        "parameter": "u",
+                        "domain": "unit",
+                        "body": {
+                         "list": [
+                          {
+                           "literal": {
+                            "string": "now"
+                           }
+                          }
+                         ]
+                        }
+                       }
+                      }
+                     }
+                    ]
                    }
+                  },
+                  "argument": {
+                   "variable": "x"
                   }
-                 ]
+                 }
                 }
                }
               }
@@ -663,7 +695,7 @@
                                     "domain": "unit",
                                     "body": {
                                      "literal": {
-                                      "string": "?"
+                                      "string": "pre"
                                      }
                                     }
                                    }
@@ -677,7 +709,7 @@
                                     "domain": "unit",
                                     "body": {
                                      "literal": {
-                                      "string": "?"
+                                      "string": "pre"
                                      }
                                     }
                                    }
@@ -836,7 +868,7 @@
                               "domain": "unit",
                               "body": {
                                "literal": {
-                                "boolean": true
+                                "boolean": false
                                }
                               }
                              }
@@ -30480,8 +30512,36 @@
                                                                                                        "variable": "grace.spec_tree.UVal"
                                                                                                       },
                                                                                                       "body": {
-                                                                                                       "literal": {
-                                                                                                        "boolean": true
+                                                                                                       "application": {
+                                                                                                        "function": {
+                                                                                                         "cases": {
+                                                                                                          "typeName": "grace.spec_tree.UVal",
+                                                                                                          "default": {
+                                                                                                           "literal": {
+                                                                                                            "boolean": true
+                                                                                                           }
+                                                                                                          },
+                                                                                                          "cases": [
+                                                                                                           {
+                                                                                                            "name": "UNow",
+                                                                                                            "handler": {
+                                                                                                             "lambda": {
+                                                                                                              "parameter": "u",
+                                                                                                              "domain": "unit",
+                                                                                                              "body": {
+                                                                                                               "literal": {
+                                                                                                                "boolean": false
+                                                                                                               }
+                                                                                                              }
+                                                                                                             }
+                                                                                                            }
+                                                                                                           }
+                                                                                                          ]
+                                                                                                         }
+                                                                                                        },
+                                                                                                        "argument": {
+                                                                                                         "variable": "x"
+                                                                                                        }
                                                                                                        }
                                                                                                       }
                                                                                                      }
@@ -30527,8 +30587,36 @@
                                                                                                      "variable": "grace.spec_tree.UVal"
                                                                                                     },
                                                                                                     "body": {
-                                                                                                     "literal": {
-                                                                                                      "boolean": true
+                                                                                                     "application": {
+                                                                                                      "function": {
+                                                                                                       "cases": {
+                                                                                                        "typeName": "grace.spec_tree.UVal",
+                                                                                                        "default": {
+                                                                                                         "literal": {
+                                                                                                          "boolean": true
+                                                                                                         }
+                                                                                                        },
+                                                                                                        "cases": [
+                                                                                                         {
+                                                                                                          "name": "UNow",
+                                                                                                          "handler": {
+                                                                                                           "lambda": {
+                                                                                                            "parameter": "u",
+                                                                                                            "domain": "unit",
+                                                                                                            "body": {
+                                                                                                             "literal": {
+                                                                                                              "boolean": false
+                                                                                                             }
+                                                                                                            }
+                                                                                                           }
+                                                                                                          }
+                                                                                                         }
+                                                                                                        ]
+                                                                                                       }
+                                                                                                      },
+                                                                                                      "argument": {
+                                                                                                       "variable": "x"
+                                                                                                      }
                                                                                                      }
                                                                                                     }
                                                                                                    }
@@ -30566,36 +30654,7 @@
                                                                                               "boolean": false
                                                                                              }
                                                                                             },
-                                                                                            "cases": [
-                                                                                             {
-                                                                                              "name": "OPre",
-                                                                                              "handler": {
-                                                                                               "lambda": {
-                                                                                                "parameter": "u",
-                                                                                                "domain": "unit",
-                                                                                                "body": {
-                                                                                                 "literal": {
-                                                                                                  "boolean": true
-                                                                                                 }
-                                                                                                }
-                                                                                               }
-                                                                                              }
-                                                                                             },
-                                                                                             {
-                                                                                              "name": "ONpre",
-                                                                                              "handler": {
-                                                                                               "lambda": {
-                                                                                                "parameter": "u",
-                                                                                                "domain": "unit",
-                                                                                                "body": {
-                                                                                                 "literal": {
-                                                                                                  "boolean": true
-                                                                                                 }
-                                                                                                }
-                                                                                               }
-                                                                                              }
-                                                                                             }
-                                                                                            ]
+                                                                                            "cases": []
                                                                                            }
                                                                                           },
                                                                                           "argument": {
@@ -31251,8 +31310,36 @@
                                                                                      "variable": "grace.spec_tree.UVal"
                                                                                     },
                                                                                     "body": {
-                                                                                     "literal": {
-                                                                                      "boolean": true
+                                                                                     "application": {
+                                                                                      "function": {
+                                                                                       "cases": {
+                                                                                        "typeName": "grace.spec_tree.UVal",
+                                                                                        "default": {
+                                                                                         "literal": {
+                                                                                          "boolean": true
+                                                                                         }
+                                                                                        },
+                                                                                        "cases": [
+                                                                                         {
+                                                                                          "name": "UNow",
+                                                                                          "handler": {
+                                                                                           "lambda": {
+                                                                                            "parameter": "u",
+                                                                                            "domain": "unit",
+                                                                                            "body": {
+                                                                                             "literal": {
+                                                                                              "boolean": false
+                                                                                             }
+                                                                                            }
+                                                                                           }
+                                                                                          }
+                                                                                         }
+                                                                                        ]
+                                                                                       }
+                                                                                      },
+                                                                                      "argument": {
+                                                                                       "variable": "x"
+                                                                                      }
                                                                                      }
                                                                                     }
                                                                                    }

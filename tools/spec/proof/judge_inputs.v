@@ -427,3 +427,10 @@ Proof.
   unfold hydra.core.lib.lists.cons_. rewrite E. apply inputBad_eq. apply inputOf_const. exact Ei.
 Qed.
 Print Assumptions keyBad_eq.
+
+(* a value no run gives a meaning yet, and now, are no blank: now is an instant (its key) or nothing *)
+Lemma vlat_not_blank : forall cx m, isBlankOp cx (operandOf cx (Val_VLat m)) = false.
+Proof.
+  intros cx m. unfold operandOf. cbn. destruct m; try reflexivity.
+  unfold hydra.core.lib.optionals.match_. destruct (ctx_now cx) as [t|]; [destruct (host_instantKey (ctx_host cx) t)|]; reflexivity.
+Qed.

@@ -148,14 +148,17 @@ def lit_defs() -> list[dict]:
                       ("VRef", "r", TT("Ref"), lst(lit("in"), icall("refName", V("r")))),
                       ("VStored", "x", TT("VStoredArgs"), lst(lit("st"), tget("VStoredArgs", "r", V("x")), tget("VStoredArgs", "fld", V("x")))),
                       ("VBlank", "u", UNIT, lst(lit("blank"))),
-                      ("VBound", "b", S, lst(lit("bnd"), V("b")))] + I.new_val_cases(lst(lit("mem")))), "a value as the words of an atom: its kind and what names it, one word each"))
+                      ("VBound", "b", S, lst(lit("bnd"), V("b"))),
+                      I.lat_val_case(lst(lit("now")), lst(lit("mem")))]), "a value as the words of an atom: its kind and what names it, one word each"))
     out.append(CF("litOfCmp", [("c", TT("Cmp"))], TYC("Lit"),
                   tcases("Cmp", c, [("CmpOf", "x", TT("CmpOfArgs"), let(
                       [("op", tget("CmpOfArgs", "op", V("x")))],
                       crec("Lit", atom=concat2(lst(tcases("Op", V("op"), [("OEq", "u", UNIT, lit("eq")), ("ONeq", "u", UNIT, lit("eq")),
-                                                                      ("OExc", "u", UNIT, lit("exc")), ("ONexc", "u", UNIT, lit("exc"))] + I.new_op_cases(lit("?")))),
+                                                                      ("OExc", "u", UNIT, lit("exc")), ("ONexc", "u", UNIT, lit("exc")),
+                                                                      ("OPre", "u", UNIT, lit("pre")), ("ONpre", "u", UNIT, lit("pre"))] + I.new_op_cases(lit("?")))),
                                                  concat2(ccall("showVal", tget("CmpOfArgs", "val", V("x"))), ccall("showVal", tget("CmpOfArgs", "val2", V("x"))))),
-                           positive=tcases("Op", V("op"), [("OEq", "u", UNIT, TRUE), ("ONeq", "u", UNIT, FALSE), ("OExc", "u", UNIT, TRUE), ("ONexc", "u", UNIT, FALSE)] + I.new_op_cases(TRUE)))))]
+                           positive=tcases("Op", V("op"), [("OEq", "u", UNIT, TRUE), ("ONeq", "u", UNIT, FALSE), ("OExc", "u", UNIT, TRUE), ("ONexc", "u", UNIT, FALSE),
+                                                                                ("OPre", "u", UNIT, TRUE), ("ONpre", "u", UNIT, FALSE)] + I.new_op_cases(TRUE)))))]
                          + I.new_cmp_cases(crec("Lit", atom=lst(lit("?")), positive=TRUE))),
                   "a comparison as a literal: the two sides in the order the rule says them, and the sign the operator gives"))
     out.append(CF("partLit", [("p", TT("Prt"))], TYC("Lit"),
@@ -677,7 +680,7 @@ def chk_defs() -> list[dict]:
                   "point 30: every arm of an answers line is a form some run gives a meaning"))
     # a rule of one call that has an operator, a comparison or a value no run gives a meaning yet (interpreter.py NEW_OPS, NEW_CMPS, NEW_VALS): the grammar reads it, the
     # call has no meaning, and the check refuses it where the rule would be trusted (unit `spec-first: every rule of Credential and Task has one tree, or is named`)
-    val_new = lambda v_: tcases("Val", v_, I.new_val_cases(TRUE), default=FALSE)
+    val_new = lambda v_: tcases("Val", v_, [I.lat_val_case(FALSE, TRUE)], default=FALSE)
     cmp_new = lambda m_: tcases("Cmp", m_, [("CmpOf", "x", TT("CmpOfArgs"), or_(or_(val_new(tget("CmpOfArgs", "val", V("x"))), val_new(tget("CmpOfArgs", "val2", V("x")))),
                                                                               tcases("Op", tget("CmpOfArgs", "op", V("x")), I.new_op_cases(TRUE), default=FALSE)))]
                                 + I.new_cmp_cases(TRUE))

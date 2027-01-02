@@ -100,16 +100,16 @@ Qed.
 Lemma showVal_operand : forall cx v w A B, (showVal v ++ A = showVal w ++ B)%list -> operandOf cx v = operandOf cx w /\ A = B.
 Proof.
   intros cx v w A B H.
-  destruct v as [r|x|u|b|m]; destruct w as [r'|x'|u'|b'|m']; unfold showVal in H; simpl in H; try discriminate H.
-  - injection H as H1 H. split; [|exact H]. simpl. unfold refOperand. rewrite H1. reflexivity.
-  - injection H as H1 H2 H. split; [|exact H]. simpl. rewrite H1, H2. reflexivity.
-  - injection H as H. split; [reflexivity|exact H].
-  - injection H as H1 H. split; [|exact H]. simpl. rewrite H1. reflexivity.
-  - injection H as H. split; [reflexivity|exact H].
+  destruct v as [r|x|u|b|m]; destruct w as [r'|x'|u'|b'|m']; try (destruct m); try (destruct m'); unfold showVal in H; simpl in H; try discriminate H.
+  all: first [ solve [injection H as H1 H; split; [|exact H]; simpl; unfold refOperand; rewrite H1; reflexivity]
+             | solve [injection H as H1 H2 H; split; [|exact H]; simpl; rewrite H1, H2; reflexivity]
+             | solve [injection H as H1 H; split; [|exact H]; simpl; rewrite H1; reflexivity]
+             | solve [injection H as H; split; [reflexivity|exact H]]
+             | solve [injection H as H1 H2; discriminate H1] ].
 Qed.
 
-Definition opname (o : Op) : string := match o with Op_OEq _ => "eq" | Op_ONeq _ => "eq" | Op_OExc _ => "exc" | Op_ONexc _ => "exc" | Op_OPre _ => "?" | Op_ONpre _ => "?" end.
-Definition opsign (o : Op) : bool := match o with Op_OEq _ => true | Op_ONeq _ => false | Op_OExc _ => true | Op_ONexc _ => false | Op_OPre _ => true | Op_ONpre _ => true end.
+Definition opname (o : Op) : string := match o with Op_OEq _ => "eq" | Op_ONeq _ => "eq" | Op_OExc _ => "exc" | Op_ONexc _ => "exc" | Op_OPre _ => "pre" | Op_ONpre _ => "pre" end.
+Definition opsign (o : Op) : bool := match o with Op_OEq _ => true | Op_ONeq _ => false | Op_OExc _ => true | Op_ONexc _ => false | Op_OPre _ => true | Op_ONpre _ => false end.
 Lemma litOfCmp_cmp : forall v op v2, litOfCmp (Cmp_CmpOf (Build_CmpOfArgs v op v2)) = Build_Lit (opname op :: showVal v ++ showVal v2)%list (opsign op).
 Proof. intros v op v2. destruct op; reflexivity. Qed.
 (* a comparison no run gives a meaning yet is a literal of its own: the one word `?`, true (it is never true of a call: cmp_holds_m gives it false) *)

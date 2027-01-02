@@ -28,23 +28,25 @@ export type Input = { readonly tag: "text"; readonly value: string } | { readonl
 
 
 /**
- * what the host judges (GRACE-lang Term blank; Execution Contract Input 1 and Input 2): a string blank, a string malformed, a string's length in code points, the value of each bound the page declares, in the order of the page's Term bounds lines
+ * what the host judges (GRACE-lang Term blank; Execution Contract Input 1 and Input 2): a string blank, a string malformed, a string's length in code points, the value of each bound the page declares, in the order of the page's Term bounds lines, and an instant's key: a text whose order is the order of time, or none where the text is no instant of the host's
  */
 export interface Host {
   readonly isBlank: ((...args: any[]) => any);
   readonly isMalformed: ((...args: any[]) => any);
   readonly length: ((...args: any[]) => any);
   readonly bounds: ReadonlyArray<number>;
+  readonly instantKey: ((...args: any[]) => any);
 }
 
 
 /**
- * a call: the action's constant, its inputs in the order of its signature, the id the host allocated for it
+ * a call: the action's constant, its inputs in the order of its signature, the id the host allocated for it, and the one reading of now it carries (the clock at the call, as the host says an instant; none where the host gives none)
  */
 export interface Call {
   readonly action: string;
   readonly inputs: ReadonlyArray<Input>;
   readonly allocated: string;
+  readonly now: { readonly tag: "given"; readonly value: string } | { readonly tag: "none" };
 }
 
 
@@ -220,9 +222,9 @@ export interface Keyed {
 
 
 /**
- * what a place of a rule comes to: a text, blank (an input left out, a field a record that stands lacks, or the word blank), a bound's value, or nothing (absent)
+ * what a place of a rule comes to: a text, blank (an input left out, a field a record that stands lacks, or the word blank), a bound's value, nothing (absent), or now, as the key the host gives it
  */
-export type Operand = { readonly tag: "text"; readonly value: string } | { readonly tag: "blank" } | { readonly tag: "bound"; readonly value: number } | { readonly tag: "absent" };
+export type Operand = { readonly tag: "text"; readonly value: string } | { readonly tag: "blank" } | { readonly tag: "bound"; readonly value: number } | { readonly tag: "absent" } | { readonly tag: "instant"; readonly value: string };
 
 
 /**
@@ -236,6 +238,7 @@ export interface Ctx {
   readonly inputs: ReadonlyArray<Input>;
   readonly store: ReadonlyArray<Stored>;
   readonly allocated: string;
+  readonly now: { readonly tag: "given"; readonly value: string } | { readonly tag: "none" };
 }
 
 
@@ -374,6 +377,25 @@ export function answerPay (cx: Ctx) : any {
 }
 
 /**
+ * a text comes before another, code point for code point (Execution Contract Logic confinement 10): the first place where the two differ decides; where there is none, the shorter comes first
+ */
+export function beforeStr (a: string, b: string) : any {
+  return $mod_core_lib_optionals.match (
+    $mod_core_lib_lists.head ($mod_core_lib_optionals.givens ($mod_core_lib_lists.zipWith (
+      (x: any, y: any) => $mod_core_lib_logic.ifElse (
+        eqZ (x, y),
+        () => ({
+          tag : "none"} as any),
+        () => ({
+          tag : "given",
+          value : gtZ (y, x)} as any)),
+      $mod_core_lib_strings.toList (a),
+      $mod_core_lib_strings.toList (b)))),
+    () => gtZ ($mod_core_lib_strings.length (b), $mod_core_lib_strings.length (a)),
+    (d: any) => d);
+}
+
+/**
  * the bounds the page declares: the n-th bound of the Term bounds lines, one line's several bounds in turn, is `bnd_n`
  */
 export function boundsOf (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
@@ -480,9 +502,9 @@ export function cmpHolds (cx: Ctx, c: $type_spec_tree.Cmp) : any {
               case "ONexc" :
               return ((u: any) => $mod_core_lib_logic.not (exceedsOp (cx, l, r))) ((u as any).value);
               case "OPre" :
-              return ((u: any) => false) ((u as any).value);
+              return ((u: any) => precedesOp (cx, l, r)) ((u as any).value);
               case "ONpre" :
-              return ((u: any) => false) ((u as any).value);
+              return ((u: any) => $mod_core_lib_logic.not (precedesOp (cx, l, r))) ((u as any).value);
               default:
               return (() => { throw new Error('unmatched case'); }) ();
             }
@@ -1254,7 +1276,8 @@ export function interpret (sp: Spec, host: Host, call: Call, store: ReadonlyArra
         act : a,
         inputs : callInputs (a, call.inputs),
         store : store,
-        allocated : call.allocated};
+        allocated : call.allocated,
+        now : call.now};
       return $mod_core_lib_optionals.match (
         refusalOf (cx),
         () => (() => {
@@ -1395,6 +1418,25 @@ export function keyIndex (cx: Ctx, r: string) : any {
       (w: any) => $mod_core_lib_lists.find (
         (k: any) => $mod_core_lib_optionals.match ($mod_core_lib_lists.at ($mod_core_lib_math.sub (k, 1), cx.act.ins), () => false, (x: any) => eqWords (x, w)),
         indices ($mod_core_lib_lists.length (cx.act.ins)))));
+}
+
+/**
+ * the key of an operand: a text's, the host's; now's, given; none for blank, a bound or nothing
+ */
+export function keyOfOp (cx: Ctx, o: Operand) : any {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "text" :
+      return ((t: any) => cx.host.instantKey (t)) ((u as any).value);
+      case "instant" :
+      return ((k: any) => ({
+        tag : "given",
+        value : k} as any)) ((u as any).value);
+      default:
+      return ({
+        tag : "none"} as any);
+    }
+  }) (o);
 }
 
 /**
@@ -1605,6 +1647,27 @@ export function opEntries (es: ReadonlyArray<$type_spec_tree.Entry>) : any {
  * what a value of a rule comes to in this call
  */
 export function operandOf (cx: Ctx, v: $type_spec_tree.Val) : any {
+  function _hoist_grace_spec_interp_operandOf_1 (cx: Ctx, v1: $type_spec_tree.UVal) : Operand {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "UNow" :
+        return ((u: any) => $mod_core_lib_optionals.match (
+          cx.now,
+          () => ({
+            tag : "absent"} as any),
+          (t: any) => $mod_core_lib_optionals.match (
+            cx.host.instantKey (t),
+            () => ({
+              tag : "absent"} as any),
+            (k: any) => ({
+              tag : "instant",
+              value : k} as any)))) ((u as any).value);
+        default:
+        return ({
+          tag : "absent"} as any);
+      }
+    }) (v1);
+  }
   return ((u) => {
     switch ((u as any).tag) {
       case "VRef" :
@@ -1639,8 +1702,7 @@ export function operandOf (cx: Ctx, v: $type_spec_tree.Val) : any {
           tag : "bound",
           value : n} as any))) ((u as any).value);
       case "VLat" :
-      return ((x: any) => ({
-        tag : "absent"} as any)) ((u as any).value);
+      return ((x: any) => _hoist_grace_spec_interp_operandOf_1 (cx, x)) ((u as any).value);
       default:
       return (() => { throw new Error('unmatched case'); }) ();
     }
@@ -1921,6 +1983,16 @@ export function payAnswer (cx: Ctx, ws: ReadonlyArray<Write>, arm: $type_spec_tr
       return (() => { throw new Error('unmatched case'); }) ();
     }
   }) (arm);
+}
+
+/**
+ * PRECEDES: both sides have a key and the first is before the second
+ */
+export function precedesOp (cx: Ctx, l: Operand, r: Operand) : any {
+  return $mod_core_lib_optionals.match (
+    keyOfOp (cx, l),
+    () => false,
+    (a: any) => $mod_core_lib_optionals.match (keyOfOp (cx, r), () => false, (b: any) => beforeStr (a, b)));
 }
 
 /**

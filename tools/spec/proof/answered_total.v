@@ -1341,7 +1341,7 @@ Proof.
   - destruct Hmain as [N|[S|[G1 G2]]]; [simpl in N; discriminate N| |simpl in G1; exfalso; apply G1; reflexivity]. destruct (shutOut_spec _ _ _ S) as [Hv _]. rewrite Nv in Hv. simpl in Hv. apply Hv. reflexivity.
   - destruct Hmain as [N|[S|[G1 G2]]]; [simpl in N; discriminate N| |simpl in G1; exfalso; apply G1; reflexivity]. destruct (shutOut_spec _ _ _ S) as [Hv _]. rewrite Nv in Hv. simpl in Hv. apply Hv. reflexivity.
   - rewrite (bound_not_blank cx b) in Eb. discriminate.
-  - simpl in Eb. discriminate.
+  - rewrite (vlat_not_blank cx u) in Eb. discriminate.
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ carry-broken, the give side: each field its kind is said to carry is in the record a give puts *)

@@ -28,7 +28,7 @@ const NOT = Symbol("not a string");
 const LEFT = Symbol("left out");   // an input the call carries nothing in (blank, GRACE-lang Term blank): beside NOT, a value that is no string
 type Val = string | typeof NOT | typeof LEFT;
 
-const host: I.Host = { isBlank: (s: string) => rt.isBlank(s), isMalformed: (s: string) => rt.isMalformed(s), length: (s: string) => S.length(s), bounds: [CAP] } as any;
+const host: I.Host = { isBlank: (s: string) => rt.isBlank(s), isMalformed: (s: string) => rt.isMalformed(s), length: (s: string) => S.length(s), bounds: [CAP], instantKey: (s: string) => (rt.isMalformedInstant(s) ? { tag: "none" } : { tag: "given", value: rt.instantKey(s) }) } as any;
 const tok = (s: string): string => {
   if (/^[\x20-\x7e]*$/.test(s) && !s.includes('"')) { if (s.startsWith("~")) throw new Error("a string starts with ~"); return s; }
   return "~" + [...Array(s.length).keys()].map((i) => s.charCodeAt(i).toString(16)).join(".");
@@ -51,7 +51,7 @@ const keyOf = (s: I.Stored) => (s.cells.find((c) => c.name === "fld_1_1") ?? { v
 function step(kind: Kind, args: Val[], store: I.Stored[], id: string): { word: string; store: I.Stored[] } {
   args.forEach((a) => { if (a !== NOT && a !== LEFT) note(a); });
   note(id);
-  const o: any = I.interpret(spec, host, { action: ACT[kind], inputs: args.map(input), allocated: id } as any, store);
+  const o: any = I.interpret(spec, host, { action: ACT[kind], inputs: args.map(input), allocated: id, now: { tag: "none" } } as any, store);
   let next = store;
   if (o.tag === "answered") {
     for (const w of o.value.writes) {

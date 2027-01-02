@@ -165,14 +165,18 @@ Definition newFormPoints : forall (_ : grace.spec_interp.Decls) , forall (_ : st
 | grace.spec_tree.Cnd_CIf v_ => (fun (c : grace.spec_tree.Cond) => (((hydra.core.lib.lists.foldl) (fun (a : bool) => fun (b : bool) => ((hydra.core.lib.logic.or) (a)) (b))) (false)) (((hydra.core.lib.lists.map) (fun (q : grace.spec_tree.Prt) => (fun x_ => match x_ with
 | grace.spec_tree.Prt_PCmp v_ => (fun (m : grace.spec_tree.Cmp) => (fun x_ => match x_ with
 | grace.spec_tree.Cmp_CmpOf v_ => (fun (x2 : grace.spec_tree.CmpOfArgs) => ((hydra.core.lib.logic.or) (((hydra.core.lib.logic.or) ((fun x_ => match x_ with
-| grace.spec_tree.Val_VLat v_ => (fun (x3 : grace.spec_tree.UVal) => true) (v_)
+| grace.spec_tree.Val_VLat v_ => (fun (x3 : grace.spec_tree.UVal) => (fun x_ => match x_ with
+| grace.spec_tree.UVal_UNow _ => false
+| _ => true
+end) (x3)) (v_)
 | _ => false
 end) ((fun r_ => (cmpOfArgs_val) (r_)) (x2)))) ((fun x_ => match x_ with
-| grace.spec_tree.Val_VLat v_ => (fun (x3 : grace.spec_tree.UVal) => true) (v_)
+| grace.spec_tree.Val_VLat v_ => (fun (x3 : grace.spec_tree.UVal) => (fun x_ => match x_ with
+| grace.spec_tree.UVal_UNow _ => false
+| _ => true
+end) (x3)) (v_)
 | _ => false
 end) ((fun r_ => (cmpOfArgs_val2) (r_)) (x2))))) ((fun x_ => match x_ with
-| grace.spec_tree.Op_OPre _ => true
-| grace.spec_tree.Op_ONpre _ => true
 | _ => false
 end) ((fun r_ => (cmpOfArgs_op) (r_)) (x2)))) (v_)
 | grace.spec_tree.Cmp_CLat v_ => (fun (x2 : grace.spec_tree.UCmp) => true) (v_)
@@ -201,7 +205,10 @@ end) ((fun r_ => (eSetArgs_src) (r_)) (y))
 | grace.spec_tree.Verb_VReplace _ => (fun x_ => match x_ with
 | grace.spec_tree.Src_SHost _ => true
 | grace.spec_tree.Src_SVal v_ => (fun (v : grace.spec_tree.Val) => (fun x_ => match x_ with
-| grace.spec_tree.Val_VLat v_ => (fun (x2 : grace.spec_tree.UVal) => true) (v_)
+| grace.spec_tree.Val_VLat v_ => (fun (x2 : grace.spec_tree.UVal) => (fun x_ => match x_ with
+| grace.spec_tree.UVal_UNow _ => false
+| _ => true
+end) (x2)) (v_)
 | _ => false
 end) (v)) (v_)
 end) ((fun r_ => (eSetArgs_src) (r_)) (y))
@@ -400,7 +407,10 @@ Definition showVal : forall (_ : grace.spec_tree.Val) , (list) (string) := fun (
 | grace.spec_tree.Val_VStored v_ => (fun (x : grace.spec_tree.VStoredArgs) => (cons) ("st"%string) ((cons) ((fun r_ => (vStoredArgs_r) (r_)) (x)) ((cons) ((fun r_ => (vStoredArgs_fld) (r_)) (x)) (nil)))) (v_)
 | grace.spec_tree.Val_VBlank _ => (cons) ("blank"%string) (nil)
 | grace.spec_tree.Val_VBound v_ => (fun (b : string) => (cons) ("bnd"%string) ((cons) (b) (nil))) (v_)
-| grace.spec_tree.Val_VLat v_ => (fun (x : grace.spec_tree.UVal) => (cons) ("mem"%string) (nil)) (v_)
+| grace.spec_tree.Val_VLat v_ => (fun (x : grace.spec_tree.UVal) => (fun x_ => match x_ with
+| grace.spec_tree.UVal_UNow _ => (cons) ("now"%string) (nil)
+| _ => (cons) ("mem"%string) (nil)
+end) (x)) (v_)
 end) (v).
 Definition litOfCmp : forall (_ : grace.spec_tree.Cmp) , grace.spec_check.Lit := fun (c : grace.spec_tree.Cmp) => (fun x_ => match x_ with
 | grace.spec_tree.Cmp_CmpOf v_ => (fun (x : grace.spec_tree.CmpOfArgs) => let op := (fun r_ => (cmpOfArgs_op) (r_)) (x) in (grace.spec_check.Build_Lit) (((hydra.core.lib.lists.concat2) ((cons) ((fun x_ => match x_ with
@@ -408,15 +418,15 @@ Definition litOfCmp : forall (_ : grace.spec_tree.Cmp) , grace.spec_check.Lit :=
 | grace.spec_tree.Op_ONeq _ => "eq"%string
 | grace.spec_tree.Op_OExc _ => "exc"%string
 | grace.spec_tree.Op_ONexc _ => "exc"%string
-| grace.spec_tree.Op_OPre _ => "?"%string
-| grace.spec_tree.Op_ONpre _ => "?"%string
+| grace.spec_tree.Op_OPre _ => "pre"%string
+| grace.spec_tree.Op_ONpre _ => "pre"%string
 end) (op)) (nil))) (((hydra.core.lib.lists.concat2) ((grace.spec_check.showVal) ((fun r_ => (cmpOfArgs_val) (r_)) (x)))) ((grace.spec_check.showVal) ((fun r_ => (cmpOfArgs_val2) (r_)) (x))))) ((fun x_ => match x_ with
 | grace.spec_tree.Op_OEq _ => true
 | grace.spec_tree.Op_ONeq _ => false
 | grace.spec_tree.Op_OExc _ => true
 | grace.spec_tree.Op_ONexc _ => false
 | grace.spec_tree.Op_OPre _ => true
-| grace.spec_tree.Op_ONpre _ => true
+| grace.spec_tree.Op_ONpre _ => false
 end) (op))) (v_)
 | grace.spec_tree.Cmp_CLat v_ => (fun (x : grace.spec_tree.UCmp) => (grace.spec_check.Build_Lit) ((cons) ("?"%string) (nil)) (true)) (v_)
 end) (c).

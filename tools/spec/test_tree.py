@@ -111,7 +111,7 @@ class Module(unittest.TestCase):
         runs: a new one of the grammar has a clause in every match on it, or this test says which list is missing it (the matches have no `_`)."""
         sys.path.insert(0, str(HERE))
         import interpreter
-        self.assertEqual(set(interpreter.NEW_OPS), set(self.ab.constructors("Op")) - {"OEq", "ONeq", "OExc", "ONexc"})
+        self.assertEqual(set(interpreter.NEW_OPS), set(self.ab.constructors("Op")) - {"OEq", "ONeq", "OExc", "ONexc", "OPre", "ONpre"})
         self.assertEqual({c for c, _ in interpreter.NEW_CMPS}, set(self.ab.constructors("Cmp")) - {"CmpOf"})
         self.assertEqual({c for c, _ in interpreter.NEW_VALS}, set(self.ab.constructors("Val")) - {"VRef", "VStored", "VBlank", "VBound"})
         # each of the three is one constructor of its own, whose argument is the kind of what no run gives a meaning yet: the proofs look at that constructor and never inside the kind

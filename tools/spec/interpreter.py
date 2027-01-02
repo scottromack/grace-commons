@@ -135,11 +135,13 @@ def types() -> list[dict]:
         tdef("Input", {"union": [fld("text", S), fld("notText", UNIT), fld("leftOut", UNIT)]},
              "one input of a call: a string, a value that is no string, or nothing at all, the place the call carries nothing in (left out: blank, GRACE-lang Term blank)"),
         tdef("Host", {"record": [fld("isBlank", fn(S, B)), fld("isMalformed", fn(S, B)), fld("length", fn(S, I32)),
-                                 fld("bounds", L(I32))]},
+                                 fld("bounds", L(I32)), fld("instantKey", fn(S, O(S)))]},
              "what the host judges (GRACE-lang Term blank; Execution Contract Input 1 and Input 2): a string blank, a string malformed, "
-             "a string's length in code points, the value of each bound the page declares, in the order of the page's Term bounds lines"),
-        tdef("Call", {"record": [fld("action", S), fld("inputs", L(TY("Input"))), fld("allocated", S)]},
-             "a call: the action's constant, its inputs in the order of its signature, the id the host allocated for it"),
+             "a string's length in code points, the value of each bound the page declares, in the order of the page's Term bounds lines, and an instant's key: a text whose order is the order of time, "
+             "or none where the text is no instant of the host's"),
+        tdef("Call", {"record": [fld("action", S), fld("inputs", L(TY("Input"))), fld("allocated", S), fld("now", O(S))]},
+             "a call: the action's constant, its inputs in the order of its signature, the id the host allocated for it, and the one reading of now it carries (the clock at the call, "
+             "as the host says an instant; none where the host gives none)"),
         tdef("Cell", {"record": [fld("name", S), fld("value", S)]}, "a field of a stored record: the field's constant and its value"),
         tdef("Stored", {"record": [fld("rec", S), fld("cells", L(TY("Cell")))]}, "a record in the store: the record's constant and its cells"),
         tdef("Repl", {"record": [fld("rec", S), fld("fld", S), fld("value", O(S))]}, "a field of a record a rule sets: the record, the field, the text it becomes (nothing: the field is left out)"),
@@ -168,10 +170,10 @@ def types() -> list[dict]:
                                   fld("keys", L(TY("Keyed"))), fld("bounds", L(S))]},
              "the declarations of a spec, found by counting"),
         tdef("Keyed", {"record": [fld("rec", S), fld("fld", S)]}, "a record and the field the atom identifies it by"),
-        tdef("Operand", {"union": [fld("text", S), fld("blank", UNIT), fld("bound", I32), fld("absent", UNIT)]},
-             "what a place of a rule comes to: a text, blank (an input left out, a field a record that stands lacks, or the word blank), a bound's value, or nothing (absent)"),
+        tdef("Operand", {"union": [fld("text", S), fld("blank", UNIT), fld("bound", I32), fld("absent", UNIT), fld("instant", S)]},
+             "what a place of a rule comes to: a text, blank (an input left out, a field a record that stands lacks, or the word blank), a bound's value, nothing (absent), or now, as the key the host gives it"),
         tdef("Ctx", {"record": [fld("host", TY("Host")), fld("decls", TY("Decls")), fld("rules", L(TT("Rule"))), fld("act", TY("ActDecl")),
-                                fld("inputs", L(TY("Input"))), fld("store", L(TY("Stored"))), fld("allocated", S)]},
+                                fld("inputs", L(TY("Input"))), fld("store", L(TY("Stored"))), fld("allocated", S), fld("now", O(S))]},
              "what one call is read in"),
     ]
 
@@ -195,6 +197,11 @@ def equality_defs() -> list[dict]:
           and_(z(prim("strings.length", a), prim("strings.length", b)),
                all_of(prim("lists.zipWith", lam("x", I32, lam("y", I32, z(x, y))), prim("strings.toList", a), prim("strings.toList", b)))),
           "two strings are equal where their code points are, one for one"),
+        F("beforeStr", [("a", S), ("b", S)], B,
+          match(prim("lists.head", prim("optionals.givens", prim("lists.zipWith", lam("x", I32, lam("y", I32, ite(z(x, y), NONE(), SOME(call("gtZ", y, x))))),
+                                                                prim("strings.toList", a), prim("strings.toList", b)))),
+                call("gtZ", prim("strings.length", b), prim("strings.length", a)), "d", B, V("d")),
+          "a text comes before another, code point for code point (Execution Contract Logic confinement 10): the first place where the two differ decides; where there is none, the shorter comes first"),
         F("eqWords", [("a", L(S)), ("b", L(S))], B,
           and_(z(prim("lists.length", a), prim("lists.length", b)),
                all_of(prim("lists.zipWith", lam("x", S, lam("y", S, call("eqStr", x, y))), a, b))),
@@ -475,7 +482,10 @@ def cond_defs() -> list[dict]:
                      ("VBlank", "u", UNIT, inj("Operand", "blank")),
                      ("VBound", "b", S,
                       match(named(lit("bnd_"), get("Host", "bounds", get("Ctx", "host", cx)), V("b"), I32), inj("Operand", "absent"), "n", I32,
-                            inj("Operand", "bound", V("n"))))] + new_val_cases(inj("Operand", "absent"))),
+                            inj("Operand", "bound", V("n"))))] +
+                 [lat_val_case(match(get("Ctx", "now", cx), inj("Operand", "absent"), "t", S,
+                                     match(app(get("Host", "instantKey", get("Ctx", "host", cx)), V("t")), inj("Operand", "absent"), "k", S, inj("Operand", "instant", V("k")))),
+                               inj("Operand", "absent"))]),
                  "what a value of a rule comes to in this call"))
     out.append(F("isBlankOp", [("cx", TY("Ctx")), ("o", TY("Operand"))], B,
                  cases(f"{NS}.Operand", V("o"), [("text", "t", S, app(get("Host", "isBlank", get("Ctx", "host", cx)), V("t"))),
@@ -491,6 +501,13 @@ def cond_defs() -> list[dict]:
                  cases(f"{NS}.Operand", V("l"), [("text", "s", S, cases(f"{NS}.Operand", V("r"), [
                      ("bound", "n", I32, call("gtZ", app(get("Host", "length", get("Ctx", "host", cx)), V("s")), V("n")))], default=FALSE))], default=FALSE),
                  "EXCEEDS: a text's length is over a bound"))
+    # the order of two instants: each side has a key (a text's through the host, now's already), and the first key is before the second; no key on a side, and it does not hold
+    out.append(F("keyOfOp", [("cx", TY("Ctx")), ("o", TY("Operand"))], O(S),
+                 cases(f"{NS}.Operand", V("o"), [("text", "t", S, app(get("Host", "instantKey", get("Ctx", "host", cx)), V("t"))), ("instant", "k", S, SOME(V("k")))], default=NONE()),
+                 "the key of an operand: a text's, the host's; now's, given; none for blank, a bound or nothing"))
+    out.append(F("precedesOp", [("cx", TY("Ctx")), ("l", TY("Operand")), ("r", TY("Operand"))], B,
+                 match(call("keyOfOp", cx, V("l")), FALSE, "a", S, match(call("keyOfOp", cx, V("r")), FALSE, "b", S, call("beforeStr", V("a"), V("b")))),
+                 "PRECEDES: both sides have a key and the first is before the second"))
     out.append(F("cmpHolds", [("cx", TY("Ctx")), ("c", TT("Cmp"))], B,
                  tcases("Cmp", V("c"), [("CmpOf", "x", TT("CmpOfArgs"), let(
                      [("l", call("operandOf", cx, tget("CmpOfArgs", "val", V("x")))), ("r", call("operandOf", cx, tget("CmpOfArgs", "val2", V("x"))))],
@@ -498,7 +515,9 @@ def cond_defs() -> list[dict]:
                          ("OEq", "u", UNIT, call("sameOp", cx, V("l"), V("r"))),
                          ("ONeq", "u", UNIT, not_(call("sameOp", cx, V("l"), V("r")))),
                          ("OExc", "u", UNIT, call("exceedsOp", cx, V("l"), V("r"))),
-                         ("ONexc", "u", UNIT, not_(call("exceedsOp", cx, V("l"), V("r"))))] + new_op_cases(FALSE))))] + new_cmp_cases(FALSE)),
+                         ("ONexc", "u", UNIT, not_(call("exceedsOp", cx, V("l"), V("r")))),
+                         ("OPre", "u", UNIT, call("precedesOp", cx, V("l"), V("r"))),
+                         ("ONpre", "u", UNIT, not_(call("precedesOp", cx, V("l"), V("r"))))] + new_op_cases(FALSE))))] + new_cmp_cases(FALSE)),
                  "a comparison of a rule holds"))
     out.append(F("existsFor", [("cx", TY("Ctx")), ("r", S), ("ref", TT("Ref"))], B,
                  cases(f"{NS}.Operand", call("refOperand", cx, V("ref")), [
@@ -852,7 +871,7 @@ NEW_ARMS = [("ArmSet", "ArmSetArgs"), ("ArmRec", "ArmRecArgs"), ("ArmRecCall", "
 # The operators, comparisons and values no run gives a meaning yet (unit `spec-first: every rule of Credential and Task has one tree, or is named`): the grammar
 # reads them and the interpreter does not run them. A clause that matches on one has no `_`, so each says what it takes (false, an absent operand), and the
 # check refuses a spec that has one (point `form-without-a-meaning`). tests/test_tree.py holds each list to the grammar's own constructors.
-NEW_OPS = ["OPre", "ONpre"]
+NEW_OPS: list[str] = []
 NEW_CMPS = [("CLat", "UCmp")]
 NEW_VALS = [("VLat", "UVal")]
 
@@ -867,6 +886,12 @@ def new_cmp_cases(value) -> list[tuple]:
 
 def new_val_cases(value) -> list[tuple]:
     return [(c, "x", TT(a) if a else S, value) for c, a in NEW_VALS]
+
+
+def lat_val_case(now_value, other_value) -> tuple:
+    """The case of a match on a value for VLat, the one of the values no run gives a meaning yet that one does: its `now` (UNow) is what the interpreter reads of the
+    clock a call carries, and every other is `other_value`."""
+    return ("VLat", "x", TT("UVal"), tcases("UVal", V("x"), [("UNow", "u", UNIT, now_value)], default=other_value))
 
 
 def new_arm_cases(value) -> list[tuple]:
@@ -922,7 +947,7 @@ def run3_defs() -> list[dict]:
                      match(prim("lists.find", lam("a", TY("ActDecl"), eqs(get("ActDecl", "name", V("a")), get("Call", "action", V("call")))), get("Decls", "acts", V("ds"))),
                            inj("Outcome", "unreadable"), "a", TY("ActDecl"),
                            let([("cx", rec("Ctx", host=V("host"), decls=V("ds"), rules=get("Spec", "rules", V("sp")), act=V("a"),
-                                           inputs=call("callInputs", V("a"), get("Call", "inputs", V("call"))), store=V("store"), allocated=get("Call", "allocated", V("call"))))],
+                                           inputs=call("callInputs", V("a"), get("Call", "inputs", V("call"))), store=V("store"), allocated=get("Call", "allocated", V("call")), now=get("Call", "now", V("call"))))],
                                match(call("refusalOf", cx),
                                      let([("ws", call("writesOf", cx))],
                                          match(call("answerOf", cx, V("ws")), inj("Outcome", "unreadable"), "ans", TY("Answer"),

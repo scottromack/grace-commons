@@ -36,7 +36,7 @@ Definition read_call (sp : Spec) (h : Host) (st : list Stored) (c : Call) : opti
   let ds := declsOf sp in
   match List.find (fun a => String.eqb (actDecl_name a) (call_action c)) (decls_acts ds) with
   | None => None
-  | Some a => Some (Build_Ctx h ds (spec_rules sp) a (callInputs a (call_inputs c)) st (call_allocated c))
+  | Some a => Some (Build_Ctx h ds (spec_rules sp) a (callInputs a (call_inputs c)) st (call_allocated c) (call_now c))
   end.
 
 Definition admitted (o : Outcome) : bool := match o with Outcome_Refused _ => false | _ => true end.

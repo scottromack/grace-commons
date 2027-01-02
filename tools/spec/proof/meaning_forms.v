@@ -7,14 +7,14 @@ Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdl
 Require Import grace.spec_tree grace.spec_interp grace.spec_data meaning.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 
-Definition host3 : Host := Build_Host (fun s => String.eqb s "") (fun s => String.prefix "!" s) (fun s => hydra.core.lib.strings.length s) [3].
+Definition host3 : Host := Build_Host (fun s => String.eqb s "") (fun s => String.prefix "!" s) (fun s => hydra.core.lib.strings.length s) [3] (fun _ => None).
 Definition lst : Spec := grace.spec_data.List.
 Definition L1 : Stored := Build_Stored "rec_1" [Build_Cell "fld_1_1" "L1"; Build_Cell "fld_1_2" "a"; Build_Cell "fld_1_3" "u"].
 Definition store1 : list Stored := [L1].
 Definition rule (n : nat) : Rule := nth n (spec_rules lst) (Rule_PRun (Run_RDo (Build_RDoArgs "" (Cnd_CNone tt) (Eff_ENoWrite tt)))).
 Definition txt (s : string) : Input := Input_Text s.
-Definition call (a : string) (ins : list string) : Call := Build_Call a (List.map txt ins) "N1".
-Definition call_i (a : string) (ins : list Input) : Call := Build_Call a ins "N1".
+Definition call (a : string) (ins : list string) : Call := Build_Call a (List.map txt ins) "N1" None.
+Definition call_i (a : string) (ins : list Input) : Call := Build_Call a ins "N1" None.
 Definition MAKE := "act_1". Definition RENAME := "act_2". Definition DELETE := "act_3". Definition READ := "act_4".
 
 (* the keeping build: the interpreter. The breaking builds answer as it does, but for the one thing a form says. *)

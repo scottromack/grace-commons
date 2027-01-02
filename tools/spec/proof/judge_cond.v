@@ -54,6 +54,21 @@ Proof. intros cx r f. unfold stored_operand_m. cbn. unfold hydra.core.lib.option
 Lemma operand_input_eq : forall o, operandOfInput o = input_operand_m o.
 Proof. intros [[t|u|u]|]; reflexivity. Qed.
 
+(* the order of two instants (Execution Contract Logic confinement 10): each side has a key (a text's through the host, now's given) and the first is before the second;
+   a side with no key, and PRECEDES does not hold (DOES NOT PRECEDE is its denial) *)
+Definition key_m (cx : Ctx) (o : Operand) : option string :=
+  match o with Operand_Text t => host_instantKey (ctx_host cx) t | Operand_Instant k => Some k | _ => None end.
+Definition precedes_m (cx : Ctx) (l r : Operand) : bool :=
+  match key_m cx l, key_m cx r with Some a, Some b => beforeStr a b | _, _ => false end.
+
+Lemma precedes_iff : forall cx l r, precedes_m cx l r = true <-> exists a b, key_m cx l = Some a /\ key_m cx r = Some b /\ beforeStr a b = true.
+Proof.
+  intros cx l r. unfold precedes_m. destruct (key_m cx l) as [a|] eqn:El; destruct (key_m cx r) as [b|] eqn:Er; split; try (intro H; discriminate H);
+    try (intros [a' [b' [H1 [H2 H3]]]]; discriminate H1 || discriminate H2).
+  - intro H. exists a, b. auto.
+  - intros [a' [b' [H1 [H2 H3]]]]. injection H1 as <-. injection H2 as <-. exact H3.
+Qed.
+
 Definition cmp_holds_m (cx : Ctx) (c : Cmp) : bool :=
   match c with
   | Cmp_CmpOf x =>
@@ -63,10 +78,10 @@ Definition cmp_holds_m (cx : Ctx) (c : Cmp) : bool :=
       | Op_ONeq _ => negb (equal_m cx l r)
       | Op_OExc _ => exceeds_m cx l r
       | Op_ONexc _ => negb (exceeds_m cx l r)
-      | Op_OPre _ => false      (* the operators, comparisons and values no run gives a meaning yet (interpreter.py NEW_OPS, NEW_CMPS, NEW_VALS): false, *)
-      | Op_ONpre _ => false     (* never true and never `_`, and the check refuses a spec that has one (form-without-a-meaning) *)
+      | Op_OPre _ => precedes_m cx l r
+      | Op_ONpre _ => negb (precedes_m cx l r)
       end
-  | Cmp_CLat _ => false
+  | Cmp_CLat _ => false      (* the comparisons and values no run gives a meaning yet (interpreter.py NEW_CMPS, NEW_VALS): false, never true and never `_`, and the check refuses a spec that has one (form-without-a-meaning) *)
   end.
 
 (* what a blank operand is, in the comparisons (GRACE lang, a comparison): it EQUALS blank, DOES NOT EQUAL nothing blank, EXCEEDS nothing, and EQUALS another
@@ -80,9 +95,9 @@ Proof. intros cx n. reflexivity. Qed.
 Lemma blank_exceeds_nothing : forall cx r, exceeds_m cx (Operand_Blank tt) r = false.
 Proof. intros cx r. reflexivity. Qed.
 Lemma absent_equals_nothing : forall cx r, equal_m cx (Operand_Absent tt) r = false.
-Proof. intros cx [t|u|u|n]; reflexivity. Qed.
+Proof. intros cx [t|u|u|n|k]; reflexivity. Qed.
 Lemma equal_blank_sym : forall cx r, equal_m cx r (Operand_Blank tt) = blank_value cx r.
-Proof. intros cx [t|u|u|n]; unfold equal_m; simpl; try reflexivity; destruct (host_isBlank (ctx_host cx) t); reflexivity. Qed.
+Proof. intros cx [t|u|u|n|k]; unfold equal_m; simpl; try reflexivity; destruct (host_isBlank (ctx_host cx) t); reflexivity. Qed.
 
 (* an input left out, and a field a record that stands lacks, is blank: EQUALS blank holds of it and DOES NOT EQUAL blank does not *)
 Lemma left_out_is_blank : forall cx n u, inputOf cx n = Some (Input_LeftOut u) -> forall ref, refName ref = n -> refOperand cx ref = Operand_Blank tt.
@@ -168,17 +183,17 @@ Definition cond_decided_m (cx : Ctx) (bad : string -> Input -> bool) (c : Cond) 
 
 (* ------------------------------------------------------------------------------------------------ equal to the interpreter's functions *)
 Lemma isBlankOp_eq : forall cx o, isBlankOp cx o = blank_value cx o.
-Proof. intros cx [t|u|n|u]; reflexivity. Qed.
+Proof. intros cx [t|u|n|u|k]; reflexivity. Qed.
 
 Lemma sameOp_eq : forall cx l r, sameOp cx l r = equal_m cx l r.
 Proof.
-  intros cx l r. destruct r as [t|u|n|u]; destruct l as [s|u1|m|u1]; unfold sameOp, equal_m, text_is, bound_is, is_blank_literal, blank_value; simpl;
+  intros cx l r. destruct r as [t|u|n|u|k]; destruct l as [s|u1|m|u1|k1]; unfold sameOp, equal_m, text_is, bound_is, is_blank_literal, blank_value; simpl;
     rewrite ?eqStr_spec, ?eqZ_spec, ?orb_false_r, ?orb_false_l, ?andb_true_r, ?andb_false_r; try reflexivity.
 Qed.
 
 Lemma exceedsOp_eq : forall cx l r, exceedsOp cx l r = exceeds_m cx l r.
 Proof.
-  intros cx l r. unfold exceedsOp, exceeds_m. destruct l as [s|u|m|u]; destruct r as [t|u1|n|u1]; simpl; try reflexivity; rewrite ?gtZ_spec; reflexivity.
+  intros cx l r. unfold exceedsOp, exceeds_m. destruct l as [s|u|m|u|k]; destruct r as [t|u1|n|u1|k1]; simpl; try reflexivity; rewrite ?gtZ_spec; reflexivity.
 Qed.
 
 Lemma cmpHolds_eq : forall cx c, cmpHolds cx c = cmp_holds_m cx c.

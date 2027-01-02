@@ -168,8 +168,9 @@ class Plants(unittest.TestCase):
                                                       "a list EXISTS for the id or the id EXCEEDS the cap: the side on the list put aside for a bad id, the other side answering",
                                                       "a list EXISTS for the id and the id EXCEEDS the cap",
                                                       "a record MAY carry a field no rule says every record carries",
+                                                      "a refusal says now PRECEDES an instant the call carries", "a refusal says now DOES NOT PRECEDE an instant the call carries",
                                                       "an entry of Kind: Parameter whose Projection is a word of a signature, and one whose Projection is now"])
-        self.assertEqual(sum(len(c["calls"]) for c in cases), 106)
+        self.assertEqual(sum(len(c["calls"]) for c in cases), 120)
 
     def test_lists_term_has_the_rules_the_grammar_read(self):
         n = len(planted.rules_of(self.term))

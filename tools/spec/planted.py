@@ -475,9 +475,7 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
         make_(f"an answer arm is {what}: a form no run gives a meaning", form_plant(arm), [("form-without-a-meaning", "act_2")])
 
     # unit `spec-first: every rule of Credential and Task has one tree, or is named`, step 5: the grammar reads an operator, a comparison and a value no run gives a meaning yet
-    for what, cmp_plant in (("an operator that says an instant comes before another", cmp_(ref("inp_2_2"), "OPre", ref("inp_2_2"))),
-                            ("the opposite operator", cmp_(ref("inp_2_2"), "ONpre", ref("inp_2_2"))),
-                            ("a comparison that says an id is malformed", V("Cmp", "CLat", V("UCmp", "UMal", ref("inp_2_1")))),
+    for what, cmp_plant in (("a comparison that says an id is malformed", V("Cmp", "CLat", V("UCmp", "UMal", ref("inp_2_1")))),
                             ("a comparison that says a name is not malformed", V("Cmp", "CLat", V("UCmp", "UNmal", ref("inp_2_2")))),
                             ("a value that is a member of a value set", cmp_(ref("inp_2_2"), "OEq", V("Val", "VLat", V("UVal", "UMember", "mem_1"))))):
         make_(f"a refusal rule has {what}: a form no run gives a meaning",
@@ -639,7 +637,7 @@ def answers(term: dict) -> list[dict]:
     def case(name, edit, calls, bounds=(3,), store=STORE):
         v = view(copy.deepcopy(term))
         edit(v)
-        out.append({"name": name, "term": unview(v), "bounds": list(bounds), "store": store, "calls": [{"action": a, "inputs": i, "allocated": "N1", "expect": e} for a, i, e in calls]})
+        out.append({"name": name, "term": unview(v), "bounds": list(bounds), "store": store, "calls": [{"action": a, "inputs": i, "allocated": "N1", "expect": e, **({"now": n[0]} if (n := rest) else {})} for a, i, e, *rest in calls]})
     rs = lambda v: v["rules"]
     put = lambda *cells: "put rec_1(" + ",".join(f"fld_1_{k + 1}={c}" for k, c in enumerate(cells)) + ")"
     # A: two rules replace two fields of the one record: one put, each field changed
@@ -823,6 +821,20 @@ def answers(term: dict) -> list[dict]:
     # a record MAY carry a field: true of every outcome, it lays no duty on a call and no action is refused for it (step 2 of `spec-first: [Revoke] of Credential has its meaning, and both theorems are said of it`)
     case("a record MAY carry a field no rule says every record carries", lambda v: (drop_carry(v, "fld_1_3"), rs(v).append(V("Rule", "PChk", V("Chk", "BMayCarry", R("BMayCarryArgs", r="rec_1", fld="fld_1_3"))))),
          [(MAKE, ["x", "y"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x,fld_1_3=y)]"), (READ, ["L1"], "answered found found(a) []")])
+    # step 4 of `spec-first: [Revoke] of Credential has its meaning, and both theorems are said of it`: now, and the order of two instants. The host's instant is a text that starts with `t`
+    # (its key the text itself); a call carries one reading of now
+    now = V("Val", "VLat", V("UVal", "UNow"))
+    case("a refusal says now PRECEDES an instant the call carries",
+         lambda v: rs(v).append(run("RRefuse", a=RENAME, cond=C1(cmp_(now, "OPre", ref("inp_2_2"))), rfs="rfs_2_4")), [
+        (RENAME, ["L1", "t2"], "refused unknown-list", "t1"), (RENAME, ["L1", "t2"], f"answered member ok [{put('L1', 't2', 'u')}]", "t3"),
+        (RENAME, ["L1", "t2"], f"answered member ok [{put('L1', 't2', 'u')}]", "t2"), (RENAME, ["L1", "t9"], "refused unknown-list", "t10"),
+        (RENAME, ["L1", "t10"], f"answered member ok [{put('L1', 't10', 'u')}]", "t9"), (RENAME, ["L1", "t2"], f"answered member ok [{put('L1', 't2', 'u')}]"),
+        (RENAME, ["L1", "zz"], f"answered member ok [{put('L1', 'zz', 'u')}]", "t1"), (RENAME, ["L1", "t2"], f"answered member ok [{put('L1', 't2', 'u')}]", "zz")])
+    case("a refusal says now DOES NOT PRECEDE an instant the call carries",
+         lambda v: rs(v).append(run("RRefuse", a=RENAME, cond=C1(cmp_(now, "ONpre", ref("inp_2_2"))), rfs="rfs_2_4")), [
+        (RENAME, ["L1", "t2"], f"answered member ok [{put('L1', 't2', 'u')}]", "t1"), (RENAME, ["L1", "t2"], "refused unknown-list", "t3"),
+        (RENAME, ["L1", "t2"], "refused unknown-list", "t2"), (RENAME, ["L1", "t2"], "refused unknown-list"),
+        (RENAME, ["L1", "zz"], "refused unknown-list", "t1"), (RENAME, ["L1", "t2"], "refused unknown-list", "zz")])
     case("an entry of Kind: Parameter whose Projection is a word of a signature, and one whose Projection is now", lambda v: v["entries"].extend([parameter_of("name"), parameter_of("now")]),
          [(MAKE, ["x", "y"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x,fld_1_3=y)]"), (READ, ["L1"], "answered found found(a,u) []")])
     return out

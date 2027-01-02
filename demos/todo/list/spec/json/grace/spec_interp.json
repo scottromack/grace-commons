@@ -161,6 +161,21 @@
             }
            }
           }
+         },
+         {
+          "name": "instantKey",
+          "type": {
+           "function": {
+            "domain": {
+             "literal": "string"
+            },
+            "codomain": {
+             "optional": {
+              "literal": "string"
+             }
+            }
+           }
+          }
          }
         ]
        },
@@ -172,7 +187,7 @@
           },
           "value": {
            "literal": {
-            "string": "what the host judges (GRACE-lang Term blank; Execution Contract Input 1 and Input 2): a string blank, a string malformed, a string's length in code points, the value of each bound the page declares, in the order of the page's Term bounds lines"
+            "string": "what the host judges (GRACE-lang Term blank; Execution Contract Input 1 and Input 2): a string blank, a string malformed, a string's length in code points, the value of each bound the page declares, in the order of the page's Term bounds lines, and an instant's key: a text whose order is the order of time, or none where the text is no instant of the host's"
            }
           }
          }
@@ -212,6 +227,14 @@
           "type": {
            "literal": "string"
           }
+         },
+         {
+          "name": "now",
+          "type": {
+           "optional": {
+            "literal": "string"
+           }
+          }
          }
         ]
        },
@@ -223,7 +246,7 @@
           },
           "value": {
            "literal": {
-            "string": "a call: the action's constant, its inputs in the order of its signature, the id the host allocated for it"
+            "string": "a call: the action's constant, its inputs in the order of its signature, the id the host allocated for it, and the one reading of now it carries (the clock at the call, as the host says an instant; none where the host gives none)"
            }
           }
          }
@@ -1204,6 +1227,12 @@
          {
           "name": "absent",
           "type": "unit"
+         },
+         {
+          "name": "instant",
+          "type": {
+           "literal": "string"
+          }
          }
         ]
        },
@@ -1215,7 +1244,7 @@
           },
           "value": {
            "literal": {
-            "string": "what a place of a rule comes to: a text, blank (an input left out, a field a record that stands lacks, or the word blank), a bound's value, or nothing (absent)"
+            "string": "what a place of a rule comes to: a text, blank (an input left out, a field a record that stands lacks, or the word blank), a bound's value, nothing (absent), or now, as the key the host gives it"
            }
           }
          }
@@ -1282,6 +1311,14 @@
           "name": "allocated",
           "type": {
            "literal": "string"
+          }
+         },
+         {
+          "name": "now",
+          "type": {
+           "optional": {
+            "literal": "string"
+           }
           }
          }
         ]
@@ -1999,6 +2036,249 @@
          "value": {
           "literal": {
            "string": "two strings are equal where their code points are, one for one"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "term": {
+    "name": "grace.spec_interp.beforeStr",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "a",
+       "type": {
+        "literal": "string"
+       },
+       "isLazy": false
+      },
+      {
+       "name": "b",
+       "type": {
+        "literal": "string"
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "literal": "boolean"
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "a",
+        "domain": {
+         "literal": "string"
+        },
+        "body": {
+         "lambda": {
+          "parameter": "b",
+          "domain": {
+           "literal": "string"
+          },
+          "body": {
+           "application": {
+            "function": {
+             "application": {
+              "function": {
+               "application": {
+                "function": {
+                 "variable": "hydra.core.lib.optionals.match"
+                },
+                "argument": {
+                 "application": {
+                  "function": {
+                   "variable": "hydra.core.lib.lists.head"
+                  },
+                  "argument": {
+                   "application": {
+                    "function": {
+                     "variable": "hydra.core.lib.optionals.givens"
+                    },
+                    "argument": {
+                     "application": {
+                      "function": {
+                       "application": {
+                        "function": {
+                         "application": {
+                          "function": {
+                           "variable": "hydra.core.lib.lists.zipWith"
+                          },
+                          "argument": {
+                           "lambda": {
+                            "parameter": "x",
+                            "domain": {
+                             "literal": {
+                              "integer": "int32"
+                             }
+                            },
+                            "body": {
+                             "lambda": {
+                              "parameter": "y",
+                              "domain": {
+                               "literal": {
+                                "integer": "int32"
+                               }
+                              },
+                              "body": {
+                               "application": {
+                                "function": {
+                                 "application": {
+                                  "function": {
+                                   "application": {
+                                    "function": {
+                                     "variable": "hydra.core.lib.logic.ifElse"
+                                    },
+                                    "argument": {
+                                     "application": {
+                                      "function": {
+                                       "application": {
+                                        "function": {
+                                         "variable": "grace.spec_interp.eqZ"
+                                        },
+                                        "argument": {
+                                         "variable": "x"
+                                        }
+                                       }
+                                      },
+                                      "argument": {
+                                       "variable": "y"
+                                      }
+                                     }
+                                    }
+                                   }
+                                  },
+                                  "argument": {
+                                   "optional": null
+                                  }
+                                 }
+                                },
+                                "argument": {
+                                 "optional": {
+                                  "application": {
+                                   "function": {
+                                    "application": {
+                                     "function": {
+                                      "variable": "grace.spec_interp.gtZ"
+                                     },
+                                     "argument": {
+                                      "variable": "y"
+                                     }
+                                    }
+                                   },
+                                   "argument": {
+                                    "variable": "x"
+                                   }
+                                  }
+                                 }
+                                }
+                               }
+                              }
+                             }
+                            }
+                           }
+                          }
+                         }
+                        },
+                        "argument": {
+                         "application": {
+                          "function": {
+                           "variable": "hydra.core.lib.strings.toList"
+                          },
+                          "argument": {
+                           "variable": "a"
+                          }
+                         }
+                        }
+                       }
+                      },
+                      "argument": {
+                       "application": {
+                        "function": {
+                         "variable": "hydra.core.lib.strings.toList"
+                        },
+                        "argument": {
+                         "variable": "b"
+                        }
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              },
+              "argument": {
+               "application": {
+                "function": {
+                 "application": {
+                  "function": {
+                   "variable": "grace.spec_interp.gtZ"
+                  },
+                  "argument": {
+                   "application": {
+                    "function": {
+                     "variable": "hydra.core.lib.strings.length"
+                    },
+                    "argument": {
+                     "variable": "b"
+                    }
+                   }
+                  }
+                 }
+                },
+                "argument": {
+                 "application": {
+                  "function": {
+                   "variable": "hydra.core.lib.strings.length"
+                  },
+                  "argument": {
+                   "variable": "a"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            },
+            "argument": {
+             "lambda": {
+              "parameter": "d",
+              "domain": {
+               "literal": "boolean"
+              },
+              "body": {
+               "variable": "d"
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "a text comes before another, code point for code point (Execution Contract Logic confinement 10): the first place where the two differ decides; where there is none, the shorter comes first"
           }
          }
         }
@@ -11122,11 +11402,152 @@
                    "variable": "grace.spec_tree.UVal"
                   },
                   "body": {
-                   "inject": {
-                    "typeName": "grace.spec_interp.Operand",
-                    "field": {
-                     "name": "absent",
-                     "term": "unit"
+                   "application": {
+                    "function": {
+                     "cases": {
+                      "typeName": "grace.spec_tree.UVal",
+                      "default": {
+                       "inject": {
+                        "typeName": "grace.spec_interp.Operand",
+                        "field": {
+                         "name": "absent",
+                         "term": "unit"
+                        }
+                       }
+                      },
+                      "cases": [
+                       {
+                        "name": "UNow",
+                        "handler": {
+                         "lambda": {
+                          "parameter": "u",
+                          "domain": "unit",
+                          "body": {
+                           "application": {
+                            "function": {
+                             "application": {
+                              "function": {
+                               "application": {
+                                "function": {
+                                 "variable": "hydra.core.lib.optionals.match"
+                                },
+                                "argument": {
+                                 "application": {
+                                  "function": {
+                                   "project": {
+                                    "typeName": "grace.spec_interp.Ctx",
+                                    "fieldName": "now"
+                                   }
+                                  },
+                                  "argument": {
+                                   "variable": "cx"
+                                  }
+                                 }
+                                }
+                               }
+                              },
+                              "argument": {
+                               "inject": {
+                                "typeName": "grace.spec_interp.Operand",
+                                "field": {
+                                 "name": "absent",
+                                 "term": "unit"
+                                }
+                               }
+                              }
+                             }
+                            },
+                            "argument": {
+                             "lambda": {
+                              "parameter": "t",
+                              "domain": {
+                               "literal": "string"
+                              },
+                              "body": {
+                               "application": {
+                                "function": {
+                                 "application": {
+                                  "function": {
+                                   "application": {
+                                    "function": {
+                                     "variable": "hydra.core.lib.optionals.match"
+                                    },
+                                    "argument": {
+                                     "application": {
+                                      "function": {
+                                       "application": {
+                                        "function": {
+                                         "project": {
+                                          "typeName": "grace.spec_interp.Host",
+                                          "fieldName": "instantKey"
+                                         }
+                                        },
+                                        "argument": {
+                                         "application": {
+                                          "function": {
+                                           "project": {
+                                            "typeName": "grace.spec_interp.Ctx",
+                                            "fieldName": "host"
+                                           }
+                                          },
+                                          "argument": {
+                                           "variable": "cx"
+                                          }
+                                         }
+                                        }
+                                       }
+                                      },
+                                      "argument": {
+                                       "variable": "t"
+                                      }
+                                     }
+                                    }
+                                   }
+                                  },
+                                  "argument": {
+                                   "inject": {
+                                    "typeName": "grace.spec_interp.Operand",
+                                    "field": {
+                                     "name": "absent",
+                                     "term": "unit"
+                                    }
+                                   }
+                                  }
+                                 }
+                                },
+                                "argument": {
+                                 "lambda": {
+                                  "parameter": "k",
+                                  "domain": {
+                                   "literal": "string"
+                                  },
+                                  "body": {
+                                   "inject": {
+                                    "typeName": "grace.spec_interp.Operand",
+                                    "field": {
+                                     "name": "instant",
+                                     "term": {
+                                      "variable": "k"
+                                     }
+                                    }
+                                   }
+                                  }
+                                 }
+                                }
+                               }
+                              }
+                             }
+                            }
+                           }
+                          }
+                         }
+                        }
+                       }
+                      ]
+                     }
+                    },
+                    "argument": {
+                     "variable": "x"
                     }
                    }
                   }
@@ -11768,6 +12189,330 @@
   },
   {
    "term": {
+    "name": "grace.spec_interp.keyOfOp",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "cx",
+       "type": {
+        "variable": "grace.spec_interp.Ctx"
+       },
+       "isLazy": false
+      },
+      {
+       "name": "o",
+       "type": {
+        "variable": "grace.spec_interp.Operand"
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "optional": {
+        "literal": "string"
+       }
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "cx",
+        "domain": {
+         "variable": "grace.spec_interp.Ctx"
+        },
+        "body": {
+         "lambda": {
+          "parameter": "o",
+          "domain": {
+           "variable": "grace.spec_interp.Operand"
+          },
+          "body": {
+           "application": {
+            "function": {
+             "cases": {
+              "typeName": "grace.spec_interp.Operand",
+              "default": {
+               "optional": null
+              },
+              "cases": [
+               {
+                "name": "text",
+                "handler": {
+                 "lambda": {
+                  "parameter": "t",
+                  "domain": {
+                   "literal": "string"
+                  },
+                  "body": {
+                   "application": {
+                    "function": {
+                     "application": {
+                      "function": {
+                       "project": {
+                        "typeName": "grace.spec_interp.Host",
+                        "fieldName": "instantKey"
+                       }
+                      },
+                      "argument": {
+                       "application": {
+                        "function": {
+                         "project": {
+                          "typeName": "grace.spec_interp.Ctx",
+                          "fieldName": "host"
+                         }
+                        },
+                        "argument": {
+                         "variable": "cx"
+                        }
+                       }
+                      }
+                     }
+                    },
+                    "argument": {
+                     "variable": "t"
+                    }
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "name": "instant",
+                "handler": {
+                 "lambda": {
+                  "parameter": "k",
+                  "domain": {
+                   "literal": "string"
+                  },
+                  "body": {
+                   "optional": {
+                    "variable": "k"
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            },
+            "argument": {
+             "variable": "o"
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "the key of an operand: a text's, the host's; now's, given; none for blank, a bound or nothing"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "term": {
+    "name": "grace.spec_interp.precedesOp",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "cx",
+       "type": {
+        "variable": "grace.spec_interp.Ctx"
+       },
+       "isLazy": false
+      },
+      {
+       "name": "l",
+       "type": {
+        "variable": "grace.spec_interp.Operand"
+       },
+       "isLazy": false
+      },
+      {
+       "name": "r",
+       "type": {
+        "variable": "grace.spec_interp.Operand"
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "literal": "boolean"
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "cx",
+        "domain": {
+         "variable": "grace.spec_interp.Ctx"
+        },
+        "body": {
+         "lambda": {
+          "parameter": "l",
+          "domain": {
+           "variable": "grace.spec_interp.Operand"
+          },
+          "body": {
+           "lambda": {
+            "parameter": "r",
+            "domain": {
+             "variable": "grace.spec_interp.Operand"
+            },
+            "body": {
+             "application": {
+              "function": {
+               "application": {
+                "function": {
+                 "application": {
+                  "function": {
+                   "variable": "hydra.core.lib.optionals.match"
+                  },
+                  "argument": {
+                   "application": {
+                    "function": {
+                     "application": {
+                      "function": {
+                       "variable": "grace.spec_interp.keyOfOp"
+                      },
+                      "argument": {
+                       "variable": "cx"
+                      }
+                     }
+                    },
+                    "argument": {
+                     "variable": "l"
+                    }
+                   }
+                  }
+                 }
+                },
+                "argument": {
+                 "literal": {
+                  "boolean": false
+                 }
+                }
+               }
+              },
+              "argument": {
+               "lambda": {
+                "parameter": "a",
+                "domain": {
+                 "literal": "string"
+                },
+                "body": {
+                 "application": {
+                  "function": {
+                   "application": {
+                    "function": {
+                     "application": {
+                      "function": {
+                       "variable": "hydra.core.lib.optionals.match"
+                      },
+                      "argument": {
+                       "application": {
+                        "function": {
+                         "application": {
+                          "function": {
+                           "variable": "grace.spec_interp.keyOfOp"
+                          },
+                          "argument": {
+                           "variable": "cx"
+                          }
+                         }
+                        },
+                        "argument": {
+                         "variable": "r"
+                        }
+                       }
+                      }
+                     }
+                    },
+                    "argument": {
+                     "literal": {
+                      "boolean": false
+                     }
+                    }
+                   }
+                  },
+                  "argument": {
+                   "lambda": {
+                    "parameter": "b",
+                    "domain": {
+                     "literal": "string"
+                    },
+                    "body": {
+                     "application": {
+                      "function": {
+                       "application": {
+                        "function": {
+                         "variable": "grace.spec_interp.beforeStr"
+                        },
+                        "argument": {
+                         "variable": "a"
+                        }
+                       }
+                      },
+                      "argument": {
+                       "variable": "b"
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "PRECEDES: both sides have a key and the first is before the second"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "term": {
     "name": "grace.spec_interp.cmpHolds",
     "signature": {
      "typeParameters": [],
@@ -12048,8 +12793,27 @@
                             "parameter": "u",
                             "domain": "unit",
                             "body": {
-                             "literal": {
-                              "boolean": false
+                             "application": {
+                              "function": {
+                               "application": {
+                                "function": {
+                                 "application": {
+                                  "function": {
+                                   "variable": "grace.spec_interp.precedesOp"
+                                  },
+                                  "argument": {
+                                   "variable": "cx"
+                                  }
+                                 }
+                                },
+                                "argument": {
+                                 "variable": "l"
+                                }
+                               }
+                              },
+                              "argument": {
+                               "variable": "r"
+                              }
                              }
                             }
                            }
@@ -12062,8 +12826,34 @@
                             "parameter": "u",
                             "domain": "unit",
                             "body": {
-                             "literal": {
-                              "boolean": false
+                             "application": {
+                              "function": {
+                               "variable": "hydra.core.lib.logic.not"
+                              },
+                              "argument": {
+                               "application": {
+                                "function": {
+                                 "application": {
+                                  "function": {
+                                   "application": {
+                                    "function": {
+                                     "variable": "grace.spec_interp.precedesOp"
+                                    },
+                                    "argument": {
+                                     "variable": "cx"
+                                    }
+                                   }
+                                  },
+                                  "argument": {
+                                   "variable": "l"
+                                  }
+                                 }
+                                },
+                                "argument": {
+                                 "variable": "r"
+                                }
+                               }
+                              }
                              }
                             }
                            }
@@ -26699,6 +27489,22 @@
                                "project": {
                                 "typeName": "grace.spec_interp.Call",
                                 "fieldName": "allocated"
+                               }
+                              },
+                              "argument": {
+                               "variable": "call"
+                              }
+                             }
+                            }
+                           },
+                           {
+                            "name": "now",
+                            "term": {
+                             "application": {
+                              "function": {
+                               "project": {
+                                "typeName": "grace.spec_interp.Call",
+                                "fieldName": "now"
                                }
                               },
                               "argument": {

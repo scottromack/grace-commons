@@ -61,6 +61,7 @@ Record Call : Type := Build_Call {
 call_action : string ;
 call_inputs : (list) (grace.spec_interp.Input) ;
 call_allocated : string ;
+call_now : (option) (string) ;
 }.
 
 Record Keyed : Type := Build_Keyed {
@@ -96,6 +97,7 @@ host_isBlank : forall (_ : string) , bool ;
 host_isMalformed : forall (_ : string) , bool ;
 host_length : forall (_ : string) , Z ;
 host_bounds : (list) (Z) ;
+host_instantKey : forall (_ : string) , (option) (string) ;
 }.
 
 Record Ctx : Type := Build_Ctx {
@@ -106,6 +108,7 @@ ctx_act : grace.spec_interp.ActDecl ;
 ctx_inputs : (list) (grace.spec_interp.Input) ;
 ctx_store : (list) (grace.spec_interp.Stored) ;
 ctx_allocated : string ;
+ctx_now : (option) (string) ;
 }.
 
 Record DefParts : Type := Build_DefParts {
@@ -124,7 +127,8 @@ Inductive Operand : Type :=
 | Operand_Text : forall (_ : string) , Operand
 | Operand_Blank : forall (_ : unit) , Operand
 | Operand_Bound : forall (_ : Z) , Operand
-| Operand_Absent : forall (_ : unit) , Operand.
+| Operand_Absent : forall (_ : unit) , Operand
+| Operand_Instant : forall (_ : string) , Operand.
 
 Inductive Outcome : Type :=
 | Outcome_Refused : forall (_ : string) , Outcome
@@ -246,8 +250,18 @@ Definition operandOf : forall (_ : grace.spec_interp.Ctx) , forall (_ : grace.sp
 | grace.spec_tree.Val_VStored v_ => (fun (x : grace.spec_tree.VStoredArgs) => (((match_) (((grace.spec_interp.addressed) (cx)) ((fun r_ => (vStoredArgs_r) (r_)) (x)))) ((grace.spec_interp.Operand_Absent) (tt))) (fun (s : grace.spec_interp.Stored) => (((match_) (((grace.spec_interp.cellOf) (s)) ((fun r_ => (vStoredArgs_fld) (r_)) (x)))) ((grace.spec_interp.Operand_Blank) (tt))) (fun (t : string) => (grace.spec_interp.Operand_Text) (t)))) (v_)
 | grace.spec_tree.Val_VBlank _ => (grace.spec_interp.Operand_Blank) (tt)
 | grace.spec_tree.Val_VBound v_ => (fun (b : string) => (((match_) ((((match_) (((hydra.core.lib.lists.find) (fun (i : Z) => ((grace.spec_interp.eqStr) (((hydra.core.lib.strings.concat2) ("bnd_"%string)) ((hydra.core.lib.literals.printInt32) (i)))) (b))) ((grace.spec_interp.indices) ((hydra.core.lib.lists.length) ((fun r_ => (host_bounds) (r_)) ((fun r_ => (ctx_host) (r_)) (cx))))))) (None)) (fun (i : Z) => ((hydra.core.lib.lists.at_) (((hydra.core.lib.math.sub) (i)) ((1)%Z))) ((fun r_ => (host_bounds) (r_)) ((fun r_ => (ctx_host) (r_)) (cx)))))) ((grace.spec_interp.Operand_Absent) (tt))) (fun (n : Z) => (grace.spec_interp.Operand_Bound) (n))) (v_)
-| grace.spec_tree.Val_VLat v_ => (fun (x : grace.spec_tree.UVal) => (grace.spec_interp.Operand_Absent) (tt)) (v_)
+| grace.spec_tree.Val_VLat v_ => (fun (x : grace.spec_tree.UVal) => (fun x_ => match x_ with
+| grace.spec_tree.UVal_UNow _ => (((match_) ((fun r_ => (ctx_now) (r_)) (cx))) ((grace.spec_interp.Operand_Absent) (tt))) (fun (t : string) => (((match_) (((fun r_ => (host_instantKey) (r_)) ((fun r_ => (ctx_host) (r_)) (cx))) (t))) ((grace.spec_interp.Operand_Absent) (tt))) (fun (k : string) => (grace.spec_interp.Operand_Instant) (k)))
+| _ => (grace.spec_interp.Operand_Absent) (tt)
+end) (x)) (v_)
 end) (v).
+Definition beforeStr : forall (_ : string) , forall (_ : string) , bool := fun (a : string) => fun (b : string) => (((match_) ((hydra.core.lib.lists.head) ((givens) ((((hydra.core.lib.lists.zipWith) (fun (x : Z) => fun (y : Z) => (((hydra.core.lib.logic.ifElse) (((grace.spec_interp.eqZ) (x)) (y))) (None)) ((Some) (((grace.spec_interp.gtZ) (y)) (x))))) ((hydra.core.lib.strings.toList) (a))) ((hydra.core.lib.strings.toList) (b)))))) (((grace.spec_interp.gtZ) ((hydra.core.lib.strings.length) (b))) ((hydra.core.lib.strings.length) (a)))) (fun (d : bool) => d).
+Definition keyOfOp : forall (_ : grace.spec_interp.Ctx) , forall (_ : grace.spec_interp.Operand) , (option) (string) := fun (cx : grace.spec_interp.Ctx) => fun (o : grace.spec_interp.Operand) => (fun x_ => match x_ with
+| grace.spec_interp.Operand_Text v_ => (fun (t : string) => ((fun r_ => (host_instantKey) (r_)) ((fun r_ => (ctx_host) (r_)) (cx))) (t)) (v_)
+| grace.spec_interp.Operand_Instant v_ => (fun (k : string) => (Some) (k)) (v_)
+| _ => None
+end) (o).
+Definition precedesOp : forall (_ : grace.spec_interp.Ctx) , forall (_ : grace.spec_interp.Operand) , forall (_ : grace.spec_interp.Operand) , bool := fun (cx : grace.spec_interp.Ctx) => fun (l : grace.spec_interp.Operand) => fun (r : grace.spec_interp.Operand) => (((match_) (((grace.spec_interp.keyOfOp) (cx)) (l))) (false)) (fun (a : string) => (((match_) (((grace.spec_interp.keyOfOp) (cx)) (r))) (false)) (fun (b : string) => ((grace.spec_interp.beforeStr) (a)) (b))).
 Definition isBlankOp : forall (_ : grace.spec_interp.Ctx) , forall (_ : grace.spec_interp.Operand) , bool := fun (cx : grace.spec_interp.Ctx) => fun (o : grace.spec_interp.Operand) => (fun x_ => match x_ with
 | grace.spec_interp.Operand_Text v_ => (fun (t : string) => ((fun r_ => (host_isBlank) (r_)) ((fun r_ => (ctx_host) (r_)) (cx))) (t)) (v_)
 | grace.spec_interp.Operand_Blank _ => true
@@ -272,8 +286,8 @@ Definition cmpHolds : forall (_ : grace.spec_interp.Ctx) , forall (_ : grace.spe
 | grace.spec_tree.Op_ONeq _ => (hydra.core.lib.logic.not) ((((grace.spec_interp.sameOp) (cx)) (l)) (r))
 | grace.spec_tree.Op_OExc _ => (((grace.spec_interp.exceedsOp) (cx)) (l)) (r)
 | grace.spec_tree.Op_ONexc _ => (hydra.core.lib.logic.not) ((((grace.spec_interp.exceedsOp) (cx)) (l)) (r))
-| grace.spec_tree.Op_OPre _ => false
-| grace.spec_tree.Op_ONpre _ => false
+| grace.spec_tree.Op_OPre _ => (((grace.spec_interp.precedesOp) (cx)) (l)) (r)
+| grace.spec_tree.Op_ONpre _ => (hydra.core.lib.logic.not) ((((grace.spec_interp.precedesOp) (cx)) (l)) (r))
 end) ((fun r_ => (cmpOfArgs_op) (r_)) (x))) (v_)
 | grace.spec_tree.Cmp_CLat v_ => (fun (x : grace.spec_tree.UCmp) => false) (v_)
 end) (c).
@@ -549,7 +563,7 @@ end) ((fun r_ => (fieldSet_becomes) (r_)) (f))))) ((fun x_ => match x_ with
 | grace.spec_tree.Eff_ETakeOut v_ => (fun (rc : string) => (((match_) (((grace.spec_interp.keyText) (cx)) (rc))) (nil)) (fun (k : string) => (((match_) ((((grace.spec_interp.storedFor) (cx)) (rc)) (k))) (nil)) (fun (s : grace.spec_interp.Stored) => (cons) ((grace.spec_interp.Write_Remove) ((grace.spec_interp.Build_Removal) (rc) (k))) (nil)))) (v_)
 | _ => nil
 end) ((fun r_ => (rDoArgs_eff) (r_)) (x))))) (nil)))) (((hydra.core.lib.lists.bind) ((grace.spec_interp.replRecs) (cx))) (fun (r : string) => ((grace.spec_interp.replacedPut) (cx)) (r))).
-Definition interpret : forall (_ : grace.spec_interp.Spec) , forall (_ : grace.spec_interp.Host) , forall (_ : grace.spec_interp.Call) , forall (_ : (list) (grace.spec_interp.Stored)) , grace.spec_interp.Outcome := fun (sp : grace.spec_interp.Spec) => fun (host : grace.spec_interp.Host) => fun (call : grace.spec_interp.Call) => fun (store : (list) (grace.spec_interp.Stored)) => let ds := (grace.spec_interp.declsOf) (sp) in (((match_) (((hydra.core.lib.lists.find) (fun (a : grace.spec_interp.ActDecl) => ((grace.spec_interp.eqStr) ((fun r_ => (actDecl_name) (r_)) (a))) ((fun r_ => (call_action) (r_)) (call)))) ((fun r_ => (decls_acts) (r_)) (ds)))) ((grace.spec_interp.Outcome_Unreadable) (tt))) (fun (a : grace.spec_interp.ActDecl) => let cx := (grace.spec_interp.Build_Ctx) (host) (ds) ((fun r_ => (spec_rules) (r_)) (sp)) (a) (((grace.spec_interp.callInputs) (a)) ((fun r_ => (call_inputs) (r_)) (call))) (store) ((fun r_ => (call_allocated) (r_)) (call)) in (((match_) ((grace.spec_interp.refusalOf) (cx))) (let ws := (grace.spec_interp.writesOf) (cx) in (((match_) (((grace.spec_interp.answerOf) (cx)) (ws))) ((grace.spec_interp.Outcome_Unreadable) (tt))) (fun (ans : grace.spec_interp.Answer) => (grace.spec_interp.Outcome_Answered) ((grace.spec_interp.Build_Answered) (ans) (ws))))) (fun (w : string) => (grace.spec_interp.Outcome_Refused) (w))).
+Definition interpret : forall (_ : grace.spec_interp.Spec) , forall (_ : grace.spec_interp.Host) , forall (_ : grace.spec_interp.Call) , forall (_ : (list) (grace.spec_interp.Stored)) , grace.spec_interp.Outcome := fun (sp : grace.spec_interp.Spec) => fun (host : grace.spec_interp.Host) => fun (call : grace.spec_interp.Call) => fun (store : (list) (grace.spec_interp.Stored)) => let ds := (grace.spec_interp.declsOf) (sp) in (((match_) (((hydra.core.lib.lists.find) (fun (a : grace.spec_interp.ActDecl) => ((grace.spec_interp.eqStr) ((fun r_ => (actDecl_name) (r_)) (a))) ((fun r_ => (call_action) (r_)) (call)))) ((fun r_ => (decls_acts) (r_)) (ds)))) ((grace.spec_interp.Outcome_Unreadable) (tt))) (fun (a : grace.spec_interp.ActDecl) => let cx := (grace.spec_interp.Build_Ctx) (host) (ds) ((fun r_ => (spec_rules) (r_)) (sp)) (a) (((grace.spec_interp.callInputs) (a)) ((fun r_ => (call_inputs) (r_)) (call))) (store) ((fun r_ => (call_allocated) (r_)) (call)) ((fun r_ => (call_now) (r_)) (call)) in (((match_) ((grace.spec_interp.refusalOf) (cx))) (let ws := (grace.spec_interp.writesOf) (cx) in (((match_) (((grace.spec_interp.answerOf) (cx)) (ws))) ((grace.spec_interp.Outcome_Unreadable) (tt))) (fun (ans : grace.spec_interp.Answer) => (grace.spec_interp.Outcome_Answered) ((grace.spec_interp.Build_Answered) (ans) (ws))))) (fun (w : string) => (grace.spec_interp.Outcome_Refused) (w))).
 Definition isParameter : forall (_ : grace.spec_tree.KindV) , bool := fun (k : grace.spec_tree.KindV) => (fun x_ => match x_ with
 | grace.spec_tree.KindV_KParameter _ => true
 | _ => false
