@@ -10,7 +10,9 @@ step 4; assets/design/spec-first/step-1.md, item 8).
   answer-missing        an action has no answer rule
   answer-not-total      its one answer rule holds only where a condition does, and nothing covers the rest
   answer-twice          two answer rules of an action can both hold: a call is answered twice
-  answer-uncovered      its answer rules cannot both hold, and are not a condition and its denial: no cover is shown
+  answer-uncovered      its answer rules cannot both hold, and some way of giving their atoms yes or no has no rule that holds in it: the case is the problem's
+                        `missing`, each atom with its sign, and the places are those of every answer rule
+  answer-atoms-over-cap the atoms of its answer rules are more than eight (over 256 cases): refused under a name of its own, never guessed
   two-writes-one-field  two effect rules can give one field two values
   nowrite-over-effect   a MUST NOT write rule and an effect rule of one action can both hold
   read-unguarded        a rule (a refusal, an effect, an answer or its arm) reads a field of the record the call names, and no refusal for the
@@ -65,9 +67,13 @@ in the order the rule says them. An effect rule that takes out, or replaces a fi
 exists: `EXISTS` is a literal of its form. Two conditions cannot both hold where one has a literal whose denial the other has. It is of the
 condition's shape alone and gives one answer for one tree; no phrase is said again (a second way of saying a thing does not parse).
 
-What the check refuses though the page may be right, and keeps refusing (a shape it does not decide is refused and named, never guessed): three or more
-answer rules of one action (each pair is shown exclusive, and `answer-uncovered` names each: no cover by three is shown); two answer rules that are
-a conjunction of more than one comparison and its denial (the denial of a conjunction is a rule with OR, `not-canonical`); a rule with OR where
+The answers of an action are covered case by case (unit `spec-first: an action with three answers or more is shown covered, case by case`): the atoms of its
+answer rules, each once; for each way of giving each atom yes or no, one of the rules has all its literals true. The rule for two, a condition and its denial, is
+one instance of it. What the form alone does not know is not taken as known: three answers of one host function (matches, does not, refuses) are three atoms, and
+a case that cannot come about is named as uncovered.
+
+What the check refuses though the page may be right, and keeps refusing (a shape it does not decide is refused and named, never guessed): two answer rules that are
+a conjunction of more than one comparison and its denial said as one rule with OR (`not-canonical`; said as several rules it is covered by cases); a rule with OR where
 it stands on a pair the check decides (the one answer rule, two answer rules, two rules replacing one field, a take out and a replace). A refusal
 rule with OR stands: it is run, never compared. What no check here decides, and so is left to the host's own statements: that a history rule
 (a field no action changes, an author that never changes) holds of the effect rules.
@@ -99,7 +105,10 @@ def TYC(n): return {"variable": f"{NS}.{n}"}
 def TYI(n): return {"variable": f"{INT}.{n}"}
 def ccall(name, *args): return I.app(V(f"{NS}.{name}"), *args)
 def icall(name, *args): return I.app(V(f"{INT}.{name}"), *args)
-def crec(_t, /, **fields): return I.LA.record(f"{NS}.{_t}", list(fields.items()))
+def crec(_t, /, **fields):
+    if _t == "Problem" and "missing" not in fields:      # a problem of any point but the answers' cover names no case missed
+        fields["missing"] = lst()
+    return I.LA.record(f"{NS}.{_t}", list(fields.items()))
 def cget(name, f, of): return I.LA.project(f"{NS}.{name}", f, of)
 def CF(name, params, result, body, desc): return I.LA.term_def(f"{NS}.{name}", params, result, body, desc)
 def cdef(name, body, desc): return {"type": {"name": f"{NS}.{name}", "body": {"variables": [], "body": I.LA.annotated(body, desc), "constraints": []}}}
@@ -120,7 +129,8 @@ def types() -> list[dict]:
              "whether its condition is canonical, the condition as literals, the records whose field it reads, the records it addresses, "
              "the comparisons of its condition, whether the value it gives a field can be a text"),
         cdef("Ident", {"record": [fld("at", I32), fld("rec", S), fld("fld", S)]}, "a rule that says the atom identifies a record by a field, and its place"),
-        cdef("Problem", {"record": [fld("point", S), fld("action", S), fld("at", L(I32))]}, "a problem: the point, the action and the places of the rules"),
+        cdef("Problem", {"record": [fld("point", S), fld("action", S), fld("at", L(I32)), fld("missing", L(TYC("Lit")))]},
+             "a problem: the point, the action, the places of the rules and, for an answer no rule covers, the case missed: each atom of the answer rules with its sign"),
     ]
 
 
@@ -274,15 +284,39 @@ def info_defs() -> list[dict]:
 
 def point_defs() -> list[dict]:
     out = []
-    p = lambda point, act, *ats: crec("Problem", point=lit(point), action=act, at=lst(*ats))
+    p = lambda point, act, *ats: crec("Problem", point=lit(point), action=act, at=lst(*ats), missing=lst())
+    Lt, Ws, Cs = TYC("Lit"), L(S), L(L(TYC("Lit")))
+    # the cover by cases (unit `spec-first: an action with three answers or more is shown covered, case by case`): the atoms of the answer rules, each once;
+    # every way of giving each atom yes or no is a case; a rule holds in a case where each of its literals is the case's
+    out.append(CF("answerLits", [("ans", L(TYC("RInfo")))], L(Lt), prim("lists.bind", V("ans"), lam("r", TYC("RInfo"), cget("RInfo", "lits", V("r")))),
+                  "the literals of the answer rules, rule by rule"))
+    out.append(CF("atomsOf", [("lits", L(Lt))], L(Ws),
+                  prim("lists.foldl", lam("acc", L(Ws), lam("l", Lt, ite(any_of(prim("lists.map", lam("a", Ws, icall("eqWords", V("a"), cget("Lit", "atom", V("l")))), V("acc"))),
+                                                                       V("acc"), concat2(V("acc"), lst(cget("Lit", "atom", V("l"))))))), lst(), V("lits")),
+                  "the atoms of some literals, each once, in the order they are first said"))
+    out.append(CF("casesOf", [("atoms", L(Ws))], Cs,
+                  prim("lists.foldl", lam("acc", Cs, lam("a", Ws, prim("lists.bind", V("acc"), lam("c", L(Lt), lst(concat2(V("c"), lst(crec("Lit", atom=V("a"), positive=TRUE))),
+                                                                                                                 concat2(V("c"), lst(crec("Lit", atom=V("a"), positive=FALSE)))))))),
+                       lst(lst()), V("atoms")),
+                  "every way of giving each atom yes or no: a case is one literal of each atom"))
+    out.append(CF("inCase", [("case", L(Lt)), ("l", Lt)], B,
+                  any_of(prim("lists.map", lam("x", Lt, and_(icall("eqWords", cget("Lit", "atom", V("x")), cget("Lit", "atom", V("l"))),
+                                                             or_(and_(cget("Lit", "positive", V("x")), cget("Lit", "positive", V("l"))),
+                                                                 and_(not_(cget("Lit", "positive", V("x"))), not_(cget("Lit", "positive", V("l"))))))), V("case"))),
+                  "a literal is one of a case's"))
+    out.append(CF("holdsIn", [("case", L(Lt)), ("lits", L(Lt))], B, all_of(prim("lists.map", lam("l", Lt, ccall("inCase", V("case"), V("l"))), V("lits"))),
+                  "a rule with these literals holds in the case: each of its literals is the case's"))
+    out.append(CF("coveredBy", [("ans", L(TYC("RInfo"))), ("case", L(Lt))], B,
+                  any_of(prim("lists.map", lam("r", TYC("RInfo"), ccall("holdsIn", V("case"), cget("RInfo", "lits", V("r")))), V("ans"))),
+                  "one of the answer rules holds in the case"))
+    out.append(CF("uncovered", [("ans", L(TYC("RInfo")))], Cs,
+                  prim("lists.filter", lam("c", L(Lt), not_(ccall("coveredBy", V("ans"), V("c")))), ccall("casesOf", ccall("atomsOf", ccall("answerLits", V("ans"))))),
+                  "the cases of the answer rules' atoms that no answer rule holds in"))
     same_lit = lambda x, y: and_(icall("eqWords", cget("Lit", "atom", x), cget("Lit", "atom", y)),
                                  or_(and_(cget("Lit", "positive", x), not_(cget("Lit", "positive", y))), and_(not_(cget("Lit", "positive", x)), cget("Lit", "positive", y))))
     out.append(CF("exclusive", [("a", L(TYC("Lit"))), ("b", L(TYC("Lit")))], B,
                   any_of(prim("lists.map", lam("x", TYC("Lit"), any_of(prim("lists.map", lam("y", TYC("Lit"), same_lit(V("x"), V("y"))), V("b")))), V("a"))),
                   "two conjunctions cannot both hold: a literal of one is denied in the other"))
-    out.append(CF("complement", [("a", L(TYC("Lit"))), ("b", L(TYC("Lit")))], B,
-                  and_(and_(icall("eqZ", prim("lists.length", V("a")), num(1)), icall("eqZ", prim("lists.length", V("b")), num(1))), ccall("exclusive", V("a"), V("b"))),
-                  "one condition is exactly the denial of the other"))
     ofkind = lambda act, infos, kind: prim("lists.filter", lam("r", TYC("RInfo"), and_(eqs(cget("RInfo", "action", V("r")), act), eqs(cget("RInfo", "kind", V("r")), lit(kind)))), infos)
     # points 2: answers
     r0, r1 = V("r0"), V("r1")
@@ -308,14 +342,16 @@ def point_defs() -> list[dict]:
                                           pairs(V("ans"), V("ans"), or_(not_(cget("RInfo", "canon", r0)), not_(cget("RInfo", "canon", r1))), p("not-canonical", V("act"), at(r0), at(r1))),
                                           ite(and_(not_(icall("eqZ", V("n"), num(1))), and_(not_(icall("eqZ", V("n"), num(0))),
                                                                                          all_of(prim("lists.map", lam("r", TYC("RInfo"), cget("RInfo", "canon", V("r"))), V("ans"))))),
-                                              # two or more: each pair exclusive (else answer-twice above), and exactly two that are each other's denial cover
-                                              ite(and_(icall("eqZ", V("n"), num(2)), all_of(prim("lists.bind", V("ans"), lam("r0", TYC("RInfo"), prim("lists.map", lam("r1", TYC("RInfo"),
-                                                                                                                                                          or_(icall("eqZ", at(r0), at(r1)), ccall("complement", cget("RInfo", "lits", r0), cget("RInfo", "lits", r1)))), V("ans")))))),
-                                                  lst(),
-                                                  ite(all_of(prim("lists.bind", V("ans"), lam("r0", TYC("RInfo"), prim("lists.map", lam("r1", TYC("RInfo"),
-                                                                                                                                       or_(icall("eqZ", at(r0), at(r1)), ccall("exclusive", cget("RInfo", "lits", r0), cget("RInfo", "lits", r1)))), V("ans"))))),
-                                                      prim("lists.map", lam("r", TYC("RInfo"), p("answer-uncovered", V("act"), at(V("r")))), V("ans")),
-                                                      lst())),
+                                              # two or more, each of the form the check decides: each pair exclusive (else answer-twice above), and for each way of giving each atom yes or no
+                                              # one rule holds; over eight atoms (256 cases) the action is refused under a name of its own
+                                              ite(all_of(prim("lists.bind", V("ans"), lam("r0", TYC("RInfo"), prim("lists.map", lam("r1", TYC("RInfo"),
+                                                                                                                                  or_(icall("eqZ", at(r0), at(r1)), ccall("exclusive", cget("RInfo", "lits", r0), cget("RInfo", "lits", r1)))), V("ans"))))),
+                                                  ite(icall("gtZ", prim("lists.length", ccall("atomsOf", ccall("answerLits", V("ans")))), num(8)),
+                                                      lst(crec("Problem", point=lit("answer-atoms-over-cap"), action=V("act"), at=prim("lists.map", lam("r", TYC("RInfo"), at(V("r"))), V("ans")), missing=lst())),
+                                                      prim("lists.map", lam("c", L(TYC("Lit")), crec("Problem", point=lit("answer-uncovered"), action=V("act"),
+                                                                                                     at=prim("lists.map", lam("r", TYC("RInfo"), at(V("r"))), V("ans")), missing=V("c"))),
+                                                           ccall("uncovered", V("ans")))),
+                                                  lst()),
                                               lst()))))))),
                   "point 2: an action's answer rules cover an admitted call exactly once"))
     eff = lambda act, infos: prim("lists.filter", lam("r", TYC("RInfo"), and_(eqs(cget("RInfo", "action", V("r")), act),

@@ -54,7 +54,8 @@ def coq_string(s: str) -> str:
 
 
 def coq_problem(p: dict) -> str:
-    return f'Build_Problem {coq_string(p["point"])} {coq_string(p["action"])} [{"; ".join(str(i) + "%Z" for i in p["at"])}]'
+    case = "; ".join(f'Build_Lit [{"; ".join(coq_string(w) for w in l["atom"])}] {"true" if l["positive"] else "false"}' for l in p["missing"])
+    return f'Build_Problem {coq_string(p["point"])} {coq_string(p["action"])} [{"; ".join(str(i) + "%Z" for i in p["at"])}] [{case}]'
 
 
 RENDER = r"""

@@ -178,6 +178,34 @@ def sigc_of(op):
     return op["sig"]["value"]["sigc"]["value"]
 
 
+# The answers of an action read by cases (unit `spec-first: an action with three answers or more is shown covered, case by case`): Rename's one answer rule is
+# put in place by several, each a conjunction of signed comparisons. An atom is a comparison of two values and is said with `EQUALS` (its sign true) or
+# `DOES NOT EQUAL` (false); the nine atoms below differ in a side each, so none is the denial of another.
+def _atom_sides():
+    blank = V("Val", "VBlank")
+    return [(ref("inp_2_1"), blank), (ref("inp_2_2"), blank), (ref("inp_2_1"), stored("fld_1_1")), (ref("inp_2_2"), stored("fld_1_2")), (ref("inp_2_2"), stored("fld_1_3")),
+            (ref("inp_2_1"), stored("fld_1_2")), (ref("inp_2_1"), stored("fld_1_3")), (ref("inp_2_2"), stored("fld_1_1")), (ref("inp_2_1"), ref("inp_2_2"))]
+
+
+def signed(k, positive):
+    """The comparison of atom k (from 0) with its sign."""
+    x, y = _atom_sides()[k]
+    return cmp_(x, "OEq" if positive else "ONeq", y)
+
+
+def conj_cond(*lits):
+    """A condition of signed atoms, `(k, sign)` each: one comparison, or a conjunction of them."""
+    cs = [signed(k, pos) for k, pos in lits]
+    if len(cs) == 1:
+        return V("Cond", "CCmp", cs[0])
+    return V("Cond", "CAnd", R("CAndArgs", cmp=cs[0], conj=[V("Conj", "ConjOf", c) for c in cs[1:]]))
+
+
+def answers_by(v, *rules):
+    """Rename's one answer rule is put in place by one rule for each list of signed atoms, each answering as it did."""
+    v["rules"][16:17] = [run("RAnswerIf", a="act_2", cond=conj_cond(*lits), pay="pay_2_1") for lits in rules]
+
+
 def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     out = []
 
@@ -445,6 +473,14 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     def field_bare(v):   # AK: a Field entry that no Projection spells
         v["entries"].append(V("Entry", "EntryKind", R("EntryKindArgs", hd=V("Hd", "H4", V("Nm", "MkNm", ["Probe"])), kindv=V("KindV", "KField"))))
     make_("a Field entry with no Projection", field_bare, [("unread-form", "field-no-projection")])
+    # the cover by cases: each plant is one of the cases below (answers) with one thing changed, and the case no rule holds in is named
+    make_("three answers, the third with one literal more: a case is left", lambda v: answers_by(v, [(0, True)], [(0, False), (1, True)], [(0, False), (1, False), (2, True)]),
+          [("answer-uncovered", "act_2")])
+    make_("four answers of two atoms, one of the four missing", lambda v: answers_by(v, [(0, True), (1, True)], [(0, True), (1, False)], [(0, False), (1, True)]),
+          [("answer-uncovered", "act_2")])
+    make_("a conjunction and its denial said as two rules", lambda v: answers_by(v, [(0, True), (1, True)], [(0, False), (1, False)]), [("answer-uncovered", "act_2")])
+    make_("nine atoms in the answers of one action: over the cap", lambda v: answers_by(v, *[[(j, False) for j in range(i)] + [(i, True)] for i in range(9)]),
+          [("answer-atoms-over-cap", "act_2")])
     return out
 
 
@@ -562,6 +598,12 @@ def answers(term: dict) -> list[dict]:
          store=[{"rec": "rec_1", "cells": [["fld_1_1", "L1"], ["fld_1_2", "a"]]}])
     # O: the page has one Term bounds line and the host hands over two values
     case("a page's bounds are counted by the page", lambda v: None, [(DELETE, ["LLLL"], "refused invalid-request"), (DELETE, ["L1"], "answered member ok [remove rec_1 L1]")], bounds=(3, 5))
+    # the cover by cases: answers of one action, each rule a conjunction of signed atoms, and every way of giving the atoms yes or no has a rule (the plants above say each with one thing changed)
+    ok_rename = [(RENAME, ["L1", "b"], f"answered member ok [{put('L1', 'b', 'u')}]"), (RENAME, ["L2", "b"], "refused unknown-list")]
+    case("three answers that cover", lambda v: answers_by(v, [(0, True)], [(0, False), (1, True)], [(0, False), (1, False)]), ok_rename)
+    case("four answers of two atoms that cover", lambda v: answers_by(v, [(0, True), (1, True)], [(0, True), (1, False)], [(0, False), (1, True)], [(0, False), (1, False)]), ok_rename)
+    case("a conjunction and its denial said as three rules", lambda v: answers_by(v, [(0, True), (1, True)], [(0, False)], [(0, True), (1, False)]), ok_rename)
+    case("eight atoms that cover, each rule one more literal", lambda v: answers_by(v, *[[(j, False) for j in range(i)] + [(i, True)] for i in range(8)], [(j, False) for j in range(8)]), ok_rename)
     return out
 
 
