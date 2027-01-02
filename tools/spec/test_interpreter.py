@@ -133,7 +133,7 @@ class Plants(unittest.TestCase):
             differ = [i for i in range(3) if field(t, i) != field(self.term, i)]
             # one part; two where a plant gives an action an input and has one rule name it (the two EXISTS plants), or takes a word off a
             # refuses line and moves the refusals' places in the rules after it
-            self.assertEqual(len(differ), 2 if name.startswith(("EXISTS", "an action with an effect rule", "a read that refuses", "one action gives", "the host gives", "an answer reads a field no rule", "an action gives a record no Term", "a rule's condition leans on a name a line defines", "a name two lines define", "a rule says of the list a name", "a record found by an id that is not", "another record found by", "a value given to a field of the new record reads", "two rules give one field of the new record", "a value is given in an action that makes no such record", "a replace of a field every record carries from an input", "the author may be left out or blank", "a default where the author is blank", "the author given the author, which may be left out")) else 1, f"{name}: parts that differ {differ}")
+            self.assertEqual(len(differ), 2 if name.startswith(("EXISTS", "an action with an effect rule", "a read that refuses", "one action gives", "the host gives", "an answer reads a field no rule", "an action gives a record no Term", "a rule's condition leans on a name a line defines", "a name two lines define", "a string input of a name EXCEEDS a bound, and", "a name a line lists and a line defines", "a rule says of the list a name", "a record found by an id that is not", "another record found by", "a value given to a field of the new record reads", "two rules give one field of the new record", "a value is given in an action that makes no such record", "a replace of a field every record carries from an input", "the author may be left out or blank", "a default where the author is blank", "the author given the author, which may be left out")) else 1, f"{name}: parts that differ {differ}")
             self.assertTrue(expect, name)
 
     def test_each_plant_is_refused_for_a_point_of_its_own_unless_it_is_one_the_unit_before_named(self):
@@ -183,10 +183,10 @@ class Plants(unittest.TestCase):
                                                       "a refusal says a string input of a name that lists the name's field EXCEEDS a bound",
                                                       "a refusal says a string input of a name that lists the name's field DOES NOT EXCEED a bound",
                                                       "a refusal says a string input of a name that lists a name above it EXCEEDS a bound",
-                                                      "a refusal says a string input of a name that lists a name below it EXCEEDS a bound: the name below is not read",
+                                                      "a line lists names no line lists, and no rule says its name: no fault",
                                                       "a refusal says a name EQUALS a member of a value set",
                                                       "an entry of Kind: Parameter whose Projection is a word of a signature, and one whose Projection is now"])
-        self.assertEqual(sum(len(c["calls"]) for c in cases), 147)
+        self.assertEqual(sum(len(c["calls"]) for c in cases), 145)
 
     def test_lists_term_has_the_rules_the_grammar_read(self):
         n = len(planted.rules_of(self.term))

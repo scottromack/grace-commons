@@ -59,7 +59,8 @@ step 4; assets/design/spec-first/step-1.md, item 8).
   definition-order      a name a Term line defines by a condition leans on a name no line above its own defines, or on one that does not itself stand so: a name that leans on itself, straight
                         or by another name, on a name a line below its own defines, or on a name no line defines; or two lines define it; or a part of its line is said of a record that is
                         not the line's own (the problem's action is the name's constant). The names are read in
-                        one pass down the page, each from its own parts and the names above it. A rule whose condition leans on a name so refused, or says a name of a record its line does not define it of, has no meaning either (form-without-a-meaning)
+                        one pass down the page, each from its own parts and the names above it. A rule whose condition leans on a name so refused, or says a name of a record its line does not define it of, has no meaning either (form-without-a-meaning);
+                        nor has one that says a string input of a name EXCEEDS a bound where two lines say the name, or where its line lists a name no line above lists
                         (units `spec-first: a name a Term line defines by a condition is read as that condition` and `spec-first: [Revoke] of Credential has its meaning, and both theorems are said of it`, step 5)
   form-without-a-meaning an arm of an answers line is a form the grammar reads and no run gives a meaning yet (`every credential`, a record whole, a member and a
                         value set, a cited name, a term): the call has no outcome (unit `spec-first: what an action answers has one form for each thing`)

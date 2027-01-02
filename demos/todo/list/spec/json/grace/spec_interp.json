@@ -6115,6 +6115,318 @@
   },
   {
    "term": {
+    "name": "grace.spec_interp.saidNames",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "ls",
+       "type": {
+        "list": {
+         "variable": "grace.spec_tree.Line"
+        }
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "list": {
+        "literal": "string"
+       }
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "ls",
+        "domain": {
+         "list": {
+          "variable": "grace.spec_tree.Line"
+         }
+        },
+        "body": {
+         "application": {
+          "function": {
+           "application": {
+            "function": {
+             "variable": "hydra.core.lib.lists.concat2"
+            },
+            "argument": {
+             "application": {
+              "function": {
+               "application": {
+                "function": {
+                 "variable": "hydra.core.lib.lists.map"
+                },
+                "argument": {
+                 "lambda": {
+                  "parameter": "nr",
+                  "domain": {
+                   "variable": "grace.spec_interp.NameRec"
+                  },
+                  "body": {
+                   "application": {
+                    "function": {
+                     "project": {
+                      "typeName": "grace.spec_interp.NameRec",
+                      "fieldName": "name"
+                     }
+                    },
+                    "argument": {
+                     "variable": "nr"
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              },
+              "argument": {
+               "application": {
+                "function": {
+                 "variable": "grace.spec_interp.nameRecs"
+                },
+                "argument": {
+                 "variable": "ls"
+                }
+               }
+              }
+             }
+            }
+           }
+          },
+          "argument": {
+           "application": {
+            "function": {
+             "application": {
+              "function": {
+               "variable": "hydra.core.lib.lists.bind"
+              },
+              "argument": {
+               "variable": "ls"
+              }
+             }
+            },
+            "argument": {
+             "lambda": {
+              "parameter": "l",
+              "domain": {
+               "variable": "grace.spec_tree.Line"
+              },
+              "body": {
+               "application": {
+                "function": {
+                 "cases": {
+                  "typeName": "grace.spec_tree.Line",
+                  "default": {
+                   "list": []
+                  },
+                  "cases": [
+                   {
+                    "name": "LList",
+                    "handler": {
+                     "lambda": {
+                      "parameter": "x",
+                      "domain": {
+                       "variable": "grace.spec_tree.LListArgs"
+                      },
+                      "body": {
+                       "list": [
+                        {
+                         "application": {
+                          "function": {
+                           "project": {
+                            "typeName": "grace.spec_tree.LListArgs",
+                            "fieldName": "nmv"
+                           }
+                          },
+                          "argument": {
+                           "variable": "x"
+                          }
+                         }
+                        }
+                       ]
+                      }
+                     }
+                    }
+                   }
+                  ]
+                 }
+                },
+                "argument": {
+                 "variable": "l"
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "the names the Term lines say, by a condition or as a list, each as often as a line says it"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "term": {
+    "name": "grace.spec_interp.saidOnce",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "ls",
+       "type": {
+        "list": {
+         "variable": "grace.spec_tree.Line"
+        }
+       },
+       "isLazy": false
+      },
+      {
+       "name": "n",
+       "type": {
+        "literal": "string"
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "literal": "boolean"
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "ls",
+        "domain": {
+         "list": {
+          "variable": "grace.spec_tree.Line"
+         }
+        },
+        "body": {
+         "lambda": {
+          "parameter": "n",
+          "domain": {
+           "literal": "string"
+          },
+          "body": {
+           "application": {
+            "function": {
+             "application": {
+              "function": {
+               "variable": "grace.spec_interp.eqZ"
+              },
+              "argument": {
+               "application": {
+                "function": {
+                 "variable": "hydra.core.lib.lists.length"
+                },
+                "argument": {
+                 "application": {
+                  "function": {
+                   "application": {
+                    "function": {
+                     "variable": "hydra.core.lib.lists.filter"
+                    },
+                    "argument": {
+                     "lambda": {
+                      "parameter": "m",
+                      "domain": {
+                       "literal": "string"
+                      },
+                      "body": {
+                       "application": {
+                        "function": {
+                         "application": {
+                          "function": {
+                           "variable": "grace.spec_interp.eqStr"
+                          },
+                          "argument": {
+                           "variable": "m"
+                          }
+                         }
+                        },
+                        "argument": {
+                         "variable": "n"
+                        }
+                       }
+                      }
+                     }
+                    }
+                   }
+                  },
+                  "argument": {
+                   "application": {
+                    "function": {
+                     "variable": "grace.spec_interp.saidNames"
+                    },
+                    "argument": {
+                     "variable": "ls"
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             }
+            },
+            "argument": {
+             "literal": {
+              "integer": {
+               "int32": 1
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "one line alone says the name"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "term": {
     "name": "grace.spec_interp.okNames",
     "signature": {
      "typeParameters": [],
@@ -6198,87 +6510,23 @@
                                   "function": {
                                    "application": {
                                     "function": {
-                                     "variable": "grace.spec_interp.eqZ"
+                                     "variable": "grace.spec_interp.saidOnce"
                                     },
                                     "argument": {
-                                     "application": {
-                                      "function": {
-                                       "variable": "hydra.core.lib.lists.length"
-                                      },
-                                      "argument": {
-                                       "application": {
-                                        "function": {
-                                         "application": {
-                                          "function": {
-                                           "variable": "hydra.core.lib.lists.filter"
-                                          },
-                                          "argument": {
-                                           "lambda": {
-                                            "parameter": "nr",
-                                            "domain": {
-                                             "variable": "grace.spec_interp.NameRec"
-                                            },
-                                            "body": {
-                                             "application": {
-                                              "function": {
-                                               "application": {
-                                                "function": {
-                                                 "variable": "grace.spec_interp.eqStr"
-                                                },
-                                                "argument": {
-                                                 "application": {
-                                                  "function": {
-                                                   "project": {
-                                                    "typeName": "grace.spec_interp.NameRec",
-                                                    "fieldName": "name"
-                                                   }
-                                                  },
-                                                  "argument": {
-                                                   "variable": "nr"
-                                                  }
-                                                 }
-                                                }
-                                               }
-                                              },
-                                              "argument": {
-                                               "application": {
-                                                "function": {
-                                                 "project": {
-                                                  "typeName": "grace.spec_interp.NameDef",
-                                                  "fieldName": "name"
-                                                 }
-                                                },
-                                                "argument": {
-                                                 "variable": "nd"
-                                                }
-                                               }
-                                              }
-                                             }
-                                            }
-                                           }
-                                          }
-                                         }
-                                        },
-                                        "argument": {
-                                         "application": {
-                                          "function": {
-                                           "variable": "grace.spec_interp.nameRecs"
-                                          },
-                                          "argument": {
-                                           "variable": "ls"
-                                          }
-                                         }
-                                        }
-                                       }
-                                      }
-                                     }
+                                     "variable": "ls"
                                     }
                                    }
                                   },
                                   "argument": {
-                                   "literal": {
-                                    "integer": {
-                                     "int32": 1
+                                   "application": {
+                                    "function": {
+                                     "project": {
+                                      "typeName": "grace.spec_interp.NameDef",
+                                      "fieldName": "name"
+                                     }
+                                    },
+                                    "argument": {
+                                     "variable": "nd"
                                     }
                                    }
                                   }
@@ -6873,50 +7121,35 @@
                             "function": {
                              "application": {
                               "function": {
-                               "variable": "hydra.core.lib.lists.concat2"
-                              },
-                              "argument": {
-                               "variable": "acc"
-                              }
-                             }
-                            },
-                            "argument": {
-                             "list": [
-                              {
-                               "record": {
-                                "typeName": "grace.spec_interp.ListDecl",
-                                "fields": [
-                                 {
-                                  "name": "name",
-                                  "term": {
+                               "application": {
+                                "function": {
+                                 "variable": "hydra.core.lib.logic.ifElse"
+                                },
+                                "argument": {
+                                 "application": {
+                                  "function": {
                                    "application": {
                                     "function": {
-                                     "project": {
-                                      "typeName": "grace.spec_tree.LListArgs",
-                                      "fieldName": "nmv"
-                                     }
+                                     "variable": "hydra.core.lib.logic.and"
                                     },
                                     "argument": {
-                                     "variable": "x"
-                                    }
-                                   }
-                                  }
-                                 },
-                                 {
-                                  "name": "items",
-                                  "term": {
-                                   "application": {
-                                    "function": {
                                      "application": {
                                       "function": {
-                                       "variable": "hydra.core.lib.lists.bind"
+                                       "application": {
+                                        "function": {
+                                         "variable": "grace.spec_interp.saidOnce"
+                                        },
+                                        "argument": {
+                                         "variable": "ls"
+                                        }
+                                       }
                                       },
                                       "argument": {
                                        "application": {
                                         "function": {
                                          "project": {
                                           "typeName": "grace.spec_tree.LListArgs",
-                                          "fieldName": "ite"
+                                          "fieldName": "nmv"
                                          }
                                         },
                                         "argument": {
@@ -6925,49 +7158,149 @@
                                        }
                                       }
                                      }
-                                    },
-                                    "argument": {
-                                     "lambda": {
-                                      "parameter": "i",
-                                      "domain": {
-                                       "variable": "grace.spec_tree.Ite"
-                                      },
-                                      "body": {
+                                    }
+                                   }
+                                  },
+                                  "argument": {
+                                   "application": {
+                                    "function": {
+                                     "application": {
+                                      "function": {
                                        "application": {
                                         "function": {
-                                         "cases": {
-                                          "typeName": "grace.spec_tree.Ite",
-                                          "default": {
-                                           "list": [
-                                            {
-                                             "variable": "i"
-                                            }
-                                           ]
+                                         "variable": "hydra.core.lib.lists.foldl"
+                                        },
+                                        "argument": {
+                                         "lambda": {
+                                          "parameter": "a",
+                                          "domain": {
+                                           "literal": "boolean"
                                           },
-                                          "cases": [
-                                           {
-                                            "name": "ItNmv",
-                                            "handler": {
-                                             "lambda": {
-                                              "parameter": "m",
-                                              "domain": {
-                                               "literal": "string"
-                                              },
-                                              "body": {
+                                          "body": {
+                                           "lambda": {
+                                            "parameter": "b",
+                                            "domain": {
+                                             "literal": "boolean"
+                                            },
+                                            "body": {
+                                             "application": {
+                                              "function": {
                                                "application": {
                                                 "function": {
-                                                 "application": {
-                                                  "function": {
+                                                 "variable": "hydra.core.lib.logic.and"
+                                                },
+                                                "argument": {
+                                                 "variable": "a"
+                                                }
+                                               }
+                                              },
+                                              "argument": {
+                                               "variable": "b"
+                                              }
+                                             }
+                                            }
+                                           }
+                                          }
+                                         }
+                                        }
+                                       }
+                                      },
+                                      "argument": {
+                                       "literal": {
+                                        "boolean": true
+                                       }
+                                      }
+                                     }
+                                    },
+                                    "argument": {
+                                     "application": {
+                                      "function": {
+                                       "application": {
+                                        "function": {
+                                         "variable": "hydra.core.lib.lists.map"
+                                        },
+                                        "argument": {
+                                         "lambda": {
+                                          "parameter": "i",
+                                          "domain": {
+                                           "variable": "grace.spec_tree.Ite"
+                                          },
+                                          "body": {
+                                           "application": {
+                                            "function": {
+                                             "cases": {
+                                              "typeName": "grace.spec_tree.Ite",
+                                              "default": {
+                                               "literal": {
+                                                "boolean": true
+                                               }
+                                              },
+                                              "cases": [
+                                               {
+                                                "name": "ItNmv",
+                                                "handler": {
+                                                 "lambda": {
+                                                  "parameter": "m",
+                                                  "domain": {
+                                                   "literal": "string"
+                                                  },
+                                                  "body": {
                                                    "application": {
                                                     "function": {
-                                                     "variable": "hydra.core.lib.optionals.match"
+                                                     "application": {
+                                                      "function": {
+                                                       "application": {
+                                                        "function": {
+                                                         "variable": "hydra.core.lib.lists.foldl"
+                                                        },
+                                                        "argument": {
+                                                         "lambda": {
+                                                          "parameter": "a",
+                                                          "domain": {
+                                                           "literal": "boolean"
+                                                          },
+                                                          "body": {
+                                                           "lambda": {
+                                                            "parameter": "b",
+                                                            "domain": {
+                                                             "literal": "boolean"
+                                                            },
+                                                            "body": {
+                                                             "application": {
+                                                              "function": {
+                                                               "application": {
+                                                                "function": {
+                                                                 "variable": "hydra.core.lib.logic.or"
+                                                                },
+                                                                "argument": {
+                                                                 "variable": "a"
+                                                                }
+                                                               }
+                                                              },
+                                                              "argument": {
+                                                               "variable": "b"
+                                                              }
+                                                             }
+                                                            }
+                                                           }
+                                                          }
+                                                         }
+                                                        }
+                                                       }
+                                                      },
+                                                      "argument": {
+                                                       "literal": {
+                                                        "boolean": false
+                                                       }
+                                                      }
+                                                     }
                                                     },
                                                     "argument": {
                                                      "application": {
                                                       "function": {
                                                        "application": {
                                                         "function": {
-                                                         "variable": "hydra.core.lib.lists.find"
+                                                         "variable": "hydra.core.lib.lists.map"
                                                         },
                                                         "argument": {
                                                          "lambda": {
@@ -7012,43 +7345,32 @@
                                                      }
                                                     }
                                                    }
-                                                  },
-                                                  "argument": {
-                                                   "list": []
-                                                  }
-                                                 }
-                                                },
-                                                "argument": {
-                                                 "lambda": {
-                                                  "parameter": "d",
-                                                  "domain": {
-                                                   "variable": "grace.spec_interp.ListDecl"
-                                                  },
-                                                  "body": {
-                                                   "application": {
-                                                    "function": {
-                                                     "project": {
-                                                      "typeName": "grace.spec_interp.ListDecl",
-                                                      "fieldName": "items"
-                                                     }
-                                                    },
-                                                    "argument": {
-                                                     "variable": "d"
-                                                    }
-                                                   }
                                                   }
                                                  }
                                                 }
                                                }
-                                              }
+                                              ]
                                              }
+                                            },
+                                            "argument": {
+                                             "variable": "i"
                                             }
                                            }
-                                          ]
+                                          }
+                                         }
+                                        }
+                                       }
+                                      },
+                                      "argument": {
+                                       "application": {
+                                        "function": {
+                                         "project": {
+                                          "typeName": "grace.spec_tree.LListArgs",
+                                          "fieldName": "ite"
                                          }
                                         },
                                         "argument": {
-                                         "variable": "i"
+                                         "variable": "x"
                                         }
                                        }
                                       }
@@ -7057,10 +7379,209 @@
                                    }
                                   }
                                  }
-                                ]
+                                }
+                               }
+                              },
+                              "argument": {
+                               "application": {
+                                "function": {
+                                 "application": {
+                                  "function": {
+                                   "variable": "hydra.core.lib.lists.concat2"
+                                  },
+                                  "argument": {
+                                   "variable": "acc"
+                                  }
+                                 }
+                                },
+                                "argument": {
+                                 "list": [
+                                  {
+                                   "record": {
+                                    "typeName": "grace.spec_interp.ListDecl",
+                                    "fields": [
+                                     {
+                                      "name": "name",
+                                      "term": {
+                                       "application": {
+                                        "function": {
+                                         "project": {
+                                          "typeName": "grace.spec_tree.LListArgs",
+                                          "fieldName": "nmv"
+                                         }
+                                        },
+                                        "argument": {
+                                         "variable": "x"
+                                        }
+                                       }
+                                      }
+                                     },
+                                     {
+                                      "name": "items",
+                                      "term": {
+                                       "application": {
+                                        "function": {
+                                         "application": {
+                                          "function": {
+                                           "variable": "hydra.core.lib.lists.bind"
+                                          },
+                                          "argument": {
+                                           "application": {
+                                            "function": {
+                                             "project": {
+                                              "typeName": "grace.spec_tree.LListArgs",
+                                              "fieldName": "ite"
+                                             }
+                                            },
+                                            "argument": {
+                                             "variable": "x"
+                                            }
+                                           }
+                                          }
+                                         }
+                                        },
+                                        "argument": {
+                                         "lambda": {
+                                          "parameter": "i",
+                                          "domain": {
+                                           "variable": "grace.spec_tree.Ite"
+                                          },
+                                          "body": {
+                                           "application": {
+                                            "function": {
+                                             "cases": {
+                                              "typeName": "grace.spec_tree.Ite",
+                                              "default": {
+                                               "list": [
+                                                {
+                                                 "variable": "i"
+                                                }
+                                               ]
+                                              },
+                                              "cases": [
+                                               {
+                                                "name": "ItNmv",
+                                                "handler": {
+                                                 "lambda": {
+                                                  "parameter": "m",
+                                                  "domain": {
+                                                   "literal": "string"
+                                                  },
+                                                  "body": {
+                                                   "application": {
+                                                    "function": {
+                                                     "application": {
+                                                      "function": {
+                                                       "application": {
+                                                        "function": {
+                                                         "variable": "hydra.core.lib.optionals.match"
+                                                        },
+                                                        "argument": {
+                                                         "application": {
+                                                          "function": {
+                                                           "application": {
+                                                            "function": {
+                                                             "variable": "hydra.core.lib.lists.find"
+                                                            },
+                                                            "argument": {
+                                                             "lambda": {
+                                                              "parameter": "d",
+                                                              "domain": {
+                                                               "variable": "grace.spec_interp.ListDecl"
+                                                              },
+                                                              "body": {
+                                                               "application": {
+                                                                "function": {
+                                                                 "application": {
+                                                                  "function": {
+                                                                   "variable": "grace.spec_interp.eqStr"
+                                                                  },
+                                                                  "argument": {
+                                                                   "application": {
+                                                                    "function": {
+                                                                     "project": {
+                                                                      "typeName": "grace.spec_interp.ListDecl",
+                                                                      "fieldName": "name"
+                                                                     }
+                                                                    },
+                                                                    "argument": {
+                                                                     "variable": "d"
+                                                                    }
+                                                                   }
+                                                                  }
+                                                                 }
+                                                                },
+                                                                "argument": {
+                                                                 "variable": "m"
+                                                                }
+                                                               }
+                                                              }
+                                                             }
+                                                            }
+                                                           }
+                                                          },
+                                                          "argument": {
+                                                           "variable": "acc"
+                                                          }
+                                                         }
+                                                        }
+                                                       }
+                                                      },
+                                                      "argument": {
+                                                       "list": []
+                                                      }
+                                                     }
+                                                    },
+                                                    "argument": {
+                                                     "lambda": {
+                                                      "parameter": "d",
+                                                      "domain": {
+                                                       "variable": "grace.spec_interp.ListDecl"
+                                                      },
+                                                      "body": {
+                                                       "application": {
+                                                        "function": {
+                                                         "project": {
+                                                          "typeName": "grace.spec_interp.ListDecl",
+                                                          "fieldName": "items"
+                                                         }
+                                                        },
+                                                        "argument": {
+                                                         "variable": "d"
+                                                        }
+                                                       }
+                                                      }
+                                                     }
+                                                    }
+                                                   }
+                                                  }
+                                                 }
+                                                }
+                                               }
+                                              ]
+                                             }
+                                            },
+                                            "argument": {
+                                             "variable": "i"
+                                            }
+                                           }
+                                          }
+                                         }
+                                        }
+                                       }
+                                      }
+                                     }
+                                    ]
+                                   }
+                                  }
+                                 ]
+                                }
                                }
                               }
-                             ]
+                             }
+                            },
+                            "argument": {
+                             "variable": "acc"
                             }
                            }
                           }
@@ -7101,7 +7622,7 @@
          },
          "value": {
           "literal": {
-           "string": "the names the Term lines say as a list, each with its items, in the order of the page"
+           "string": "the names the Term lines say as a list that are read, each with its items, in the order of the page (a name two lines say, and one that leans on a name no line above lists, is not)"
           }
          }
         }

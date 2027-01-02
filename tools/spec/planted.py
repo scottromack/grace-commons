@@ -528,6 +528,17 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     make_("a name of the list whose line reads another record", lambda v: v["lines"].append(V("Line", "LDef", V("Def", "DefOne", R("DefOneArgs", nmv="nmv_1", r="rec_1", dcn=V("Dcn", "DcOne", R("DcOneArgs", r="rec_1", dprt=V("DPrt", "DpCmp", R("DpCmpArgs", r="rec_2", fld="fld_2_1", op=V("Op", "OEq"), dval=V("DVal", "DvBlank", "rec_2"))))))))),
           [("definition-order", "nmv_1")])
     make_("a name of the list that leans on a name of another record", lambda v: v["lines"].extend([other("nmv_1"), defn("nmv_2", is_("nmv_1"))]), [("definition-order", "nmv_2")])
+    lists_ = lambda n, *items: V("Line", "LList", R("LListArgs", nmv=n, ite=list(items)))
+    l_fld, l_nmv = (lambda f: V("Ite", "ItFld", R("ItFldArgs", r="rec_1", fld=f))), (lambda n: V("Ite", "ItNmv", n))
+    over = lambda n: run("RRefuse", a="act_2", cond=C1(V("Cmp", "CLat", V("UCmp", "UAny", R("UAnyArgs", nmv=n, op=V("Op", "OExc"), val=V("Val", "VBound", "bnd_1"))))), rfs="rfs_2_4")
+    for what, lines_, n in (("two lines list", [lists_("nmv_1", l_fld("fld_1_1")), lists_("nmv_1", l_fld("fld_1_2"))], "nmv_1"),
+                            ("lists a name a line below lists", [lists_("nmv_2", l_nmv("nmv_1"), l_fld("fld_1_2")), lists_("nmv_1", l_fld("fld_1_1"))], "nmv_2"),
+                            ("lists a name no line lists", [lists_("nmv_2", l_nmv("nmv_1"), l_fld("fld_1_2"))], "nmv_2"),
+                            ("lists itself", [lists_("nmv_1", l_nmv("nmv_1"), l_fld("fld_1_2"))], "nmv_1")):
+        make_(f"a string input of a name EXCEEDS a bound, and the name is one {what}" if what.startswith("two") else f"a string input of a name EXCEEDS a bound, and the name {what}",
+              lambda v, ls=lines_, m=n: (v["lines"].extend(ls), rs(v).append(over(m))), [("form-without-a-meaning", "act_2")])
+    make_("a name a line lists and a line defines by a condition, and a string input of it EXCEEDS a bound", lambda v: (v["lines"].extend([defn("nmv_1", blank_of("fld_1_2")), lists_("nmv_1", l_fld("fld_1_1"))]), rs(v).append(over("nmv_1"))),
+          [("definition-order", "nmv_1"), ("form-without-a-meaning", "act_2")])
     found = lambda qn, n, i: run("RRefuse", a="act_2", cond=V("Cond", "COne", V("Prt", "PU", V("UPrt", "UFound", R("UFoundArgs", qn=V("Qn", qn), nmv=n, ref=V("Ref", "RBare", i))))), rfs="rfs_2_4")
     make_("a record found by an id that is not the record's key", lambda v: (v["lines"].append(defn("nmv_1", blank_of("fld_1_2"))), rs(v).append(found("QnNo", "nmv_1", "inp_2_2"))),
           [("form-without-a-meaning", "act_2")])
@@ -894,9 +905,8 @@ def answers(term: dict) -> list[dict]:
     any_case("a refusal says a string input of a name that lists a name above it EXCEEDS a bound", "OExc",
              [lst_of("nmv_1", it_fld("fld_1_1")), lst_of("nmv_2", V("Ite", "ItNmv", "nmv_1"), it_fld("fld_1_2"))],
              [(RENAME, ["L1", "b"], put_name("L1", "b")), (RENAME, ["LLLL", "c"], "refused unknown-list"), (RENAME, ["L1", "bbbb"], "refused unknown-list")])
-    any_case("a refusal says a string input of a name that lists a name below it EXCEEDS a bound: the name below is not read", "OExc",
-             [lst_of("nmv_2", V("Ite", "ItNmv", "nmv_1"), it_fld("fld_1_2")), lst_of("nmv_1", it_fld("fld_1_1"))],
-             [(RENAME, ["L1", "b"], put_name("L1", "b")), (RENAME, ["LLLL", "c"], "refused invalid-request"), (RENAME, ["L1", "bbbb"], "refused unknown-list")])
+    case("a line lists names no line lists, and no rule says its name: no fault", lambda v: v["lines"].append(lst_of("nmv_2", V("Ite", "ItNmv", "nmv_1"), V("Ite", "ItNmv", "nmv_3"))),
+         [(RENAME, ["L1", "b"], put_name("L1", "b"))])
     # a value that is a member of a value set is the member's word
     case("a refusal says a name EQUALS a member of a value set",
          lambda v: (refusals(v, [3, 0, 1, 2, 4]), rs(v).append(run("RRefuse", a=RENAME, cond=C1(cmp_(ref("inp_2_2"), "OEq", V("Val", "VLat", V("UVal", "UMember", "mem_1")))), rfs="rfs_2_4"))),

@@ -773,7 +773,14 @@ def definition_defs() -> list[dict]:
                  any_of(prim("lists.map", lam("nr", TY("NameRec"), and_(eqs(get("NameRec", "name", V("nr")), V("n")), eqs(get("NameRec", "rec", V("nr")), V("r")))), V("nrs"))),
                  "a line defines the name, and of this record"))
     parts = get("DefParts", "parts", get("NameDef", "body", V("nd")))
-    once = call("eqZ", prim("lists.length", prim("lists.filter", lam("nr", TY("NameRec"), eqs(get("NameRec", "name", V("nr")), get("NameDef", "name", V("nd")))), call("nameRecs", V("ls")))), num(1))
+    out.append(F("saidNames", [("ls", L(TT("Line")))], L(S),
+                 prim("lists.concat2", prim("lists.map", lam("nr", TY("NameRec"), get("NameRec", "name", V("nr"))), call("nameRecs", V("ls"))),
+                      prim("lists.bind", V("ls"), lam("l", TT("Line"), tcases("Line", V("l"), [("LList", "x", TT("LListArgs"), lst(tget("LListArgs", "nmv", V("x"))))], default=lst())))),
+                 "the names the Term lines say, by a condition or as a list, each as often as a line says it"))
+    out.append(F("saidOnce", [("ls", L(TT("Line"))), ("n", S)], B,
+                 call("eqZ", prim("lists.length", prim("lists.filter", lam("m", S, eqs(V("m"), V("n"))), call("saidNames", V("ls")))), num(1)),
+                 "one line alone says the name"))
+    once = call("saidOnce", V("ls"), get("NameDef", "name", V("nd")))
     own = all_of(prim("lists.map", lam("r", S, eqs(V("r"), get("NameDef", "rec", V("nd")))), prim("lists.bind", parts, lam("p", TT("Prt"), call("partRecs", V("p"))))))
     above = all_of(prim("lists.map", lam("m", S, and_(call("nameOf", call("nameRecs", V("ls")), V("m"), get("NameDef", "rec", V("nd"))), any_of(prim("lists.map", lam("k", S, eqs(V("k"), V("m"))), V("acc"))))),
                         prim("lists.bind", parts, lam("p", TT("Prt"), call("partLeans", V("p"))))))
@@ -783,14 +790,18 @@ def definition_defs() -> list[dict]:
                       lst(), call("definedLines", V("ls"))),
                  "the names that are read: a name one line alone defines, each of whose parts is said of the line's own record and leans only on names of that record an earlier line of the page defines and that are read themselves "
                  "(a name two lines define, one that reads another record, one that leans on itself, on a line below its own or on a name no line defines is not)"))
-    # the names a Term line says as a list (step 7): each line's items, a name whose own line lists more said by that line's items (a name no line above lists says none)
+    # the names a Term line says as a list (step 7): each line's items, a name whose own line lists more said by that line's items. A line is read where it alone says its name and each name among its
+    # items is one a line above lists and that is read itself; a line that is not read is no list, so a rule that says its name has no meaning (form-without-a-meaning). The line by itself is no fault:
+    # a page lists calls in the same form (Party Identity's reasoned action: an admitted suspend, an admitted reinstate OR an admitted close), and no comparison of an input leans on those
     items_of = lambda acc, n: match(prim("lists.find", lam("d", TY("ListDecl"), eqs(get("ListDecl", "name", V("d")), n)), acc), lst(), "d", TY("ListDecl"), get("ListDecl", "items", V("d")))
     flat = lambda acc, is_: prim("lists.bind", is_, lam("i", TT("Ite"), tcases("Ite", V("i"), [("ItNmv", "m", S, items_of(acc, V("m")))], default=lst(V("i")))))
+    listed = lambda acc, i_: tcases("Ite", i_, [("ItNmv", "m", S, any_of(prim("lists.map", lam("d", TY("ListDecl"), eqs(get("ListDecl", "name", V("d")), V("m"))), acc)))], default=TRUE)
     out.append(F("listsOf", [("ls", L(TT("Line")))], L(TY("ListDecl")),
                  prim("lists.foldl", lam("acc", L(TY("ListDecl")), lam("l", TT("Line"), tcases("Line", V("l"), [
-                     ("LList", "x", TT("LListArgs"), prim("lists.concat2", V("acc"), lst(rec("ListDecl", name=tget("LListArgs", "nmv", V("x")), items=flat(V("acc"), tget("LListArgs", "ite", V("x")))))))],
+                     ("LList", "x", TT("LListArgs"), ite(and_(call("saidOnce", V("ls"), tget("LListArgs", "nmv", V("x"))), all_of(prim("lists.map", lam("i", TT("Ite"), listed(V("acc"), V("i"))), tget("LListArgs", "ite", V("x"))))),
+                         prim("lists.concat2", V("acc"), lst(rec("ListDecl", name=tget("LListArgs", "nmv", V("x")), items=flat(V("acc"), tget("LListArgs", "ite", V("x")))))), V("acc")))],
                      default=V("acc")))), lst(), V("ls")),
-                 "the names the Term lines say as a list, each with its items, in the order of the page"))
+                 "the names the Term lines say as a list that are read, each with its items, in the order of the page (a name two lines say, and one that leans on a name no line above lists, is not)"))
     return out
 
 

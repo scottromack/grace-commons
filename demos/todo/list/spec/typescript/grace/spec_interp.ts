@@ -1832,10 +1832,23 @@ export function listCovers (cx: Ctx, n: string, k: number) : any {
 }
 
 /**
- * the names the Term lines say as a list, each with its items, in the order of the page
+ * the names the Term lines say as a list that are read, each with its items, in the order of the page (a name two lines say, and one that leans on a name no line above lists, is not)
  */
 export function listsOf (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
-  function _hoist_grace_spec_interp_listsOf_1 (acc: ReadonlyArray<ListDecl>, i: $type_spec_tree.Ite, v1: $type_spec_tree.Ite) : any {
+  function _hoist_grace_spec_interp_listsOf_1 (acc: ReadonlyArray<ListDecl>, v1: $type_spec_tree.Ite) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "ItNmv" :
+        return ((m: any) => $mod_core_lib_lists.foldl (
+          (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+          false,
+          $mod_core_lib_lists.map ((d: any) => eqStr (d.name, m), acc))) ((u as any).value);
+        default:
+        return true;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_listsOf_2 (acc: ReadonlyArray<ListDecl>, i: $type_spec_tree.Ite, v1: $type_spec_tree.Ite) : any {
     return ((u) => {
       switch ((u as any).tag) {
         case "ItNmv" :
@@ -1845,21 +1858,29 @@ export function listsOf (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
       }
     }) (v1);
   }
-  function _hoist_grace_spec_interp_listsOf_2 (acc: ReadonlyArray<ListDecl>, v1: $type_spec_tree.Line) : any {
+  function _hoist_grace_spec_interp_listsOf_3 (acc: ReadonlyArray<ListDecl>, ls: ReadonlyArray<$type_spec_tree.Line>, v1: $type_spec_tree.Line) : any {
     return ((u) => {
       switch ((u as any).tag) {
         case "LList" :
-        return ((x: any) => $mod_core_lib_lists.concat2 (
-          acc,
-          [{
-            name : x.nmv,
-            items : $mod_core_lib_lists.bind (x.ite, (i: any) => _hoist_grace_spec_interp_listsOf_1 (acc, i, i))}])) ((u as any).value);
+        return ((x: any) => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_logic.and (
+            saidOnce (ls, x.nmv),
+            $mod_core_lib_lists.foldl (
+              (a: any, b: any) => $mod_core_lib_logic.and (a, b),
+              true,
+              $mod_core_lib_lists.map ((i: any) => _hoist_grace_spec_interp_listsOf_1 (acc, i), x.ite))),
+          () => $mod_core_lib_lists.concat2 (
+            acc,
+            [{
+              name : x.nmv,
+              items : $mod_core_lib_lists.bind (x.ite, (i: any) => _hoist_grace_spec_interp_listsOf_2 (acc, i, i))}]),
+          () => acc)) ((u as any).value);
         default:
         return acc;
       }
     }) (v1);
   }
-  return $mod_core_lib_lists.foldl ((acc: any, l: any) => _hoist_grace_spec_interp_listsOf_2 (acc, l), ([] as any), ls);
+  return $mod_core_lib_lists.foldl ((acc: any, l: any) => _hoist_grace_spec_interp_listsOf_3 (acc, ls, l), ([] as any), ls);
 }
 
 /**
@@ -2080,7 +2101,7 @@ export function okNames (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
     (acc: any, nd: any) => $mod_core_lib_logic.ifElse (
       $mod_core_lib_logic.and (
         $mod_core_lib_logic.and (
-          eqZ ($mod_core_lib_lists.length ($mod_core_lib_lists.filter ((nr: any) => eqStr (nr.name, nd.name), nameRecs (ls))), 1),
+          saidOnce (ls, nd.name),
           $mod_core_lib_lists.foldl (
             (a: any, b: any) => $mod_core_lib_logic.and (a, b),
             true,
@@ -2930,6 +2951,32 @@ export function replacedPut (cx: Ctx, r: string) : any {
           (cs: any, p: any) => $mod_core_lib_logic.ifElse (eqStr (p.rec, r), () => setCell (cs, p.fld, p.value), () => cs),
           s.cells,
           replSteps (cx))}} as any)]);
+}
+
+/**
+ * the names the Term lines say, by a condition or as a list, each as often as a line says it
+ */
+export function saidNames (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
+  function _hoist_grace_spec_interp_saidNames_1 (v1: $type_spec_tree.Line) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "LList" :
+        return ((x: any) => [x.nmv]) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.concat2 (
+    $mod_core_lib_lists.map ((nr: any) => nr.name, nameRecs (ls)),
+    $mod_core_lib_lists.bind (ls, (l: any) => _hoist_grace_spec_interp_saidNames_1 (l)));
+}
+
+/**
+ * one line alone says the name
+ */
+export function saidOnce (ls: ReadonlyArray<$type_spec_tree.Line>, n: string) : boolean {
+  return eqZ ($mod_core_lib_lists.length ($mod_core_lib_lists.filter ((m: any) => eqStr (m, n), saidNames (ls))), 1);
 }
 
 /**
