@@ -91,10 +91,14 @@ def checks(run: Path) -> dict:
     ps = planted.plants(term)
     cases = planted.answers(term)
     specs = {"List": term, **{name: t for name, t, _ in ps}, **{f"answers: {c['name']}": c["term"] for c in cases}}
-    got = in_run_folder(run, "check.ts", {"plants.json": json.dumps(specs), "answers.json": json.dumps(cases)})
+    defs = []
+    for page in ("credential", "task"):      # the names a Term line defines by a condition: the constants the rules say them by, and a name no line defines
+        t, _ = spec_term.spec_term(ROOT / "library" / "atoms" / f"{page}.idd")
+        defs.append({"page": page, "term": t, "names": spec_term.definition_names(ROOT / "library" / "atoms" / f"{page}.idd") + ["nmv_0"]})
+    got = in_run_folder(run, "check.ts", {"plants.json": json.dumps(specs), "answers.json": json.dumps(cases), "defs.json": json.dumps(defs)})
     expect = {**{name: sorted(e) for name, _, e in ps}, **{f"answers: {c['name']}": [] for c in cases}}
     return {"problems": got["problems"], "expect": expect, "ms": got["ms"], "answers": got["answers"],
-            "answers expect": {c["name"]: [k["expect"] for k in c["calls"]] for c in cases}}
+            "answers expect": {c["name"]: [k["expect"] for k in c["calls"]] for c in cases}, "defs": got["defs"]}
 
 
 def calls(run: Path) -> dict:

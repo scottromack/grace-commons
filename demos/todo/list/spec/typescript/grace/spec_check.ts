@@ -529,7 +529,7 @@ export function check (sp: $type_spec_interp.Spec) : any {
   const infos = infosOf (ds, sp.rules);
   return $mod_core_lib_lists.concat2 (
     $mod_core_lib_lists.bind (ds.acts, (a: any) => checkAction (ds, sp.rules, a, infos)),
-    $mod_core_lib_lists.concat2 (specPoints (sp.rules), unreadPoints (sp)));
+    $mod_core_lib_lists.concat2 (specPoints (sp.rules), $mod_core_lib_lists.concat2 (unreadPoints (sp), definitionPoints (sp))));
 }
 
 /**
@@ -794,6 +794,97 @@ export function coveredBy (ans: ReadonlyArray<RInfo>, case_: ReadonlyArray<Lit>)
     (a: any, b: any) => $mod_core_lib_logic.or (a, b),
     false,
     $mod_core_lib_lists.map ((r: any) => holdsIn (case_, r.lits), ans));
+}
+
+/**
+ * the names the lines of a spec define, each as its line says it
+ */
+export function definedNames (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
+  function _hoist_grace_spec_check_definedNames_1 (v1: $type_spec_tree.Def) : ReadonlyArray<string> {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "DefOne" :
+        return ((x: any) => [x.nmv]) ((u as any).value);
+        case "DefAll" :
+        return ((x: any) => [x.nmv]) ((u as any).value);
+        case "DefAllOf" :
+        return ((x: any) => [x.nmv]) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_definedNames_2 (v1: $type_spec_tree.Line) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "LDef" :
+        return ((d: any) => _hoist_grace_spec_check_definedNames_1 (d)) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.bind (ls, (l: any) => _hoist_grace_spec_check_definedNames_2 (l));
+}
+
+/**
+ * points 33 and 34: no name is defined through itself, and every name a rule's condition leans on has a line that defines it
+ */
+export function definitionPoints (sp: $type_spec_interp.Spec) : any {
+  const rs = sp.rules;
+  const leaned = distinctNames ($mod_core_lib_lists.bind (rs, (r: any) => ruleNames (r)));
+  const ls = sp.lines;
+  return $mod_core_lib_lists.concat2 (
+    $mod_core_lib_lists.bind (
+      distinctNames (definedNames (ls)),
+      (n: any) => $mod_core_lib_logic.ifElse (
+        $mod_core_lib_lists.foldl (
+          (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+          false,
+          $mod_core_lib_lists.map ((m: any) => $mod_spec_interp.eqStr (m, n), reaches (ls, n))),
+        () => [{
+          point : "definition-ring",
+          action : n,
+          at : ([] as any),
+          missing : ([] as any)}],
+        () => ([] as any))),
+    $mod_core_lib_lists.bind (
+      leaned,
+      (n: any) => $mod_core_lib_optionals.match (
+        $mod_spec_interp.definitionOf (ls, n),
+        () => [{
+          point : "definition-undefined",
+          action : n,
+          at : $mod_core_lib_lists.bind (
+            $mod_spec_interp.indices ($mod_core_lib_lists.length (rs)),
+            (i: any) => $mod_core_lib_optionals.match (
+              $mod_core_lib_lists.at ($mod_core_lib_math.sub (i, 1), rs),
+              () => ([] as any),
+              (r: any) => $mod_core_lib_logic.ifElse (
+                $mod_core_lib_lists.foldl (
+                  (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+                  false,
+                  $mod_core_lib_lists.map ((m: any) => $mod_spec_interp.eqStr (m, n), ruleNames (r))),
+                () => [i],
+                () => ([] as any)))),
+          missing : ([] as any)}],
+        (d: any) => ([] as any))));
+}
+
+/**
+ * a list of names without its repeats, in the order of first saying
+ */
+export function distinctNames (ns: ReadonlyArray<string>) : any {
+  return $mod_core_lib_lists.foldl (
+    (acc: any, n: any) => $mod_core_lib_logic.ifElse (
+      $mod_core_lib_lists.foldl (
+        (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+        false,
+        $mod_core_lib_lists.map ((x: any) => $mod_spec_interp.eqStr (x, n), acc)),
+      () => acc,
+      () => $mod_core_lib_lists.concat2 (acc, [n])),
+    ([] as any),
+    ns);
 }
 
 /**
@@ -1230,6 +1321,16 @@ export function keyPoints (ds: $type_spec_interp.Decls, a: $type_spec_interp.Act
           action : a.name,
           at : [r.at],
           missing : ([] as any)}])));
+}
+
+/**
+ * the names the definition of a name leans on, none for a name no line defines
+ */
+export function leansOn (ls: ReadonlyArray<$type_spec_tree.Line>, n: string) : any {
+  return $mod_core_lib_optionals.match (
+    $mod_spec_interp.definitionOf (ls, n),
+    () => ([] as any),
+    (d: any) => $mod_core_lib_lists.bind (d.parts, (p: any) => prtNames (p)));
 }
 
 /**
@@ -1723,6 +1824,46 @@ export function offLinePoints (a: $type_spec_interp.ActDecl, infos: ReadonlyArra
 }
 
 /**
+ * the names a part of a condition leans on as a condition of one record (`the task is removed`, `an effective-active credential EXISTS`)
+ */
+export function prtNames (p: $type_spec_tree.Prt) : any {
+  function _hoist_grace_spec_check_prtNames_1 (v1: $type_spec_tree.UPrt) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "UIs" :
+        return ((x: any) => [x.nmv]) ((u as any).value);
+        case "UIsNot" :
+        return ((x: any) => [x.nmv]) ((u as any).value);
+        case "UFound" :
+        return ((x: any) => [x.nmv]) ((u as any).value);
+        case "UFoundFor" :
+        return ((x: any) => [x.nmv]) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "PU" :
+      return ((u: any) => _hoist_grace_spec_check_prtNames_1 (u)) ((u as any).value);
+      default:
+      return ([] as any);
+    }
+  }) (p);
+}
+
+/**
+ * every name a name's definition leans on, straight or by another name's definition
+ */
+export function reaches (ls: ReadonlyArray<$type_spec_tree.Line>, n: string) : any {
+  return $mod_core_lib_lists.foldl (
+    (acc: any, i: any) => distinctNames ($mod_core_lib_lists.concat2 (acc, $mod_core_lib_lists.bind (acc, (m: any) => leansOn (ls, m)))),
+    distinctNames (leansOn (ls, n)),
+    $mod_spec_interp.indices ($mod_core_lib_lists.length (definedNames (ls))));
+}
+
+/**
  * point 5: a rule that reads a field of the record the call names stands behind a refusal for the missing record by the key's own input (ahead of it on the refuses line, where the rule is a refusal), or says EXISTS of that input itself
  */
 export function readPoints (ds: $type_spec_interp.Decls, act: string, infos: ReadonlyArray<RInfo>) : any {
@@ -1879,6 +2020,44 @@ export function rfsPos (ds: $type_spec_interp.Decls, act: string, w: string) : a
         $mod_spec_interp.indices ($mod_core_lib_lists.length (d.refuses))),
       () => 0,
       (j: any) => j));
+}
+
+/**
+ * the names a rule's condition leans on: the conditions a rule of the fifth kind holds (a Cond of a rule that runs says no name)
+ */
+export function ruleNames (r: $type_spec_tree.Rule) : any {
+  function _hoist_grace_spec_check_ruleNames_1 (v1: $type_spec_tree.Cnn) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "CnnU" :
+        return ((c: any) => ucndNames (c)) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_ruleNames_2 (v1: $type_spec_tree.Lat) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "LCnd" :
+        return ((y: any) => ucndNames (y.ucnd)) ((u as any).value);
+        case "LBoth" :
+        return ((y: any) => ucndNames (y.ucnd)) ((u as any).value);
+        case "LOnly" :
+        return ((y: any) => _hoist_grace_spec_check_ruleNames_1 (y.cnn)) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "PLat" :
+      return ((x: any) => _hoist_grace_spec_check_ruleNames_2 (x.lat)) ((u as any).value);
+      default:
+      return ([] as any);
+    }
+  }) (r);
 }
 
 /**
@@ -2263,6 +2442,60 @@ export function takenOutPoints (ds: $type_spec_interp.Decls, act: string, rs: Re
       $mod_spec_interp.indices ($mod_core_lib_lists.length (rs)),
       rs),
     (x: any) => x);
+}
+
+/**
+ * the names a condition no run gives a meaning yet leans on
+ */
+export function ucndNames (c: $type_spec_tree.UCnd) : any {
+  function _hoist_grace_spec_check_ucndNames_1 (v1: $type_spec_tree.UPrt) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "UIs" :
+        return ((x: any) => [x.nmv]) ((u as any).value);
+        case "UIsNot" :
+        return ((x: any) => [x.nmv]) ((u as any).value);
+        case "UFound" :
+        return ((x: any) => [x.nmv]) ((u as any).value);
+        case "UFoundFor" :
+        return ((x: any) => [x.nmv]) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_ucndNames_2 (v1: $type_spec_tree.PrtA) : ReadonlyArray<string> {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "PrtAOf" :
+        return ((p: any) => prtNames (p)) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_ucndNames_3 (v1: $type_spec_tree.PrtO) : ReadonlyArray<string> {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "PrtOOf" :
+        return ((p: any) => prtNames (p)) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "UOne" :
+      return ((u: any) => _hoist_grace_spec_check_ucndNames_1 (u)) ((u as any).value);
+      case "UAnd" :
+      return ((x: any) => $mod_core_lib_lists.concat2 (prtNames (x.prt), $mod_core_lib_lists.bind (x.prta, (a: any) => _hoist_grace_spec_check_ucndNames_2 (a)))) ((u as any).value);
+      case "UOr" :
+      return ((x: any) => $mod_core_lib_lists.concat2 (prtNames (x.prt), $mod_core_lib_lists.bind (x.prto, (a: any) => _hoist_grace_spec_check_ucndNames_3 (a)))) ((u as any).value);
+      default:
+      return (() => { throw new Error('unmatched case'); }) ();
+    }
+  }) (c);
 }
 
 /**

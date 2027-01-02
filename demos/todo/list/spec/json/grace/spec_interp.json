@@ -14,6 +14,51 @@
  "definitions": [
   {
    "type": {
+    "name": "grace.spec_interp.DefParts",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "andJoin",
+          "type": {
+           "literal": "boolean"
+          }
+         },
+         {
+          "name": "parts",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.Prt"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "what a Term line that defines a name by a condition says, as a rule's condition says it: its parts, each a comparison of a stored field (PCmp, CmpOf) or a named condition of the record (PU, UIs), and whether they hold together (AND) or one is enough (OR)"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
     "name": "grace.spec_interp.Input",
     "body": {
      "variables": [],
@@ -12359,6 +12404,1430 @@
          "value": {
           "literal": {
            "string": "a condition of a rule holds"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "term": {
+    "name": "grace.spec_interp.definedVal",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "r",
+       "type": {
+        "literal": "string"
+       },
+       "isLazy": false
+      },
+      {
+       "name": "v",
+       "type": {
+        "variable": "grace.spec_tree.DVal"
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "variable": "grace.spec_tree.Val"
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "r",
+        "domain": {
+         "literal": "string"
+        },
+        "body": {
+         "lambda": {
+          "parameter": "v",
+          "domain": {
+           "variable": "grace.spec_tree.DVal"
+          },
+          "body": {
+           "application": {
+            "function": {
+             "cases": {
+              "typeName": "grace.spec_tree.DVal",
+              "default": null,
+              "cases": [
+               {
+                "name": "DvBlank",
+                "handler": {
+                 "lambda": {
+                  "parameter": "u",
+                  "domain": {
+                   "literal": "string"
+                  },
+                  "body": {
+                   "inject": {
+                    "typeName": "grace.spec_tree.Val",
+                    "field": {
+                     "name": "VBlank",
+                     "term": "unit"
+                    }
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "name": "DvMem",
+                "handler": {
+                 "lambda": {
+                  "parameter": "x",
+                  "domain": {
+                   "variable": "grace.spec_tree.DvMemArgs"
+                  },
+                  "body": {
+                   "inject": {
+                    "typeName": "grace.spec_tree.Val",
+                    "field": {
+                     "name": "VLat",
+                     "term": {
+                      "inject": {
+                       "typeName": "grace.spec_tree.UVal",
+                       "field": {
+                        "name": "UMember",
+                        "term": {
+                         "application": {
+                          "function": {
+                           "project": {
+                            "typeName": "grace.spec_tree.DvMemArgs",
+                            "fieldName": "mem"
+                           }
+                          },
+                          "argument": {
+                           "variable": "x"
+                          }
+                         }
+                        }
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "name": "DvBnd",
+                "handler": {
+                 "lambda": {
+                  "parameter": "x",
+                  "domain": {
+                   "variable": "grace.spec_tree.DvBndArgs"
+                  },
+                  "body": {
+                   "inject": {
+                    "typeName": "grace.spec_tree.Val",
+                    "field": {
+                     "name": "VBound",
+                     "term": {
+                      "application": {
+                       "function": {
+                        "project": {
+                         "typeName": "grace.spec_tree.DvBndArgs",
+                         "fieldName": "bnd"
+                        }
+                       },
+                       "argument": {
+                        "variable": "x"
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               },
+               {
+                "name": "DvFld",
+                "handler": {
+                 "lambda": {
+                  "parameter": "x",
+                  "domain": {
+                   "variable": "grace.spec_tree.DvFldArgs"
+                  },
+                  "body": {
+                   "inject": {
+                    "typeName": "grace.spec_tree.Val",
+                    "field": {
+                     "name": "VStored",
+                     "term": {
+                      "record": {
+                       "typeName": "grace.spec_tree.VStoredArgs",
+                       "fields": [
+                        {
+                         "name": "r",
+                         "term": {
+                          "variable": "r"
+                         }
+                        },
+                        {
+                         "name": "fld",
+                         "term": {
+                          "application": {
+                           "function": {
+                            "project": {
+                             "typeName": "grace.spec_tree.DvFldArgs",
+                             "fieldName": "fld"
+                            }
+                           },
+                           "argument": {
+                            "variable": "x"
+                           }
+                          }
+                         }
+                        }
+                       ]
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            },
+            "argument": {
+             "variable": "v"
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "the value a definition's comparison names, as a rule's value"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "term": {
+    "name": "grace.spec_interp.definedPart",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "p",
+       "type": {
+        "variable": "grace.spec_tree.DPrt"
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "variable": "grace.spec_tree.Prt"
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "p",
+        "domain": {
+         "variable": "grace.spec_tree.DPrt"
+        },
+        "body": {
+         "application": {
+          "function": {
+           "cases": {
+            "typeName": "grace.spec_tree.DPrt",
+            "default": null,
+            "cases": [
+             {
+              "name": "DpCmp",
+              "handler": {
+               "lambda": {
+                "parameter": "x",
+                "domain": {
+                 "variable": "grace.spec_tree.DpCmpArgs"
+                },
+                "body": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Prt",
+                  "field": {
+                   "name": "PCmp",
+                   "term": {
+                    "inject": {
+                     "typeName": "grace.spec_tree.Cmp",
+                     "field": {
+                      "name": "CmpOf",
+                      "term": {
+                       "record": {
+                        "typeName": "grace.spec_tree.CmpOfArgs",
+                        "fields": [
+                         {
+                          "name": "val",
+                          "term": {
+                           "inject": {
+                            "typeName": "grace.spec_tree.Val",
+                            "field": {
+                             "name": "VStored",
+                             "term": {
+                              "record": {
+                               "typeName": "grace.spec_tree.VStoredArgs",
+                               "fields": [
+                                {
+                                 "name": "r",
+                                 "term": {
+                                  "application": {
+                                   "function": {
+                                    "project": {
+                                     "typeName": "grace.spec_tree.DpCmpArgs",
+                                     "fieldName": "r"
+                                    }
+                                   },
+                                   "argument": {
+                                    "variable": "x"
+                                   }
+                                  }
+                                 }
+                                },
+                                {
+                                 "name": "fld",
+                                 "term": {
+                                  "application": {
+                                   "function": {
+                                    "project": {
+                                     "typeName": "grace.spec_tree.DpCmpArgs",
+                                     "fieldName": "fld"
+                                    }
+                                   },
+                                   "argument": {
+                                    "variable": "x"
+                                   }
+                                  }
+                                 }
+                                }
+                               ]
+                              }
+                             }
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "op",
+                          "term": {
+                           "application": {
+                            "function": {
+                             "project": {
+                              "typeName": "grace.spec_tree.DpCmpArgs",
+                              "fieldName": "op"
+                             }
+                            },
+                            "argument": {
+                             "variable": "x"
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "val2",
+                          "term": {
+                           "application": {
+                            "function": {
+                             "application": {
+                              "function": {
+                               "variable": "grace.spec_interp.definedVal"
+                              },
+                              "argument": {
+                               "application": {
+                                "function": {
+                                 "project": {
+                                  "typeName": "grace.spec_tree.DpCmpArgs",
+                                  "fieldName": "r"
+                                 }
+                                },
+                                "argument": {
+                                 "variable": "x"
+                                }
+                               }
+                              }
+                             }
+                            },
+                            "argument": {
+                             "application": {
+                              "function": {
+                               "project": {
+                                "typeName": "grace.spec_tree.DpCmpArgs",
+                                "fieldName": "dval"
+                               }
+                              },
+                              "argument": {
+                               "variable": "x"
+                              }
+                             }
+                            }
+                           }
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             },
+             {
+              "name": "DpPre",
+              "handler": {
+               "lambda": {
+                "parameter": "x",
+                "domain": {
+                 "variable": "grace.spec_tree.DpPreArgs"
+                },
+                "body": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Prt",
+                  "field": {
+                   "name": "PCmp",
+                   "term": {
+                    "inject": {
+                     "typeName": "grace.spec_tree.Cmp",
+                     "field": {
+                      "name": "CmpOf",
+                      "term": {
+                       "record": {
+                        "typeName": "grace.spec_tree.CmpOfArgs",
+                        "fields": [
+                         {
+                          "name": "val",
+                          "term": {
+                           "inject": {
+                            "typeName": "grace.spec_tree.Val",
+                            "field": {
+                             "name": "VLat",
+                             "term": {
+                              "inject": {
+                               "typeName": "grace.spec_tree.UVal",
+                               "field": {
+                                "name": "UNow",
+                                "term": "unit"
+                               }
+                              }
+                             }
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "op",
+                          "term": {
+                           "inject": {
+                            "typeName": "grace.spec_tree.Op",
+                            "field": {
+                             "name": "OPre",
+                             "term": "unit"
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "val2",
+                          "term": {
+                           "inject": {
+                            "typeName": "grace.spec_tree.Val",
+                            "field": {
+                             "name": "VStored",
+                             "term": {
+                              "record": {
+                               "typeName": "grace.spec_tree.VStoredArgs",
+                               "fields": [
+                                {
+                                 "name": "r",
+                                 "term": {
+                                  "application": {
+                                   "function": {
+                                    "project": {
+                                     "typeName": "grace.spec_tree.DpPreArgs",
+                                     "fieldName": "r"
+                                    }
+                                   },
+                                   "argument": {
+                                    "variable": "x"
+                                   }
+                                  }
+                                 }
+                                },
+                                {
+                                 "name": "fld",
+                                 "term": {
+                                  "application": {
+                                   "function": {
+                                    "project": {
+                                     "typeName": "grace.spec_tree.DpPreArgs",
+                                     "fieldName": "fld"
+                                    }
+                                   },
+                                   "argument": {
+                                    "variable": "x"
+                                   }
+                                  }
+                                 }
+                                }
+                               ]
+                              }
+                             }
+                            }
+                           }
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             },
+             {
+              "name": "DpNpre",
+              "handler": {
+               "lambda": {
+                "parameter": "x",
+                "domain": {
+                 "variable": "grace.spec_tree.DpNpreArgs"
+                },
+                "body": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Prt",
+                  "field": {
+                   "name": "PCmp",
+                   "term": {
+                    "inject": {
+                     "typeName": "grace.spec_tree.Cmp",
+                     "field": {
+                      "name": "CmpOf",
+                      "term": {
+                       "record": {
+                        "typeName": "grace.spec_tree.CmpOfArgs",
+                        "fields": [
+                         {
+                          "name": "val",
+                          "term": {
+                           "inject": {
+                            "typeName": "grace.spec_tree.Val",
+                            "field": {
+                             "name": "VLat",
+                             "term": {
+                              "inject": {
+                               "typeName": "grace.spec_tree.UVal",
+                               "field": {
+                                "name": "UNow",
+                                "term": "unit"
+                               }
+                              }
+                             }
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "op",
+                          "term": {
+                           "inject": {
+                            "typeName": "grace.spec_tree.Op",
+                            "field": {
+                             "name": "ONpre",
+                             "term": "unit"
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "val2",
+                          "term": {
+                           "inject": {
+                            "typeName": "grace.spec_tree.Val",
+                            "field": {
+                             "name": "VStored",
+                             "term": {
+                              "record": {
+                               "typeName": "grace.spec_tree.VStoredArgs",
+                               "fields": [
+                                {
+                                 "name": "r",
+                                 "term": {
+                                  "application": {
+                                   "function": {
+                                    "project": {
+                                     "typeName": "grace.spec_tree.DpNpreArgs",
+                                     "fieldName": "r"
+                                    }
+                                   },
+                                   "argument": {
+                                    "variable": "x"
+                                   }
+                                  }
+                                 }
+                                },
+                                {
+                                 "name": "fld",
+                                 "term": {
+                                  "application": {
+                                   "function": {
+                                    "project": {
+                                     "typeName": "grace.spec_tree.DpNpreArgs",
+                                     "fieldName": "fld"
+                                    }
+                                   },
+                                   "argument": {
+                                    "variable": "x"
+                                   }
+                                  }
+                                 }
+                                }
+                               ]
+                              }
+                             }
+                            }
+                           }
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             },
+             {
+              "name": "DpIs",
+              "handler": {
+               "lambda": {
+                "parameter": "x",
+                "domain": {
+                 "variable": "grace.spec_tree.DpIsArgs"
+                },
+                "body": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Prt",
+                  "field": {
+                   "name": "PU",
+                   "term": {
+                    "inject": {
+                     "typeName": "grace.spec_tree.UPrt",
+                     "field": {
+                      "name": "UIs",
+                      "term": {
+                       "record": {
+                        "typeName": "grace.spec_tree.UIsArgs",
+                        "fields": [
+                         {
+                          "name": "r",
+                          "term": {
+                           "application": {
+                            "function": {
+                             "project": {
+                              "typeName": "grace.spec_tree.DpIsArgs",
+                              "fieldName": "r"
+                             }
+                            },
+                            "argument": {
+                             "variable": "x"
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "nmv",
+                          "term": {
+                           "application": {
+                            "function": {
+                             "project": {
+                              "typeName": "grace.spec_tree.DpIsArgs",
+                              "fieldName": "nmv"
+                             }
+                            },
+                            "argument": {
+                             "variable": "x"
+                            }
+                           }
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             },
+             {
+              "name": "DpIsNot",
+              "handler": {
+               "lambda": {
+                "parameter": "x",
+                "domain": {
+                 "variable": "grace.spec_tree.DpIsNotArgs"
+                },
+                "body": {
+                 "inject": {
+                  "typeName": "grace.spec_tree.Prt",
+                  "field": {
+                   "name": "PU",
+                   "term": {
+                    "inject": {
+                     "typeName": "grace.spec_tree.UPrt",
+                     "field": {
+                      "name": "UIsNot",
+                      "term": {
+                       "record": {
+                        "typeName": "grace.spec_tree.UIsNotArgs",
+                        "fields": [
+                         {
+                          "name": "r",
+                          "term": {
+                           "application": {
+                            "function": {
+                             "project": {
+                              "typeName": "grace.spec_tree.DpIsNotArgs",
+                              "fieldName": "r"
+                             }
+                            },
+                            "argument": {
+                             "variable": "x"
+                            }
+                           }
+                          }
+                         },
+                         {
+                          "name": "nmv",
+                          "term": {
+                           "application": {
+                            "function": {
+                             "project": {
+                              "typeName": "grace.spec_tree.DpIsNotArgs",
+                              "fieldName": "nmv"
+                             }
+                            },
+                            "argument": {
+                             "variable": "x"
+                            }
+                           }
+                          }
+                         }
+                        ]
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             }
+            ]
+           }
+          },
+          "argument": {
+           "variable": "p"
+          }
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "one part of a definition, as a part of a rule's condition: `whose expiry instant EQUALS blank` a comparison of the stored field (CmpOf), `now PRECEDES its expiry instant` the same of an instant (OPre, ONpre), `that is live` a named condition of the record (UIs, UIsNot)"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "term": {
+    "name": "grace.spec_interp.definedBody",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "c",
+       "type": {
+        "variable": "grace.spec_tree.Dcn"
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "variable": "grace.spec_interp.DefParts"
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "c",
+        "domain": {
+         "variable": "grace.spec_tree.Dcn"
+        },
+        "body": {
+         "application": {
+          "function": {
+           "cases": {
+            "typeName": "grace.spec_tree.Dcn",
+            "default": null,
+            "cases": [
+             {
+              "name": "DcOne",
+              "handler": {
+               "lambda": {
+                "parameter": "x",
+                "domain": {
+                 "variable": "grace.spec_tree.DcOneArgs"
+                },
+                "body": {
+                 "record": {
+                  "typeName": "grace.spec_interp.DefParts",
+                  "fields": [
+                   {
+                    "name": "andJoin",
+                    "term": {
+                     "literal": {
+                      "boolean": true
+                     }
+                    }
+                   },
+                   {
+                    "name": "parts",
+                    "term": {
+                     "list": [
+                      {
+                       "application": {
+                        "function": {
+                         "variable": "grace.spec_interp.definedPart"
+                        },
+                        "argument": {
+                         "application": {
+                          "function": {
+                           "project": {
+                            "typeName": "grace.spec_tree.DcOneArgs",
+                            "fieldName": "dprt"
+                           }
+                          },
+                          "argument": {
+                           "variable": "x"
+                          }
+                         }
+                        }
+                       }
+                      }
+                     ]
+                    }
+                   }
+                  ]
+                 }
+                }
+               }
+              }
+             },
+             {
+              "name": "DcAnd",
+              "handler": {
+               "lambda": {
+                "parameter": "x",
+                "domain": {
+                 "variable": "grace.spec_tree.DcAndArgs"
+                },
+                "body": {
+                 "record": {
+                  "typeName": "grace.spec_interp.DefParts",
+                  "fields": [
+                   {
+                    "name": "andJoin",
+                    "term": {
+                     "literal": {
+                      "boolean": true
+                     }
+                    }
+                   },
+                   {
+                    "name": "parts",
+                    "term": {
+                     "application": {
+                      "function": {
+                       "application": {
+                        "function": {
+                         "variable": "hydra.core.lib.lists.map"
+                        },
+                        "argument": {
+                         "lambda": {
+                          "parameter": "p",
+                          "domain": {
+                           "variable": "grace.spec_tree.DPrt"
+                          },
+                          "body": {
+                           "application": {
+                            "function": {
+                             "variable": "grace.spec_interp.definedPart"
+                            },
+                            "argument": {
+                             "variable": "p"
+                            }
+                           }
+                          }
+                         }
+                        }
+                       }
+                      },
+                      "argument": {
+                       "application": {
+                        "function": {
+                         "project": {
+                          "typeName": "grace.spec_tree.DcAndArgs",
+                          "fieldName": "dprt"
+                         }
+                        },
+                        "argument": {
+                         "variable": "x"
+                        }
+                       }
+                      }
+                     }
+                    }
+                   }
+                  ]
+                 }
+                }
+               }
+              }
+             },
+             {
+              "name": "DcOr",
+              "handler": {
+               "lambda": {
+                "parameter": "x",
+                "domain": {
+                 "variable": "grace.spec_tree.DcOrArgs"
+                },
+                "body": {
+                 "record": {
+                  "typeName": "grace.spec_interp.DefParts",
+                  "fields": [
+                   {
+                    "name": "andJoin",
+                    "term": {
+                     "literal": {
+                      "boolean": false
+                     }
+                    }
+                   },
+                   {
+                    "name": "parts",
+                    "term": {
+                     "application": {
+                      "function": {
+                       "application": {
+                        "function": {
+                         "variable": "hydra.core.lib.lists.map"
+                        },
+                        "argument": {
+                         "lambda": {
+                          "parameter": "p",
+                          "domain": {
+                           "variable": "grace.spec_tree.DPrt"
+                          },
+                          "body": {
+                           "application": {
+                            "function": {
+                             "variable": "grace.spec_interp.definedPart"
+                            },
+                            "argument": {
+                             "variable": "p"
+                            }
+                           }
+                          }
+                         }
+                        }
+                       }
+                      },
+                      "argument": {
+                       "application": {
+                        "function": {
+                         "project": {
+                          "typeName": "grace.spec_tree.DcOrArgs",
+                          "fieldName": "dprt"
+                         }
+                        },
+                        "argument": {
+                         "variable": "x"
+                        }
+                       }
+                      }
+                     }
+                    }
+                   }
+                  ]
+                 }
+                }
+               }
+              }
+             }
+            ]
+           }
+          },
+          "argument": {
+           "variable": "c"
+          }
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "the parts of a definition's condition and the joiner they are under"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "term": {
+    "name": "grace.spec_interp.definitionOf",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "ls",
+       "type": {
+        "list": {
+         "variable": "grace.spec_tree.Line"
+        }
+       },
+       "isLazy": false
+      },
+      {
+       "name": "n",
+       "type": {
+        "literal": "string"
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "optional": {
+        "variable": "grace.spec_interp.DefParts"
+       }
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "ls",
+        "domain": {
+         "list": {
+          "variable": "grace.spec_tree.Line"
+         }
+        },
+        "body": {
+         "lambda": {
+          "parameter": "n",
+          "domain": {
+           "literal": "string"
+          },
+          "body": {
+           "application": {
+            "function": {
+             "variable": "hydra.core.lib.lists.head"
+            },
+            "argument": {
+             "application": {
+              "function": {
+               "application": {
+                "function": {
+                 "variable": "hydra.core.lib.lists.bind"
+                },
+                "argument": {
+                 "variable": "ls"
+                }
+               }
+              },
+              "argument": {
+               "lambda": {
+                "parameter": "l",
+                "domain": {
+                 "variable": "grace.spec_tree.Line"
+                },
+                "body": {
+                 "application": {
+                  "function": {
+                   "cases": {
+                    "typeName": "grace.spec_tree.Line",
+                    "default": {
+                     "list": []
+                    },
+                    "cases": [
+                     {
+                      "name": "LDef",
+                      "handler": {
+                       "lambda": {
+                        "parameter": "d",
+                        "domain": {
+                         "variable": "grace.spec_tree.Def"
+                        },
+                        "body": {
+                         "application": {
+                          "function": {
+                           "cases": {
+                            "typeName": "grace.spec_tree.Def",
+                            "default": null,
+                            "cases": [
+                             {
+                              "name": "DefOne",
+                              "handler": {
+                               "lambda": {
+                                "parameter": "x",
+                                "domain": {
+                                 "variable": "grace.spec_tree.DefOneArgs"
+                                },
+                                "body": {
+                                 "application": {
+                                  "function": {
+                                   "application": {
+                                    "function": {
+                                     "application": {
+                                      "function": {
+                                       "variable": "hydra.core.lib.logic.ifElse"
+                                      },
+                                      "argument": {
+                                       "application": {
+                                        "function": {
+                                         "application": {
+                                          "function": {
+                                           "variable": "grace.spec_interp.eqStr"
+                                          },
+                                          "argument": {
+                                           "application": {
+                                            "function": {
+                                             "project": {
+                                              "typeName": "grace.spec_tree.DefOneArgs",
+                                              "fieldName": "nmv"
+                                             }
+                                            },
+                                            "argument": {
+                                             "variable": "x"
+                                            }
+                                           }
+                                          }
+                                         }
+                                        },
+                                        "argument": {
+                                         "variable": "n"
+                                        }
+                                       }
+                                      }
+                                     }
+                                    },
+                                    "argument": {
+                                     "list": [
+                                      {
+                                       "application": {
+                                        "function": {
+                                         "variable": "grace.spec_interp.definedBody"
+                                        },
+                                        "argument": {
+                                         "application": {
+                                          "function": {
+                                           "project": {
+                                            "typeName": "grace.spec_tree.DefOneArgs",
+                                            "fieldName": "dcn"
+                                           }
+                                          },
+                                          "argument": {
+                                           "variable": "x"
+                                          }
+                                         }
+                                        }
+                                       }
+                                      }
+                                     ]
+                                    }
+                                   }
+                                  },
+                                  "argument": {
+                                   "list": []
+                                  }
+                                 }
+                                }
+                               }
+                              }
+                             },
+                             {
+                              "name": "DefAll",
+                              "handler": {
+                               "lambda": {
+                                "parameter": "x",
+                                "domain": {
+                                 "variable": "grace.spec_tree.DefAllArgs"
+                                },
+                                "body": {
+                                 "application": {
+                                  "function": {
+                                   "application": {
+                                    "function": {
+                                     "application": {
+                                      "function": {
+                                       "variable": "hydra.core.lib.logic.ifElse"
+                                      },
+                                      "argument": {
+                                       "application": {
+                                        "function": {
+                                         "application": {
+                                          "function": {
+                                           "variable": "grace.spec_interp.eqStr"
+                                          },
+                                          "argument": {
+                                           "application": {
+                                            "function": {
+                                             "project": {
+                                              "typeName": "grace.spec_tree.DefAllArgs",
+                                              "fieldName": "nmv"
+                                             }
+                                            },
+                                            "argument": {
+                                             "variable": "x"
+                                            }
+                                           }
+                                          }
+                                         }
+                                        },
+                                        "argument": {
+                                         "variable": "n"
+                                        }
+                                       }
+                                      }
+                                     }
+                                    },
+                                    "argument": {
+                                     "list": [
+                                      {
+                                       "application": {
+                                        "function": {
+                                         "variable": "grace.spec_interp.definedBody"
+                                        },
+                                        "argument": {
+                                         "application": {
+                                          "function": {
+                                           "project": {
+                                            "typeName": "grace.spec_tree.DefAllArgs",
+                                            "fieldName": "dcn"
+                                           }
+                                          },
+                                          "argument": {
+                                           "variable": "x"
+                                          }
+                                         }
+                                        }
+                                       }
+                                      }
+                                     ]
+                                    }
+                                   }
+                                  },
+                                  "argument": {
+                                   "list": []
+                                  }
+                                 }
+                                }
+                               }
+                              }
+                             },
+                             {
+                              "name": "DefAllOf",
+                              "handler": {
+                               "lambda": {
+                                "parameter": "x",
+                                "domain": {
+                                 "variable": "grace.spec_tree.DefAllOfArgs"
+                                },
+                                "body": {
+                                 "application": {
+                                  "function": {
+                                   "application": {
+                                    "function": {
+                                     "application": {
+                                      "function": {
+                                       "variable": "hydra.core.lib.logic.ifElse"
+                                      },
+                                      "argument": {
+                                       "application": {
+                                        "function": {
+                                         "application": {
+                                          "function": {
+                                           "variable": "grace.spec_interp.eqStr"
+                                          },
+                                          "argument": {
+                                           "application": {
+                                            "function": {
+                                             "project": {
+                                              "typeName": "grace.spec_tree.DefAllOfArgs",
+                                              "fieldName": "nmv"
+                                             }
+                                            },
+                                            "argument": {
+                                             "variable": "x"
+                                            }
+                                           }
+                                          }
+                                         }
+                                        },
+                                        "argument": {
+                                         "variable": "n"
+                                        }
+                                       }
+                                      }
+                                     }
+                                    },
+                                    "argument": {
+                                     "list": [
+                                      {
+                                       "application": {
+                                        "function": {
+                                         "variable": "grace.spec_interp.definedBody"
+                                        },
+                                        "argument": {
+                                         "application": {
+                                          "function": {
+                                           "project": {
+                                            "typeName": "grace.spec_tree.DefAllOfArgs",
+                                            "fieldName": "dcn"
+                                           }
+                                          },
+                                          "argument": {
+                                           "variable": "x"
+                                          }
+                                         }
+                                        }
+                                       }
+                                      }
+                                     ]
+                                    }
+                                   }
+                                  },
+                                  "argument": {
+                                   "list": []
+                                  }
+                                 }
+                                }
+                               }
+                              }
+                             }
+                            ]
+                           }
+                          },
+                          "argument": {
+                           "variable": "d"
+                          }
+                         }
+                        }
+                       }
+                      }
+                     }
+                    ]
+                   }
+                  },
+                  "argument": {
+                   "variable": "l"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "the definition a Term line gives a name (the name is the constant the rules say it by), none where no line defines it"
           }
          }
         }

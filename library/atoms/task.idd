@@ -121,7 +121,7 @@ Kind:       Field
 Field of:   Task Record
 Projection: state
 
-Term removed: of a task, carrying a removal instant.
+Term removed: a task whose removal instant DOES NOT EQUAL blank.
 
 Term task state: recorded and unfinished, or finished — a [Task State].
 
@@ -137,7 +137,7 @@ Kind:       Member
 Member of:  the task state
 Projection: done
 
-Term active set: of one list, the tasks that carry the list's list id, whose task state EQUALS pending and that carry no removal instant.
+Term active set: the tasks of one list id whose task state EQUALS pending AND whose removal instant EQUALS blank.
 
 Term matches: of two descriptions, the normalized form of the one EQUALS the normalized form of the other, letter case kept (Description 6, Description 7).
 

@@ -81,6 +81,8 @@ def rec(_t, /, **fields): return LA.record(f"{NS}.{_t}", list(fields.items()))
 def get(name, f, of): return LA.project(f"{NS}.{name}", f, of)
 def tget(name, f, of): return LA.project(f"{TR}.{name}", f, of)
 def inj(name, f, term=UNIT): return LA.inject(f"{NS}.{name}", f, term)
+def tinj(name, f, term=UNIT): return LA.inject(f"{TR}.{name}", f, term)
+def trec(_t, /, **fields): return LA.record(f"{TR}.{_t}", list(fields.items()))
 
 
 def lams(params, body):
@@ -127,6 +129,9 @@ def any_of(xs):
 def types() -> list[dict]:
     Words = L(S)
     return [
+        tdef("DefParts", {"record": [fld("andJoin", B), fld("parts", L(TT("Prt")))]},
+             "what a Term line that defines a name by a condition says, as a rule's condition says it: its parts, each a comparison of a stored field (PCmp, CmpOf) or a named "
+             "condition of the record (PU, UIs), and whether they hold together (AND) or one is enough (OR)"),
         tdef("Input", {"union": [fld("text", S), fld("notText", UNIT), fld("leftOut", UNIT)]},
              "one input of a call: a string, a value that is no string, or nothing at all, the place the call carries nothing in (left out: blank, GRACE-lang Term blank)"),
         tdef("Host", {"record": [fld("isBlank", fn(S, B)), fld("isMalformed", fn(S, B)), fld("length", fn(S, I32)),
@@ -502,6 +507,54 @@ def cond_defs() -> list[dict]:
     return out
 
 
+def definition_defs() -> list[dict]:
+    """A name a Term line defines by a condition (unit `spec-first: a name a Term line defines by a condition is read as that condition`, step 6): one function from the
+    name to its parts, each as the part of a rule's condition it is, so that what reads a condition after sees no form of its own for a definition. No run asks it yet:
+    `the task is removed` and `an effective-active credential EXISTS` have no meaning before Credential's and Task's own units."""
+    out = []
+    out.append(F("definedVal", [("r", S), ("v", TT("DVal"))], TT("Val"),
+                 tcases("DVal", V("v"), [
+                     ("DvBlank", "u", S, tinj("Val", "VBlank")),
+                     ("DvMem", "x", TT("DvMemArgs"), tinj("Val", "VLat", tinj("UVal", "UMember", tget("DvMemArgs", "mem", V("x"))))),
+                     ("DvBnd", "x", TT("DvBndArgs"), tinj("Val", "VBound", tget("DvBndArgs", "bnd", V("x")))),
+                     ("DvFld", "x", TT("DvFldArgs"), tinj("Val", "VStored", trec("VStoredArgs", r=V("r"), fld=tget("DvFldArgs", "fld", V("x")))))]),
+                 "the value a definition's comparison names, as a rule's value"))
+    field = lambda r, f: tinj("Val", "VStored", trec("VStoredArgs", r=r, fld=f))
+    window = lambda op, x: tinj("Prt", "PCmp", tinj("Cmp", "CmpOf", trec("CmpOfArgs", val=tinj("Val", "VLat", tinj("UVal", "UNow")), op=tinj("Op", op),
+                                                                      val2=field(tget("DpPreArgs", "r", x), tget("DpPreArgs", "fld", x)))))
+    out.append(F("definedPart", [("p", TT("DPrt"))], TT("Prt"),
+                 tcases("DPrt", V("p"), [
+                     ("DpCmp", "x", TT("DpCmpArgs"), tinj("Prt", "PCmp", tinj("Cmp", "CmpOf", trec(
+                         "CmpOfArgs", val=field(tget("DpCmpArgs", "r", V("x")), tget("DpCmpArgs", "fld", V("x"))), op=tget("DpCmpArgs", "op", V("x")),
+                         val2=call("definedVal", tget("DpCmpArgs", "r", V("x")), tget("DpCmpArgs", "dval", V("x"))))))),
+                     ("DpPre", "x", TT("DpPreArgs"), window("OPre", V("x"))),
+                     ("DpNpre", "x", TT("DpNpreArgs"), tinj("Prt", "PCmp", tinj("Cmp", "CmpOf", trec(
+                         "CmpOfArgs", val=tinj("Val", "VLat", tinj("UVal", "UNow")), op=tinj("Op", "ONpre"),
+                         val2=field(tget("DpNpreArgs", "r", V("x")), tget("DpNpreArgs", "fld", V("x"))))))),
+                     ("DpIs", "x", TT("DpIsArgs"), tinj("Prt", "PU", tinj("UPrt", "UIs", trec("UIsArgs", r=tget("DpIsArgs", "r", V("x")), nmv=tget("DpIsArgs", "nmv", V("x")))))),
+                     ("DpIsNot", "x", TT("DpIsNotArgs"), tinj("Prt", "PU", tinj("UPrt", "UIsNot", trec("UIsNotArgs", r=tget("DpIsNotArgs", "r", V("x")),
+                                                                                                      nmv=tget("DpIsNotArgs", "nmv", V("x"))))))]),
+                 "one part of a definition, as a part of a rule's condition: `whose expiry instant EQUALS blank` a comparison of the stored field (CmpOf), `now PRECEDES its expiry instant` the "
+                 "same of an instant (OPre, ONpre), `that is live` a named condition of the record (UIs, UIsNot)"))
+    parts = lambda xs: prim("lists.map", lam("p", TT("DPrt"), call("definedPart", V("p"))), xs)
+    out.append(F("definedBody", [("c", TT("Dcn"))], TY("DefParts"),
+                 tcases("Dcn", V("c"), [
+                     ("DcOne", "x", TT("DcOneArgs"), rec("DefParts", andJoin=TRUE, parts=lst(call("definedPart", tget("DcOneArgs", "dprt", V("x")))))),
+                     ("DcAnd", "x", TT("DcAndArgs"), rec("DefParts", andJoin=TRUE, parts=parts(tget("DcAndArgs", "dprt", V("x"))))),
+                     ("DcOr", "x", TT("DcOrArgs"), rec("DefParts", andJoin=FALSE, parts=parts(tget("DcOrArgs", "dprt", V("x")))))]),
+                 "the parts of a definition's condition and the joiner they are under"))
+    here = lambda nm, c: ite(eqs(nm, V("n")), lst(call("definedBody", c)), lst())
+    out.append(F("definitionOf", [("ls", L(TT("Line"))), ("n", S)], O(TY("DefParts")),
+                 prim("lists.head", prim("lists.bind", V("ls"), lam("l", TT("Line"), tcases("Line", V("l"), [
+                     ("LDef", "d", TT("Def"), tcases("Def", V("d"), [
+                         ("DefOne", "x", TT("DefOneArgs"), here(tget("DefOneArgs", "nmv", V("x")), tget("DefOneArgs", "dcn", V("x")))),
+                         ("DefAll", "x", TT("DefAllArgs"), here(tget("DefAllArgs", "nmv", V("x")), tget("DefAllArgs", "dcn", V("x")))),
+                         ("DefAllOf", "x", TT("DefAllOfArgs"), here(tget("DefAllOfArgs", "nmv", V("x")), tget("DefAllOfArgs", "dcn", V("x"))))]))],
+                     default=lst())))),
+                 "the definition a Term line gives a name (the name is the constant the rules say it by), none where no line defines it"))
+    return out
+
+
 # ------------------------------------------------------------------------------------------------ the call
 def run_defs() -> list[dict]:
     cx = V("cx")
@@ -815,7 +868,7 @@ def run3_defs() -> list[dict]:
 
 
 def module() -> dict:
-    defs = types() + equality_defs() + decl_defs() + read_defs() + cond_defs() + run_defs() + run2_defs() + run3_defs()
+    defs = types() + equality_defs() + decl_defs() + read_defs() + cond_defs() + definition_defs() + run_defs() + run2_defs() + run3_defs()
     return {"name": NS,
             "metadata": {"description": "Generated by tools/spec/interpreter.py; never edited", "comments": [], "seeAlso": [], "provisions": []},
             "dependencies": [{"module": TR}], "definitions": defs}

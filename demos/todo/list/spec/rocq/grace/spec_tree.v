@@ -917,6 +917,107 @@ Inductive Cnn : Type :=
 | Cnn_CnnC : forall (_ : grace.spec_tree.Cond) , Cnn
 | Cnn_CnnU : forall (_ : grace.spec_tree.UCnd) , Cnn.
 
+Record DvBndArgs : Type := Build_DvBndArgs {
+dvBndArgs_r : string ;
+dvBndArgs_bnd : string ;
+}.
+
+Record DvFldArgs : Type := Build_DvFldArgs {
+dvFldArgs_r : string ;
+dvFldArgs_fld : string ;
+}.
+
+Record DvMemArgs : Type := Build_DvMemArgs {
+dvMemArgs_r : string ;
+dvMemArgs_mem : string ;
+}.
+
+Inductive DVal : Type :=
+| DVal_DvBlank : forall (_ : string) , DVal
+| DVal_DvMem : forall (_ : grace.spec_tree.DvMemArgs) , DVal
+| DVal_DvBnd : forall (_ : grace.spec_tree.DvBndArgs) , DVal
+| DVal_DvFld : forall (_ : grace.spec_tree.DvFldArgs) , DVal.
+
+Record DpCmpArgs : Type := Build_DpCmpArgs {
+dpCmpArgs_r : string ;
+dpCmpArgs_fld : string ;
+dpCmpArgs_op : grace.spec_tree.Op ;
+dpCmpArgs_dval : grace.spec_tree.DVal ;
+}.
+
+Record DpIsArgs : Type := Build_DpIsArgs {
+dpIsArgs_r : string ;
+dpIsArgs_nmv : string ;
+}.
+
+Record DpIsNotArgs : Type := Build_DpIsNotArgs {
+dpIsNotArgs_r : string ;
+dpIsNotArgs_nmv : string ;
+}.
+
+Record DpNpreArgs : Type := Build_DpNpreArgs {
+dpNpreArgs_r : string ;
+dpNpreArgs_fld : string ;
+}.
+
+Record DpPreArgs : Type := Build_DpPreArgs {
+dpPreArgs_r : string ;
+dpPreArgs_fld : string ;
+}.
+
+Inductive DPrt : Type :=
+| DPrt_DpCmp : forall (_ : grace.spec_tree.DpCmpArgs) , DPrt
+| DPrt_DpPre : forall (_ : grace.spec_tree.DpPreArgs) , DPrt
+| DPrt_DpNpre : forall (_ : grace.spec_tree.DpNpreArgs) , DPrt
+| DPrt_DpIs : forall (_ : grace.spec_tree.DpIsArgs) , DPrt
+| DPrt_DpIsNot : forall (_ : grace.spec_tree.DpIsNotArgs) , DPrt.
+
+Record DcAndArgs : Type := Build_DcAndArgs {
+dcAndArgs_r : string ;
+dcAndArgs_dprt : (list) (grace.spec_tree.DPrt) ;
+}.
+
+Record DcOneArgs : Type := Build_DcOneArgs {
+dcOneArgs_r : string ;
+dcOneArgs_dprt : grace.spec_tree.DPrt ;
+}.
+
+Record DcOrArgs : Type := Build_DcOrArgs {
+dcOrArgs_r : string ;
+dcOrArgs_dprt : (list) (grace.spec_tree.DPrt) ;
+}.
+
+Inductive Dcn : Type :=
+| Dcn_DcOne : forall (_ : grace.spec_tree.DcOneArgs) , Dcn
+| Dcn_DcAnd : forall (_ : grace.spec_tree.DcAndArgs) , Dcn
+| Dcn_DcOr : forall (_ : grace.spec_tree.DcOrArgs) , Dcn.
+
+Record DefAllArgs : Type := Build_DefAllArgs {
+defAllArgs_nmv : string ;
+defAllArgs_r : string ;
+defAllArgs_rpl : string ;
+defAllArgs_dcn : grace.spec_tree.Dcn ;
+}.
+
+Record DefAllOfArgs : Type := Build_DefAllOfArgs {
+defAllOfArgs_nmv : string ;
+defAllOfArgs_r : string ;
+defAllOfArgs_rpl : string ;
+defAllOfArgs_fld : string ;
+defAllOfArgs_dcn : grace.spec_tree.Dcn ;
+}.
+
+Record DefOneArgs : Type := Build_DefOneArgs {
+defOneArgs_nmv : string ;
+defOneArgs_r : string ;
+defOneArgs_dcn : grace.spec_tree.Dcn ;
+}.
+
+Inductive Def : Type :=
+| Def_DefOne : forall (_ : grace.spec_tree.DefOneArgs) , Def
+| Def_DefAll : forall (_ : grace.spec_tree.DefAllArgs) , Def
+| Def_DefAllOf : forall (_ : grace.spec_tree.DefAllOfArgs) , Def.
+
 Inductive Nj : Type :=
 | Nj_NjOf : forall (_ : grace.spec_tree.Nm) , Nj.
 
@@ -1255,7 +1356,8 @@ Inductive Line : Type :=
 | Line_LBoundsN : forall (_ : grace.spec_tree.LBoundsNArgs) , Line
 | Line_LCitedMany : forall (_ : (list) (grace.spec_tree.Ci)) , Line
 | Line_LCitedW1 : forall (_ : (list) (grace.spec_tree.Gd)) , Line
-| Line_LRecordsNone : forall (_ : grace.spec_tree.Nm) , Line.
+| Line_LRecordsNone : forall (_ : grace.spec_tree.Nm) , Line
+| Line_LDef : forall (_ : grace.spec_tree.Def) , Line.
 
 Inductive Mode : Type :=
 | Mode_Bare : forall (_ : unit) , Mode

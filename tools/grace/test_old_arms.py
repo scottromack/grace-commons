@@ -49,6 +49,9 @@ def main() -> int:
         if not ok:
             problems.append(what)
 
+    gone = [f"{page}: `Term {name}: {body[:60]}...` is no line of the page" for (page, name, body) in R.OLD_DEFS
+            if f"\nTerm {name}: {body}.\n" not in (ROOT / "library" / "atoms" / f"{page}.idd").read_text(encoding="utf-8")]
+    check(not gone, "; ".join(gone))
     bad = rows_naming_no_arm(R.OLD_ARMS)
     check(not bad, "a row names no arm of its page: " + "; ".join(bad))
     check(len(R.OLD_ARMS) > 0, "the table is empty")

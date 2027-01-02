@@ -447,6 +447,20 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
           lambda v: rs(v).append(lat("act_2", V("Lat", "LOnly", R("LOnlyArgs", bar=V("Bar", "BarRec", R("BarRecArgs", r="rec_1", fld="fld_1_2")),
                                                                  cnn=V("Cnn", "CnnC", V("Cond", "CCmp", cmp_(ref("inp_2_2"), "OEq", V("Val", "VBlank")))))))), [("form-without-a-meaning", "act_2")])
 
+    # unit `spec-first: a name a Term line defines by a condition is read as that condition`, step 7: a name a line defines through itself, straight or by another name, and a
+    # name a rule's condition leans on that no line defines
+    is_ = lambda n: V("DPrt", "DpIs", R("DpIsArgs", r="rec_1", nmv=n))
+    blank_of = lambda f: V("DPrt", "DpCmp", R("DpCmpArgs", r="rec_1", fld=f, op=V("Op", "OEq"), dval=V("DVal", "DvBlank", "rec_1")))
+    defn = lambda n, *ps: V("Line", "LDef", V("Def", "DefOne", R("DefOneArgs", nmv=n, r="rec_1", dcn=V("Dcn", "DcAnd", R("DcAndArgs", r="rec_1", dprt=list(ps))))))
+    make_("a name a line defines through itself", lambda v: v["lines"].append(defn("nmv_1", is_("nmv_1"))), [("definition-ring", "nmv_1")])
+    make_("two names each defined by the other's line", lambda v: v["lines"].extend([defn("nmv_1", blank_of("fld_1_2"), is_("nmv_2")), defn("nmv_2", is_("nmv_1"))]),
+          [("definition-ring", "nmv_1"), ("definition-ring", "nmv_2")])
+    make_("three names in a ring, and a fourth that leans on it", lambda v: v["lines"].extend([defn("nmv_1", is_("nmv_2")), defn("nmv_2", is_("nmv_3")), defn("nmv_3", is_("nmv_1")),
+                                                                                                  defn("nmv_4", is_("nmv_1"))]),
+          [("definition-ring", "nmv_1"), ("definition-ring", "nmv_2"), ("definition-ring", "nmv_3")])
+    lean = lambda n: lat("act_2", V("Lat", "LCnd", R("LCndArgs", ucnd=V("UCnd", "UOne", V("UPrt", "UIs", R("UIsArgs", r="rec_1", nmv=n))), eff=V("Eff", "ERefuse", "rfs_2_3"))))
+    make_("a rule's condition leans on a name no line defines", lambda v: rs(v).append(lean("nmv_1")), [("definition-undefined", "nmv_1"), ("form-without-a-meaning", "act_2")])
+    make_("a rule's condition leans on a name a line defines", lambda v: (v["lines"].append(defn("nmv_1", blank_of("fld_1_2"))), rs(v).append(lean("nmv_1"))), [("form-without-a-meaning", "act_2")])
     make_("a check says a record MAY carry a field: a form no run gives a meaning", lambda v: rs(v).append(V("Rule", "PChk", V("Chk", "BMayCarry", R("BMayCarryArgs", r="rec_1", fld="fld_1_2")))),
           [("form-without-a-meaning", f"act_{i}") for i in (1, 2, 3, 4)])
 
@@ -618,6 +632,11 @@ def answers(term: dict) -> list[dict]:
     case("a page's bounds are counted by the page", lambda v: None, [(DELETE, ["LLLL"], "refused invalid-request"), (DELETE, ["L1"], "answered member ok [remove rec_1 L1]")], bounds=(3, 5))
     # the cover by cases: answers of one action, each rule a conjunction of signed atoms, and every way of giving the atoms yes or no has a rule (the plants above say each with one thing changed)
     ok_rename = [(RENAME, ["L1", "b"], f"answered member ok [{put('L1', 'b', 'u')}]"), (RENAME, ["L2", "b"], "refused unknown-list")]
+    def named_by_named(v):
+        one = lambda n, p: V("Line", "LDef", V("Def", "DefOne", R("DefOneArgs", nmv=n, r="rec_1", dcn=V("Dcn", "DcOne", R("DcOneArgs", r="rec_1", dprt=p)))))
+        v["lines"].extend([one("nmv_1", V("DPrt", "DpIs", R("DpIsArgs", r="rec_1", nmv="nmv_2"))),
+                           one("nmv_2", V("DPrt", "DpCmp", R("DpCmpArgs", r="rec_1", fld="fld_1_2", op=V("Op", "OEq"), dval=V("DVal", "DvBlank", "rec_1"))))])
+    case("a name defined by another name's line, and no ring", named_by_named, ok_rename)
     case("three answers that cover", lambda v: answers_by(v, [(0, True)], [(0, False), (1, True)], [(0, False), (1, False)]), ok_rename)
     case("four answers of two atoms that cover", lambda v: answers_by(v, [(0, True), (1, True)], [(0, True), (1, False)], [(0, False), (1, True)], [(0, False), (1, False)]), ok_rename)
     case("a conjunction and its denial said as three rules", lambda v: answers_by(v, [(0, True), (1, True)], [(0, False)], [(0, True), (1, False)]), ok_rename)

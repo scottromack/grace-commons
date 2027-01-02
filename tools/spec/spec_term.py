@@ -4,7 +4,7 @@ the trees tools/grammar/typed.py reads from the page, carried by carry.py into t
 
     python3 tools/spec/spec_term.py library/atoms/list.idd [out.json]
 
-The term is the record `grace.spec_interp.Spec`: `lines` (the trees of the lines no entry holds), `entries` (one tree for each
+The term is the record `grace.spec_interp.Spec`: `lines` (the trees of the lines no entry holds, a Term line that defines a name by a condition among them), `entries` (one tree for each
 entry, an action's among them) and `rules` (one tree for each rule that has one, each place of a rule that is said of more than
 one action as its own). A rule that has no typed tree is no part of the term: the report counts it and names it (`left`).
 This module decides nothing: it takes the trees as the grammar gave them, and orders them as the page does.
@@ -29,7 +29,9 @@ SPEC_T = "grace.spec_interp.Spec"
 def trees_of(rep: dict) -> tuple[list[str], list[str], list[str], list[dict]]:
     """The tree texts of a typed.py report: lines, entries, rules in page order, and the rules left out."""
     rows = rep["lines"]["rows"]
-    lines = [r["tree"] for r in rows if "tree" in r and r["entry"] is None]
+    # a Term line that defines its name by a condition (`LDef`) is a line like the others, in the page's order among them
+    defs = [(d["line"], d["tree"]) for d in rep["definitions"]["rows"] if d["trees"] == 1]
+    lines = [t for _, t in sorted([(r["line"], r["tree"]) for r in rows if "tree" in r and r["entry"] is None] + defs, key=lambda x: x[0])]
     entries: dict[int, str] = {}
     for r in rows:
         if "tree" in r and r["entry"] is not None:
@@ -42,6 +44,13 @@ def trees_of(rep: dict) -> tuple[list[str], list[str], list[str], list[dict]]:
             else:
                 left.append({"label": r["label"], "phrase": p.get("sentence") or p.get("text") or ""})
     return lines, list(entries.values()), rules, left
+
+
+def definition_names(page: Path) -> list[str]:
+    """The constants the rules say by the names a Term line of the page defines by a condition (`nmv_5`: the fifth name of the page's lexicon), in the order of the page."""
+    with tempfile.TemporaryDirectory(prefix="spec-defs-") as d:
+        rep = typed.typed(page, Path(d))
+    return [typed.read_tree(r["tree"]).args[0].args[0].name for r in rep["definitions"]["rows"] if r["trees"] == 1]
 
 
 def spec_term(page: Path) -> tuple[dict, list[dict]]:

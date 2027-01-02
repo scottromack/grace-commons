@@ -15,6 +15,18 @@ for (const [name, term] of Object.entries(plants)) {
 }
 const checkMs = Date.now() - t0;
 
+// ---- the definitions: for each page's spec (defs.json: [{page, term, names}]), the parts and joiner the interpreter's print gives each name a Term line defines, none for one no line defines
+const defsIn = fs.existsSync(new URL("./defs.json", import.meta.url)) ? JSON.parse(fs.readFileSync(new URL("./defs.json", import.meta.url), "utf8")) : [];
+const defs: any = {};
+for (const d of defsIn) {
+  const sp = decode(d.term);
+  defs[d.page] = Object.fromEntries(d.names.map((n: string) => {
+    const o: any = (I as any).definitionOf(sp.lines, n);
+    const b = o === undefined || o === null ? null : (o.value ?? o);
+    return [n, b && b.parts ? { andJoin: b.andJoin, parts: b.parts } : null];
+  }));
+}
+
 // ---- the calls: the host is blank = "", malformed = starts with "!", a length in code points, the case's bounds
 const render = (o: any): string => {
   if (o.tag === "refused") return `refused ${o.value}`;
@@ -33,4 +45,4 @@ for (const c of cases) {
   answers[c.name] = c.calls.map((k: any) =>
     render((I as any).interpret(sp, host, { action: k.action, inputs: k.inputs.map((x: string | null | false) => (x === null ? { tag: "notText" } : x === false ? { tag: "leftOut" } : { tag: "text", value: x })), allocated: k.allocated }, store)));
 }
-console.log(JSON.stringify({ problems: out, answers, ms: checkMs }));
+console.log(JSON.stringify({ problems: out, answers, defs, ms: checkMs }));

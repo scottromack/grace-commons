@@ -13,6 +13,15 @@ import * as $mod_core_lib_optionals from "./core/overlay/typescript/lib/optional
 import * as $mod_core_lib_strings from "./core/overlay/typescript/lib/strings.js";
 
 /**
+ * what a Term line that defines a name by a condition says, as a rule's condition says it: its parts, each a comparison of a stored field (PCmp, CmpOf) or a named condition of the record (PU, UIs), and whether they hold together (AND) or one is enough (OR)
+ */
+export interface DefParts {
+  readonly andJoin: boolean;
+  readonly parts: ReadonlyArray<$type_spec_tree.Prt>;
+}
+
+
+/**
  * one input of a call: a string, a value that is no string, or nothing at all, the place the call carries nothing in (left out: blank, GRACE-lang Term blank)
  */
 export type Input = { readonly tag: "text"; readonly value: string } | { readonly tag: "notText" } | { readonly tag: "leftOut" };
@@ -770,6 +779,167 @@ export function declsOf (sp: Spec) : Decls {
     mems : memsOf (sp.entries),
     keys : keysOf (sp.rules),
     bounds : boundsOf (sp.lines)};
+}
+
+/**
+ * the parts of a definition's condition and the joiner they are under
+ */
+export function definedBody (c: $type_spec_tree.Dcn) : DefParts {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "DcOne" :
+      return ((x: any) => ({
+        andJoin : true,
+        parts : [definedPart (x.dprt)]})) ((u as any).value);
+      case "DcAnd" :
+      return ((x: any) => ({
+        andJoin : true,
+        parts : $mod_core_lib_lists.map ((p: any) => definedPart (p), x.dprt)})) ((u as any).value);
+      case "DcOr" :
+      return ((x: any) => ({
+        andJoin : false,
+        parts : $mod_core_lib_lists.map ((p: any) => definedPart (p), x.dprt)})) ((u as any).value);
+      default:
+      return (() => { throw new Error('unmatched case'); }) ();
+    }
+  }) (c);
+}
+
+/**
+ * one part of a definition, as a part of a rule's condition: `whose expiry instant EQUALS blank` a comparison of the stored field (CmpOf), `now PRECEDES its expiry instant` the same of an instant (OPre, ONpre), `that is live` a named condition of the record (UIs, UIsNot)
+ */
+export function definedPart (p: $type_spec_tree.DPrt) : $type_spec_tree.Prt {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "DpCmp" :
+      return ((x: any) => ({
+        tag : "PCmp",
+        value : ({
+          tag : "CmpOf",
+          value : {
+            val : ({
+              tag : "VStored",
+              value : {
+                r : x.r,
+                fld : x.fld}} as any),
+            op : x.op,
+            val2 : definedVal (x.r, x.dval)}} as any)} as any)) ((u as any).value);
+      case "DpPre" :
+      return ((x: any) => ({
+        tag : "PCmp",
+        value : ({
+          tag : "CmpOf",
+          value : {
+            val : ({
+              tag : "VLat",
+              value : ({
+                tag : "UNow"} as any)} as any),
+            op : ({
+              tag : "OPre"} as any),
+            val2 : ({
+              tag : "VStored",
+              value : {
+                r : x.r,
+                fld : x.fld}} as any)}} as any)} as any)) ((u as any).value);
+      case "DpNpre" :
+      return ((x: any) => ({
+        tag : "PCmp",
+        value : ({
+          tag : "CmpOf",
+          value : {
+            val : ({
+              tag : "VLat",
+              value : ({
+                tag : "UNow"} as any)} as any),
+            op : ({
+              tag : "ONpre"} as any),
+            val2 : ({
+              tag : "VStored",
+              value : {
+                r : x.r,
+                fld : x.fld}} as any)}} as any)} as any)) ((u as any).value);
+      case "DpIs" :
+      return ((x: any) => ({
+        tag : "PU",
+        value : ({
+          tag : "UIs",
+          value : {
+            r : x.r,
+            nmv : x.nmv}} as any)} as any)) ((u as any).value);
+      case "DpIsNot" :
+      return ((x: any) => ({
+        tag : "PU",
+        value : ({
+          tag : "UIsNot",
+          value : {
+            r : x.r,
+            nmv : x.nmv}} as any)} as any)) ((u as any).value);
+      default:
+      return (() => { throw new Error('unmatched case'); }) ();
+    }
+  }) (p);
+}
+
+/**
+ * the value a definition's comparison names, as a rule's value
+ */
+export function definedVal (r: string, v: $type_spec_tree.DVal) : $type_spec_tree.Val {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "DvBlank" :
+      return ((u: any) => ({
+        tag : "VBlank"} as any)) ((u as any).value);
+      case "DvMem" :
+      return ((x: any) => ({
+        tag : "VLat",
+        value : ({
+          tag : "UMember",
+          value : x.mem} as any)} as any)) ((u as any).value);
+      case "DvBnd" :
+      return ((x: any) => ({
+        tag : "VBound",
+        value : x.bnd} as any)) ((u as any).value);
+      case "DvFld" :
+      return ((x: any) => ({
+        tag : "VStored",
+        value : {
+          r : r,
+          fld : x.fld}} as any)) ((u as any).value);
+      default:
+      return (() => { throw new Error('unmatched case'); }) ();
+    }
+  }) (v);
+}
+
+/**
+ * the definition a Term line gives a name (the name is the constant the rules say it by), none where no line defines it
+ */
+export function definitionOf (ls: ReadonlyArray<$type_spec_tree.Line>, n: string) : any {
+  function _hoist_grace_spec_interp_definitionOf_1 (n: string, v1: $type_spec_tree.Def) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "DefOne" :
+        return ((x: any) => $mod_core_lib_logic.ifElse (eqStr (x.nmv, n), () => [definedBody (x.dcn)], () => ([] as any))) ((u as any).value);
+        case "DefAll" :
+        return ((x: any) => $mod_core_lib_logic.ifElse (eqStr (x.nmv, n), () => [definedBody (x.dcn)], () => ([] as any))) ((u as any).value);
+        case "DefAllOf" :
+        return ((x: any) => $mod_core_lib_logic.ifElse (eqStr (x.nmv, n), () => [definedBody (x.dcn)], () => ([] as any))) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_definitionOf_2 (n: string, v1: $type_spec_tree.Line) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "LDef" :
+        return ((d: any) => _hoist_grace_spec_interp_definitionOf_1 (n, d)) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.head ($mod_core_lib_lists.bind (ls, (l: any) => _hoist_grace_spec_interp_definitionOf_2 (n, l)));
 }
 
 /**
