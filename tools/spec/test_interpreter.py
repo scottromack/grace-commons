@@ -154,7 +154,9 @@ class Plants(unittest.TestCase):
         self.assertEqual([c["name"] for c in cases], ["two rules replace two fields of one record", "a refusal answered where it stands on the refuses line",
                                                       "a blank named only beside a second thing", "a blank named only beside a second thing, the second holding",
                                                       "a refusal under an OR with one side on the record", "a call with fewer inputs than its signature",
-                                                      "an input left out is blank and one that is no string is not", "an input marked optional", "an input marked optional that a refusal names blank", "an input marked optional that the replace of it says is not blank",
+                                                      "an input left out is blank and one that is no string is not", "an input marked optional", "a rule gives the author the name, whatever the author sent",
+                                                      "a rule gives the author the author", "a rule gives the author the author, which is marked optional and whose blank a refusal names",
+                                                      "an input marked optional that a refusal names blank", "an input marked optional that the replace of it says is not blank",
                                                       "a field the record lacks is blank", "a field the record has is not blank",
                                                       "a record lacking the field a rule replaces", "an answer that carries a field the record lacks",
                                                       "a rename that answers the list's author", "a rename that answers the author of a list that has none", "a page's bounds are counted by the page",
@@ -162,7 +164,7 @@ class Plants(unittest.TestCase):
                                                       "a value that is nothing gives no field", "two rules of one field, exclusive, each with its value",
                                                       "a name defined by another name's line, and no ring", "three answers that cover", "four answers of two atoms that cover", "a conjunction and its denial said as three rules",
                                                       "eight atoms that cover, each rule one more literal"])
-        self.assertEqual(sum(len(c["calls"]) for c in cases), 82)
+        self.assertEqual(sum(len(c["calls"]) for c in cases), 89)
 
     def test_lists_term_has_the_rules_the_grammar_read(self):
         n = len(planted.rules_of(self.term))
