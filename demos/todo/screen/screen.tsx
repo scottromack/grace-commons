@@ -618,10 +618,10 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
                   fx-action={`/lists/${l.listId}/rename`} fx-method="post" fx-target={`#${id}`} fx-swap="morph">
               <h2 id={`name-${l.listId}`} contenteditable="plaintext-only" role="textbox" aria-label="List name"
                   data-words={`name-value-${l.listId}`} data-was={l.name} spellcheck="false"
-                  class="-mx-3 -my-2 min-w-0 cursor-text line-clamp-3 break-words px-3 py-2 outline-none md:line-clamp-none focus:line-clamp-none">{l.name}</h2>
+                  class="-mx-3 -my-2 min-w-0 cursor-text line-clamp-3 break-words px-3 py-2 outline-none focus:line-clamp-none">{l.name}</h2>
               <input type="hidden" id={`name-value-${l.listId}`} name="name" value={l.name} />
             </form>
-          ) : <h2 id={`name-${l.listId}`} class="min-w-0 line-clamp-3 break-words md:line-clamp-none">{l.name}</h2>}
+          ) : <h2 id={`name-${l.listId}`} class="min-w-0 line-clamp-3 break-words">{l.name}</h2>}
           <span id={`arrow-${l.listId}`} data-arrow="" aria-hidden="true" class="grid size-6 shrink-0 place-items-center">{Icon.chevron()}</span>
         </summary>
         <button id={`menu-button-${l.listId}`} popovertarget={`menu-${l.listId}`} aria-label="More list actions"
@@ -854,11 +854,11 @@ function TaskRow({ t, listId, focus, own = true, reader, shared, persons = [], r
               fx-action={`/tasks/${t.taskId}/edit?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
           <span id={`words-${t.taskId}`} contenteditable="plaintext-only" role="textbox" aria-label="Task"
                 data-words={`words-value-${t.taskId}`} data-was={t.description} spellcheck="false"
-                class="block cursor-text line-clamp-3 break-words px-3 py-2 outline-none md:line-clamp-none focus:line-clamp-none">{t.description}</span>
+                class="block cursor-text line-clamp-3 break-words px-3 py-2 outline-none focus:line-clamp-none">{t.description}</span>
           <input type="hidden" id={`words-value-${t.taskId}`} name="description" value={t.description} />
           <input type="hidden" name="note" value={note} />
         </form>
-      ) : <span id={`words-${t.taskId}`} data-col="name" class={`min-w-0 line-clamp-3 break-words md:line-clamp-none px-3 py-2 ${done ? "line-through text-muted-foreground" : ""}`}>{t.description}</span>}
+      ) : <span id={`words-${t.taskId}`} data-col="name" class={`min-w-0 line-clamp-3 break-words px-3 py-2 ${done ? "line-through text-muted-foreground" : ""}`}>{t.description}</span>}
       <DateCell t={t} listId={listId} own={own} />
       <Assignee t={t} listId={listId} own={own} reader={reader} shared={shared} persons={persons} focus={refocus} />
       <Emoji t={t} listId={listId} own={own} reader={reader} />
