@@ -3036,7 +3036,7 @@ def kinded_records(cell: str, shape: dict, cap: int) -> list[tuple[dict[str, str
         if sorted(order) == sorted(cols):
             by = dict(zip(order, vals))
             vals = [by[c] for c in cols]
-        out.append(({"kind": kind}, f"w.rec({js(kind)}, [{', '.join(kinded_value(v, cap, shape) for v in vals)}])"))
+        out.append(({"kind": kind, "id": vals[0]}, f"w.rec({js(kind)}, [{', '.join(kinded_value(v, cap, shape) for v in vals)}])"))
     return out
 
 
@@ -3166,6 +3166,10 @@ def atom_hosted_test(action: str, lead: str, before: str, run_: str, answer: str
             # an id the host supplies at the seam, written as the seam supplies it
             body.append('  assert.equal(out.tag, "right");')
             body.append(f"  assert.equal(out.value.answer, {js(ans)});")
+        elif shape.get("kinds") and shape["fields"] and list(alts) == [shape["fields"][0]] and any(v.get("id") == ans for v, _ in seeded):
+            # the id of a record of Before, where the signature answers that id alone (`answers memo_id`)
+            body.append('  assert.equal(out.tag, "right");')
+            body.append(f"  assert.equal(out.value.answer, {js(ans)});")
         elif shape.get("kinds") and re.fullmatch(r"\(.*\)", ans) and len(alts) == 1:
             # the one record the signature answers: its type's fields in the order of the entries, the values between brackets
             name = next(iter(alts))
@@ -3199,8 +3203,9 @@ def atom_hosted_test(action: str, lead: str, before: str, run_: str, answer: str
             body.append('  assert.equal(out.tag, "right");')
             body.append(f"  assert.deepEqual(out.value.answer, {{ tag: {js(am[1])}, value: {value} }});")
         elif ans in alts and not alts[ans]:
+            # (a member that carries nothing is its tag alone in a service the lowering printed)
             body.append('  assert.equal(out.tag, "right");')
-            body.append(f"  assert.equal(out.value.answer, {js(ans)});")
+            body.append(f"  assert.equal(out.value.answer{'.tag' if shape.get('lowered') else ''}, {js(ans)});")
         elif re.fullmatch(r"\w+ reads \w+(?:; \w+ reads \w+)*", ans):
             items = []
             for el in ans.split("; "):
@@ -3231,14 +3236,19 @@ def gen_atom_runs(page: Path, out: Path | None = None) -> tuple[str, list[str]]:
     shape = atom_shape(text)
     # a store that exports `tables` beside `table` keeps two kinds of record: each cell's records say their kind
     store = out / f"{page.stem}.store.ts" if out else None
-    store_text = store.read_text(encoding="utf-8") if store and store.exists() else ""
+    lowered = out / "gen" / f"{page.stem.replace('-', '_')}_store.ts" if out else None
+    if lowered and lowered.exists():
+        # an atom the lowering printed: its store is the one <atom>.store.ts hands on, its keys quoted as JSON has them
+        store = lowered
+        shape["lowered"] = True
+    store_text = re.sub(r'"(\w+)": ', r"\1: ", store.read_text(encoding="utf-8")) if store and store.exists() else ""
     # (or a store whose host allocates the id of its record, on a page that names no record by a name)
     if re.search(r"^export const tables\b", store_text, re.M) or (not shape["named"] and re.search(r'allocated: "', store_text)):
         shape["kinds"] = {m[1]: re.findall(r'field: "(\w+)"', m[2])
                           for m in re.finditer(r'record: "(\w+)"[^\[]*columns:\s*\[(.*?)\]\s*,\s*read', store_text, re.S)}
     hosted = bool(shape["named"]) or bool(shape.get("kinds"))
     # an action the service does not hold is not printed: its tables stand on the page, and the file names them at its head
-    service = out / f"{page.stem}.service.ts" if out else None
+    service = (out / "gen" / f"{page.stem.replace('-', '_')}_service.ts" if shape.get("lowered") else out / f"{page.stem}.service.ts") if out else None
     built = service.read_text(encoding="utf-8") if hosted and service and service.exists() else None
     tests, stops, unbuilt = [], [], {}
     for action, lead, table in runs_of(text):

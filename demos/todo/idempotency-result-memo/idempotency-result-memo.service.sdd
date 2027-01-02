@@ -1,0 +1,17 @@
+# Built from library/atoms/idempotency-result-memo.idd at 844af97a by tools/grace/emit_demo.py; never edited.
+
+Spec: Memo actions (service)
+
+Owns:
+  ./idempotency-result-memo.service.ts
+  ./gen/idempotency_result_memo_service.ts
+  ./gen/idempotency_result_memo_seam.ts
+
+Can modify:
+  ./idempotency-result-memo.service.ts
+  ./gen/idempotency_result_memo_service.ts
+  ./gen/idempotency_result_memo_seam.ts
+
+Must:
+  Be built from library/atoms/idempotency-result-memo.idd at 844af97a and never edited: change the pattern and build again.
+
