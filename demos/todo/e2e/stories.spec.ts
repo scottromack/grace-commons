@@ -116,7 +116,8 @@ test("a form sent twice with its request key makes one list, one AI and one invi
   const id = (await home.getAttribute("data-list"))!;
   const twice = (selector: string, fields: Record<string, string>) => page.evaluate(async ([sel, extra]) => {
     const form = document.querySelector(sel as string) as HTMLFormElement;
-    const body = new URLSearchParams(new FormData(form) as any);
+    // the key is read from the form's hidden field, which the page's script holds off while a call of its own is out, and so FormData would leave out
+    const body = new URLSearchParams({ "request key": (form.querySelector('input[name="request key"]') as HTMLInputElement).value });
     for (const [k, v] of Object.entries(extra as Record<string, string>)) body.set(k, v);
     const post = () => fetch(form.action, { method: "POST", body, headers: { "FX-Request": "true" } }).then((r) => r.text());
     return [await post(), await post()];

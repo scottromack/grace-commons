@@ -318,6 +318,9 @@ test("A request key: New list, Add AI and Send invite each carry a hidden one, d
   const second = await text(req(a, `/lists/${id}/ai`, { body: { name: "Claude", "request key": ka }, session: s }));
   assert.match(first, /Claude(&#39;|')s key, shown once/); assert.match(second, /Claude(&#39;|')s key, shown once/);
   assert.equal(((await lists()) as any).agents.length, 1);
+  const sharing = await text(req(a, "/lists", { session: s }));
+  const members = [...sharing.matchAll(/<li id="(person-[^"]*)" data-ai=""/g)].map((m) => m[1]);
+  assert.equal(members.length, 1, members.join(", "));                        // the one agent stands on the list once, in Sharing
   const mine = await text(req(a, `/lists/${id}/ai`, { body: { name: "Other", "request key": ka }, session: s }));
   assert.match(mine, /That went through the first time\. Here is how it stands\./);
   // a form that carried no key sends none: a call as before
