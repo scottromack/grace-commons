@@ -1414,6 +1414,65 @@ class SetsAndGroups(unittest.TestCase):
             self.assertEqual(ambiguous, [], atom)
 
 
+class NamesByCondition(unittest.TestCase):
+    """The unit `spec-first: a name a Term line defines by a condition is read as that condition`: a Term line of the one form is a tree against the page's lexicon, its
+    name the constant the rules say; and what has no tree: a field the record has none of, AND beside OR in one line, a name no line declares, a window against a
+    field that is no instant, a line in plain words, which the report names with the rules that lean on it."""
+
+    PAGES = {a: ROOT / "library" / "atoms" / f"{a}.idd" for a in ("credential", "task")}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix="typed-names-")
+        cls.rep = {a: cls.read(a, p.read_text(encoding="utf-8")) for a, p in cls.PAGES.items()}
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    @classmethod
+    def read(cls, atom, text):
+        d = Path(tempfile.mkdtemp(dir=cls.tmp))
+        (d / f"{atom}.idd").write_text(text, encoding="utf-8")
+        return typed.typed(d / f"{atom}.idd", d / "build")
+
+    def planted(self, atom, old, new):
+        text = self.PAGES[atom].read_text(encoding="utf-8")
+        self.assertEqual(text.count(old), 1, old)
+        return {r["name"]: r for r in self.read(atom, text.replace(old, new))["definitions"]["rows"]}
+
+    def test_the_six_names_have_one_tree_that_prints_back(self):
+        for atom, names in {"credential": ("live", "lapsed", "effective-active credential", "lapsed credential"), "task": ("removed", "active set")}.items():
+            rows = {r["name"]: r for r in self.rep[atom]["definitions"]["rows"]}
+            for n in names:
+                self.assertEqual((rows[n]["trees"], rows[n].get("prints back")), (1, True), rows[n])
+
+    def test_a_rule_and_the_line_it_leans_on_say_one_constant(self):
+        for atom in self.rep:
+            leaned = self.rep[atom]["definitions"]["leaned on"]
+            self.assertTrue(leaned, atom)
+            self.assertEqual([x for x in leaned if not x["defined"]], [], atom)
+
+    def test_what_has_no_tree(self):
+        live = "Term live: a credential whose expiry instant EQUALS blank OR now PRECEDES its expiry instant."
+        both = "Term effective-active credential: a credential whose status EQUALS active AND that is live."
+        for old, new, name in (
+                (live, "Term live: a credential whose due instant EQUALS blank OR now PRECEDES its expiry instant.", "live"),                       # a field the record has none of
+                (live, "Term live: a credential whose status EQUALS active AND whose expiry instant EQUALS blank OR now PRECEDES its expiry instant.", "live"),   # AND beside OR
+                (live, "Term live: a credential whose expiry instant EQUALS blank OR now PRECEDES its verifier.", "live"),                            # a field that is no instant
+                (both, "Term effective-active credential: a credential whose status EQUALS active AND that is sound.", "effective-active credential")):   # a name no line declares
+            self.assertEqual(self.planted("credential", old, new)[name]["trees"], 0, new)
+
+    def test_a_line_in_plain_words_is_named_with_the_rules_that_lean_on_it(self):
+        text = self.PAGES["task"].read_text(encoding="utf-8")
+        line = "Term removed: a task whose removal instant DOES NOT EQUAL blank."
+        self.assertEqual(text.count(line), 1)
+        rep = self.read("task", text.replace(line, "Term removed: of a task, carrying a removal instant."))
+        gap = [x for x in rep["definitions"]["leaned on"] if not x["defined"]]
+        self.assertEqual([x["name"] for x in gap], ["removed"])
+        self.assertIn("Operation 7", gap[0]["rules"])
+
+
 class LongestName(unittest.TestCase):
     """The unit `spec-first: what an action answers has one form for each thing`, step 8: a record whose name begins a field's (Compensating Workflow's `step`
     and `step number`) reads as the longer name where the field is said, and as the record where the record is. The page is Compensating Workflow's own, put

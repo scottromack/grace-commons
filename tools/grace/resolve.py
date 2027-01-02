@@ -283,13 +283,40 @@ def old_arm(arm: str, sig: str, page: Path) -> str:
     return OLD_ARMS.get((page.stem, sig, arm)) or OLD_ARMS.get((page.stem, "", arm)) or arm
 
 
+# A Term line that defines its name by a condition has one form too (unit `spec-first: a name a Term line defines by a condition is read as that condition`), and the
+# readers of tools/grace know these in the words the pages said before: they are given them once, where a page's Term lines are loaded. The key holds the line as it
+# stands, so a definition that changes is no longer covered and its readers stop, where a row by the name alone would keep them on the old one.
+#   (page, the name, its definition as the page says it, no closing period) -> the definition the readers know
+OLD_DEFS = {
+    ('credential', 'effective status', "[Expired] where the credential is a lapsed credential, and the stored status otherwise, computed at each read — a credential's [Effective Status]"):
+        "[Expired] where the credential reads lapsed, and the stored status otherwise, computed at each read — a credential's [Effective Status]",
+    ('credential', 'live', 'a credential whose expiry instant EQUALS blank OR now PRECEDES its expiry instant'):
+        'the window reading of an active credential whose expiry instant EQUALS blank, OR now PRECEDES expiry instant',
+    ('credential', 'lapsed', 'a credential whose expiry instant DOES NOT EQUAL blank AND now DOES NOT PRECEDE its expiry instant — the boundary instant, expiry instant equal to now, reads lapsed'):
+        'the window reading of an active credential whose expiry instant DOES NOT EQUAL blank and now DOES NOT PRECEDE expiry instant; the boundary instant — expiry instant equal to now — reads lapsed',
+    ('credential', 'effective-active credential', 'a credential whose status EQUALS active AND that is live'):
+        'a credential whose status EQUALS active that reads live',
+    ('credential', 'lapsed credential', 'a credential whose status EQUALS active AND that is lapsed'):
+        'a credential whose status EQUALS active that reads lapsed',
+    ('task', 'removed', 'a task whose removal instant DOES NOT EQUAL blank'):
+        'of a task, carrying a removal instant',
+    ('task', 'active set', 'the tasks of one list id whose task state EQUALS pending AND whose removal instant EQUALS blank'):
+        "of one list, the tasks that carry the list's list id, whose task state EQUALS pending and that carry no removal instant",
+}
+
+
+def old_definition(name: str, body: str, page: Path) -> str:
+    """One name's definition in the words the readers know (no closing period)."""
+    return OLD_DEFS.get((page.stem, name, body), body)
+
+
 def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
     text = above_status(page.read_text(encoding="utf-8"))
     lx = Lexicon()
     lx.text = text
     for m in re.finditer(r"^Term ([^:]+): (.*)$", text, re.M):
         # a definition's closing period is the declaration form's (GRACE-lang Term declaration form), no word of it
-        lx.terms[m.group(1).strip()] = m.group(2).strip().removesuffix(".")
+        lx.terms[m.group(1).strip()] = old_definition(m.group(1).strip(), m.group(2).strip().removesuffix("."), page)
     lx.vsets = value_set_members(lx.terms)
     rec = lx.terms.get("records", "")
     # `grant record — ...` (Permissions): the rules say `grant`, as the entries' `Field of: X record` reads X; a

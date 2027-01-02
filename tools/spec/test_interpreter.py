@@ -98,7 +98,7 @@ class Modules(unittest.TestCase):
         points = {"answer-missing", "answer-not-total", "answer-twice", "answer-uncovered", "answer-atoms-over-cap", "two-writes-one-field", "nowrite-over-effect", "read-unguarded",
                   "refusal-no-rule", "no-key-input", "not-canonical", "takeout-and-replace", "replace-not-text", "no-invalid-request", "carry-broken",
                   "take-from-caller", "identify-twice", "bound-unnamed", "replace-key", "give-and-name", "host-gives-nonkey", "read-uncarried",
-                  "input-unrecorded", "answer-of-taken-out", "refusal-off-line", "record-undeclared", "arm-missing", "member-undeclared", "bound-undeclared", "unread-form", "refusal-no-condition", "replace-new-record", "give-held-field", "form-without-a-meaning"}
+                  "input-unrecorded", "answer-of-taken-out", "refusal-off-line", "record-undeclared", "arm-missing", "member-undeclared", "bound-undeclared", "unread-form", "refusal-no-condition", "replace-new-record", "give-held-field", "form-without-a-meaning", "definition-ring", "definition-undefined"}
         for n, m in self.mods.items():
             for s in literals(m):
                 if s in words or s in points or s.startswith(allowed_prefix) or s == "":
@@ -133,7 +133,7 @@ class Plants(unittest.TestCase):
             differ = [i for i in range(3) if field(t, i) != field(self.term, i)]
             # one part; two where a plant gives an action an input and has one rule name it (the two EXISTS plants), or takes a word off a
             # refuses line and moves the refusals' places in the rules after it
-            self.assertEqual(len(differ), 2 if name.startswith(("EXISTS", "an action with an effect rule", "a read that refuses", "one action gives", "the host gives", "an answer reads a field no rule", "an action gives a record no Term")) else 1, f"{name}: parts that differ {differ}")
+            self.assertEqual(len(differ), 2 if name.startswith(("EXISTS", "an action with an effect rule", "a read that refuses", "one action gives", "the host gives", "an answer reads a field no rule", "an action gives a record no Term", "a rule's condition leans on a name a line defines")) else 1, f"{name}: parts that differ {differ}")
             self.assertTrue(expect, name)
 
     def test_each_plant_is_refused_for_a_point_of_its_own_unless_it_is_one_the_unit_before_named(self):
@@ -147,7 +147,7 @@ class Plants(unittest.TestCase):
                                "takeout-and-replace", "replace-not-text", "no-invalid-request", "carry-broken", "take-from-caller", "identify-twice", "bound-unnamed",
                                "replace-key", "give-and-name", "host-gives-nonkey", "read-uncarried", "input-unrecorded", "answer-of-taken-out", "refusal-off-line", "record-undeclared",
                                "arm-missing", "member-undeclared", "bound-undeclared", "unread-form", "refusal-no-condition", "replace-new-record", "give-held-field", "form-without-a-meaning",
-                               "answer-uncovered", "answer-atoms-over-cap"})
+                               "answer-uncovered", "answer-atoms-over-cap", "definition-ring", "definition-undefined"})
 
     def test_the_answers_are_calls_on_specs_that_differ_from_list_in_one_part(self):
         cases = planted.answers(self.term)
@@ -158,9 +158,9 @@ class Plants(unittest.TestCase):
                                                       "a field the record lacks is blank", "a field the record has is not blank",
                                                       "a record lacking the field a rule replaces", "an answer that carries a field the record lacks",
                                                       "a rename that answers the list's author", "a rename that answers the author of a list that has none", "a page's bounds are counted by the page",
-                                                      "three answers that cover", "four answers of two atoms that cover", "a conjunction and its denial said as three rules",
+                                                      "a name defined by another name's line, and no ring", "three answers that cover", "four answers of two atoms that cover", "a conjunction and its denial said as three rules",
                                                       "eight atoms that cover, each rule one more literal"])
-        self.assertEqual(sum(len(c["calls"]) for c in cases), 67)
+        self.assertEqual(sum(len(c["calls"]) for c in cases), 69)
 
     def test_lists_term_has_the_rules_the_grammar_read(self):
         n = len(planted.rules_of(self.term))
@@ -205,6 +205,28 @@ class TypeScriptPrint(unittest.TestCase):
         for n in ("answers: three answers that cover", "answers: four answers of two atoms that cover", "answers: a conjunction and its denial said as three rules",
                   "answers: eight atoms that cover, each rule one more literal"):
             self.assertEqual(out["problems"][n], [], n)
+
+    def test_a_name_a_term_line_defines_has_its_parts_and_joiner_as_a_rules_condition_says_them(self):
+        """The function from a name to its parts (unit `spec-first: a name a Term line defines by a condition is read as that condition`, step 6): each part a comparison of
+        a stored field (CmpOf), of now against an instant field, or a named condition of the record (UIs); none for a name no line defines. No run asks it yet."""
+        out = harness.checks(Path(RUN))["defs"]
+
+        def summary(p):
+            if p["tag"] == "PU":
+                return ("is", p["value"]["tag"], p["value"]["value"]["nmv"])
+            c = p["value"]["value"]
+            return ("cmp", c["val"]["tag"] + (":" + c["val"]["value"]["tag"] if c["val"]["tag"] == "VLat" else ""), c["op"]["tag"], c["val2"]["tag"] + (":" + c["val2"]["value"]["tag"] if c["val2"]["tag"] == "VLat" else ""))
+        got = {page: {n: (None if d is None else (d["andJoin"], [summary(p) for p in d["parts"]])) for n, d in names.items()} for page, names in out.items()}
+        blank, now = "VBlank", "VLat:UNow"
+        self.assertEqual(got["credential"], {
+            "nmv_16": (False, [("cmp", "VStored", "OEq", blank), ("cmp", now, "OPre", "VStored")]),                                       # live: expiry instant EQUALS blank OR now PRECEDES its expiry instant
+            "nmv_17": (True, [("cmp", "VStored", "ONeq", blank), ("cmp", now, "ONpre", "VStored")]),                                      # lapsed
+            "nmv_18": (True, [("cmp", "VStored", "OEq", "VLat:UMember"), ("is", "UIs", "nmv_16")]),                                        # effective-active credential: status EQUALS active AND that is live
+            "nmv_19": (True, [("cmp", "VStored", "OEq", "VLat:UMember"), ("is", "UIs", "nmv_17")]),                                        # lapsed credential
+            "nmv_0": None})
+        self.assertEqual(got["task"], {"nmv_5": (True, [("cmp", "VStored", "ONeq", blank)]),                                              # removed
+                                       "nmv_6": (True, [("cmp", "VStored", "OEq", "VLat:UMember"), ("cmp", "VStored", "OEq", blank)]),      # active set
+                                       "nmv_0": None})
 
     def test_the_interpreters_print_answers_the_calls_on_the_specs_the_check_passes_as_the_page_says(self):
         """Two rules replacing two fields of one record put it once, with both; a refusal is answered at its own place on the refuses line;

@@ -778,6 +778,12 @@
           "type": {
            "variable": "grace.spec_tree.Nm"
           }
+         },
+         {
+          "name": "LDef",
+          "type": {
+           "variable": "grace.spec_tree.Def"
+          }
          }
         ]
        },
@@ -10736,6 +10742,874 @@
           "value": {
            "literal": {
             "string": "A Cnn of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.DefOneArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "nmv",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "dcn",
+          "type": {
+           "variable": "grace.spec_tree.Dcn"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of DefOne, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.DefAllArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "nmv",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "rpl",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "dcn",
+          "type": {
+           "variable": "grace.spec_tree.Dcn"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of DefAll, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.DefAllOfArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "nmv",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "rpl",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "dcn",
+          "type": {
+           "variable": "grace.spec_tree.Dcn"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of DefAllOf, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Def",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "DefOne",
+          "type": {
+           "variable": "grace.spec_tree.DefOneArgs"
+          }
+         },
+         {
+          "name": "DefAll",
+          "type": {
+           "variable": "grace.spec_tree.DefAllArgs"
+          }
+         },
+         {
+          "name": "DefAllOf",
+          "type": {
+           "variable": "grace.spec_tree.DefAllOfArgs"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Def of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.DcOneArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "dprt",
+          "type": {
+           "variable": "grace.spec_tree.DPrt"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of DcOne, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.DcAndArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "dprt",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.DPrt"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of DcAnd, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.DcOrArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "dprt",
+          "type": {
+           "list": {
+            "variable": "grace.spec_tree.DPrt"
+           }
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of DcOr, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.Dcn",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "DcOne",
+          "type": {
+           "variable": "grace.spec_tree.DcOneArgs"
+          }
+         },
+         {
+          "name": "DcAnd",
+          "type": {
+           "variable": "grace.spec_tree.DcAndArgs"
+          }
+         },
+         {
+          "name": "DcOr",
+          "type": {
+           "variable": "grace.spec_tree.DcOrArgs"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A Dcn of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.DpCmpArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "op",
+          "type": {
+           "variable": "grace.spec_tree.Op"
+          }
+         },
+         {
+          "name": "dval",
+          "type": {
+           "variable": "grace.spec_tree.DVal"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of DpCmp, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.DpPreArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of DpPre, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.DpNpreArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of DpNpre, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.DpIsArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "nmv",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of DpIs, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.DpIsNotArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "nmv",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of DpIsNot, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.DPrt",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "DpCmp",
+          "type": {
+           "variable": "grace.spec_tree.DpCmpArgs"
+          }
+         },
+         {
+          "name": "DpPre",
+          "type": {
+           "variable": "grace.spec_tree.DpPreArgs"
+          }
+         },
+         {
+          "name": "DpNpre",
+          "type": {
+           "variable": "grace.spec_tree.DpNpreArgs"
+          }
+         },
+         {
+          "name": "DpIs",
+          "type": {
+           "variable": "grace.spec_tree.DpIsArgs"
+          }
+         },
+         {
+          "name": "DpIsNot",
+          "type": {
+           "variable": "grace.spec_tree.DpIsNotArgs"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A DPrt of tools/grammar/GraceTyped.gf: one variant for each constructor"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.DvMemArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "mem",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of DvMem, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.DvBndArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "bnd",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of DvBnd, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.DvFldArgs",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "record": [
+         {
+          "name": "r",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "fld",
+          "type": {
+           "literal": "string"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "The arguments of DvFld, in the order the grammar gives them"
+           }
+          }
+         }
+        ]
+       }
+      }
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "type": {
+    "name": "grace.spec_tree.DVal",
+    "body": {
+     "variables": [],
+     "body": {
+      "annotated": {
+       "body": {
+        "union": [
+         {
+          "name": "DvBlank",
+          "type": {
+           "literal": "string"
+          }
+         },
+         {
+          "name": "DvMem",
+          "type": {
+           "variable": "grace.spec_tree.DvMemArgs"
+          }
+         },
+         {
+          "name": "DvBnd",
+          "type": {
+           "variable": "grace.spec_tree.DvBndArgs"
+          }
+         },
+         {
+          "name": "DvFld",
+          "type": {
+           "variable": "grace.spec_tree.DvFldArgs"
+          }
+         }
+        ]
+       },
+       "annotation": {
+        "map": [
+         {
+          "key": {
+           "variable": "description"
+          },
+          "value": {
+           "literal": {
+            "string": "A DVal of tools/grammar/GraceTyped.gf: one variant for each constructor"
            }
           }
          }

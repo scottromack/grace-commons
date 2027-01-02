@@ -45,6 +45,8 @@ abstract GraceTyped = {
     Ref Mode Act ; Val Mode Act ; UVal Mode Act ; Cmp Mode Act ; UCmp Mode Act ; Cond Mode Act ; UCnd Mode Act ; UPrt Mode Act ; Prt Mode Act ; PrtA Mode Act ; [PrtA Mode Act]{1} ; PrtO Mode Act ; [PrtO Mode Act]{1} ; Qn ; Conj Mode Act ; [Conj Mode Act]{1} ; Disj Mode Act ; [Disj Mode Act]{1} ;
     Cnd Mode Act ; Eff Mode Act ; Src Mode Act Rec ; Verb ;
     Setn ; Pys Act ; RcE Mode Act Rec ; [RcE Mode Act Rec]{2} ; Bar Mode Act ; Cnn Mode Act ;
+    -- a name a Term line defines by a condition of one record
+    Def ; Dcn Rec ; DPrt Rec ; [DPrt Rec]{2} ; DVal Rec ;
     Cg Act Rec ; [Cg Act Rec]{2} ; FaE Rec ; [FaE Rec]{2} ; FaaE Rec ; [FaaE Rec]{2} ; FlE Rec ; [FlE Rec]{1} ;
 
   fun
@@ -361,6 +363,24 @@ abstract GraceTyped = {
     UMatches : ({m} : Mode) -> ({a} : Act) -> Val m a -> Qn -> (r : Rec) -> Nmv -> Val m a -> UPrt m a ;   -- the normalized description matches no task in the active set of the list id the call carries
     CExists : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Ref m a -> Cond m a ;      -- a list EXISTS for the list id
     CNoExists : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Ref m a -> Cond m a ;    -- no list EXISTS for the list id
+
+    -- ---------------------------------------------------------------- a name a Term line defines by a condition
+    -- The condition is of one record, its parts flat under one joiner, and each part is one a rule's condition has (a comparison of a stored field, CmpOf;
+    -- a named condition, UIs), said of `whose`, `its` and `that is` where a rule says it of `the credential's`. The name is the constant the rules say (Nmv), so a rule
+    -- and the line it leans on are tied by the tree, and no second meaning is written: the definition is put where the name stands.
+    LDef : Def -> Line ;                                         -- a line of the page like the others, so what reads the lines has it with no new place
+    DefOne : Nmv -> (r : Rec) -> Dcn r -> Def ;                  -- Term lapsed credential: a credential whose status EQUALS active AND that is lapsed
+    DefAll : Nmv -> (r : Rec) -> Rpl r -> Dcn r -> Def ;         -- Term active grant set: the grants whose status EQUALS active
+    DefAllOf : Nmv -> (r : Rec) -> Rpl r -> Fld r -> Dcn r -> Def ;  -- Term active set: the tasks of one list id whose task state EQUALS pending AND whose removal instant EQUALS blank
+    DcOne : (r : Rec) -> DPrt r -> Dcn r ;
+    DcAnd, DcOr : (r : Rec) -> [DPrt r] -> Dcn r ;
+    DpCmp : (r : Rec) -> Fld r -> Op -> DVal r -> DPrt r ;       -- whose expiry instant EQUALS blank
+    DpPre, DpNpre : (r : Rec) -> Fld r -> DPrt r ;               -- now PRECEDES its expiry instant   |   now DOES NOT PRECEDE its expiry instant   (a field that is an instant)
+    DpIs, DpIsNot : (r : Rec) -> Nmv -> DPrt r ;                 -- that is live   |   that is not live
+    DvBlank : (r : Rec) -> DVal r ;
+    DvMem : (r : Rec) -> Mem -> DVal r ;
+    DvBnd : (r : Rec) -> Bnd -> DVal r ;
+    DvFld : (r : Rec) -> Fld r -> DVal r ;                       -- its expiry instant   (another field of the same record)
 
     -- ---------------------------------------------------------------- lists of fields
     FaOf : (r : Rec) -> Fld r -> FaE r ;                         -- list id, name and author

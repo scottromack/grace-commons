@@ -209,6 +209,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from resolve import old_definition  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 
@@ -518,7 +521,8 @@ class Printer:
         for line in self.text.splitlines():
             m = re.match(r"^Term ([^:]+): (.*)$", line)
             if m:
-                self.terms[m.group(1).strip()] = m.group(2)
+                body, dot = (m.group(2)[:-1], ".") if m.group(2).endswith(".") else (m.group(2), "")
+                self.terms[m.group(1).strip()] = old_definition(m.group(1).strip(), body, page) + dot
         self.vsets = value_set_members(self.terms)
         self.group = json.loads(self._run("group.py", "--json"))
         resolved = json.loads(self._run("resolve.py", "--json"))

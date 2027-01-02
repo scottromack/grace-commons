@@ -129,7 +129,7 @@ export interface LBoundsNArgs {
 /**
  * A Line of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type Line = { readonly tag: "LNeed"; readonly value: LNeedArgs } | { readonly tag: "LOffer"; readonly value: LOfferArgs } | { readonly tag: "LActors"; readonly value: ReadonlyArray<Actr> } | { readonly tag: "LRecords"; readonly value: LRecordsArgs } | { readonly tag: "LRecordsGloss"; readonly value: LRecordsGlossArgs } | { readonly tag: "LRecordsMany"; readonly value: ReadonlyArray<Rc> } | { readonly tag: "LVerbs"; readonly value: ReadonlyArray<Nm> } | { readonly tag: "LValueSets"; readonly value: LValueSetsArgs } | { readonly tag: "LValueSetsNote"; readonly value: LValueSetsNoteArgs } | { readonly tag: "LBounds"; readonly value: LBoundsArgs } | { readonly tag: "LCited"; readonly value: LCitedArgs } | { readonly tag: "LSets2"; readonly value: LSets2Args } | { readonly tag: "LSetsW2"; readonly value: LSetsW2Args } | { readonly tag: "LSetsN"; readonly value: LSetsNArgs } | { readonly tag: "LSetsW1"; readonly value: Pw } | { readonly tag: "LBounds1"; readonly value: Nm } | { readonly tag: "LBoundsN"; readonly value: LBoundsNArgs } | { readonly tag: "LCitedMany"; readonly value: ReadonlyArray<Ci> } | { readonly tag: "LCitedW1"; readonly value: ReadonlyArray<Gd> } | { readonly tag: "LRecordsNone"; readonly value: Nm };
+export type Line = { readonly tag: "LNeed"; readonly value: LNeedArgs } | { readonly tag: "LOffer"; readonly value: LOfferArgs } | { readonly tag: "LActors"; readonly value: ReadonlyArray<Actr> } | { readonly tag: "LRecords"; readonly value: LRecordsArgs } | { readonly tag: "LRecordsGloss"; readonly value: LRecordsGlossArgs } | { readonly tag: "LRecordsMany"; readonly value: ReadonlyArray<Rc> } | { readonly tag: "LVerbs"; readonly value: ReadonlyArray<Nm> } | { readonly tag: "LValueSets"; readonly value: LValueSetsArgs } | { readonly tag: "LValueSetsNote"; readonly value: LValueSetsNoteArgs } | { readonly tag: "LBounds"; readonly value: LBoundsArgs } | { readonly tag: "LCited"; readonly value: LCitedArgs } | { readonly tag: "LSets2"; readonly value: LSets2Args } | { readonly tag: "LSetsW2"; readonly value: LSetsW2Args } | { readonly tag: "LSetsN"; readonly value: LSetsNArgs } | { readonly tag: "LSetsW1"; readonly value: Pw } | { readonly tag: "LBounds1"; readonly value: Nm } | { readonly tag: "LBoundsN"; readonly value: LBoundsNArgs } | { readonly tag: "LCitedMany"; readonly value: ReadonlyArray<Ci> } | { readonly tag: "LCitedW1"; readonly value: ReadonlyArray<Gd> } | { readonly tag: "LRecordsNone"; readonly value: Nm } | { readonly tag: "LDef"; readonly value: Def };
 
 
 /**
@@ -1804,6 +1804,164 @@ export type Bar = { readonly tag: "BarE"; readonly value: Eff } | { readonly tag
  * A Cnn of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
 export type Cnn = { readonly tag: "CnnC"; readonly value: Cond } | { readonly tag: "CnnU"; readonly value: UCnd };
+
+
+/**
+ * The arguments of DefOne, in the order the grammar gives them
+ */
+export interface DefOneArgs {
+  readonly nmv: string;
+  readonly r: string;
+  readonly dcn: Dcn;
+}
+
+
+/**
+ * The arguments of DefAll, in the order the grammar gives them
+ */
+export interface DefAllArgs {
+  readonly nmv: string;
+  readonly r: string;
+  readonly rpl: string;
+  readonly dcn: Dcn;
+}
+
+
+/**
+ * The arguments of DefAllOf, in the order the grammar gives them
+ */
+export interface DefAllOfArgs {
+  readonly nmv: string;
+  readonly r: string;
+  readonly rpl: string;
+  readonly fld: string;
+  readonly dcn: Dcn;
+}
+
+
+/**
+ * A Def of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Def = { readonly tag: "DefOne"; readonly value: DefOneArgs } | { readonly tag: "DefAll"; readonly value: DefAllArgs } | { readonly tag: "DefAllOf"; readonly value: DefAllOfArgs };
+
+
+/**
+ * The arguments of DcOne, in the order the grammar gives them
+ */
+export interface DcOneArgs {
+  readonly r: string;
+  readonly dprt: DPrt;
+}
+
+
+/**
+ * The arguments of DcAnd, in the order the grammar gives them
+ */
+export interface DcAndArgs {
+  readonly r: string;
+  readonly dprt: ReadonlyArray<DPrt>;
+}
+
+
+/**
+ * The arguments of DcOr, in the order the grammar gives them
+ */
+export interface DcOrArgs {
+  readonly r: string;
+  readonly dprt: ReadonlyArray<DPrt>;
+}
+
+
+/**
+ * A Dcn of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Dcn = { readonly tag: "DcOne"; readonly value: DcOneArgs } | { readonly tag: "DcAnd"; readonly value: DcAndArgs } | { readonly tag: "DcOr"; readonly value: DcOrArgs };
+
+
+/**
+ * The arguments of DpCmp, in the order the grammar gives them
+ */
+export interface DpCmpArgs {
+  readonly r: string;
+  readonly fld: string;
+  readonly op: Op;
+  readonly dval: DVal;
+}
+
+
+/**
+ * The arguments of DpPre, in the order the grammar gives them
+ */
+export interface DpPreArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of DpNpre, in the order the grammar gives them
+ */
+export interface DpNpreArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of DpIs, in the order the grammar gives them
+ */
+export interface DpIsArgs {
+  readonly r: string;
+  readonly nmv: string;
+}
+
+
+/**
+ * The arguments of DpIsNot, in the order the grammar gives them
+ */
+export interface DpIsNotArgs {
+  readonly r: string;
+  readonly nmv: string;
+}
+
+
+/**
+ * A DPrt of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type DPrt = { readonly tag: "DpCmp"; readonly value: DpCmpArgs } | { readonly tag: "DpPre"; readonly value: DpPreArgs } | { readonly tag: "DpNpre"; readonly value: DpNpreArgs } | { readonly tag: "DpIs"; readonly value: DpIsArgs } | { readonly tag: "DpIsNot"; readonly value: DpIsNotArgs };
+
+
+/**
+ * The arguments of DvMem, in the order the grammar gives them
+ */
+export interface DvMemArgs {
+  readonly r: string;
+  readonly mem: string;
+}
+
+
+/**
+ * The arguments of DvBnd, in the order the grammar gives them
+ */
+export interface DvBndArgs {
+  readonly r: string;
+  readonly bnd: string;
+}
+
+
+/**
+ * The arguments of DvFld, in the order the grammar gives them
+ */
+export interface DvFldArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * A DVal of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type DVal = { readonly tag: "DvBlank"; readonly value: string } | { readonly tag: "DvMem"; readonly value: DvMemArgs } | { readonly tag: "DvBnd"; readonly value: DvBndArgs } | { readonly tag: "DvFld"; readonly value: DvFldArgs };
 
 
 /**

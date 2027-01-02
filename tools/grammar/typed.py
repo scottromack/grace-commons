@@ -928,6 +928,57 @@ def first_failure(toks: list[str], err: str | None) -> str:
     return ""
 
 
+# a Term line that defines its name by a condition opens with a record, one of it or several: the rest of the line says which (`whose`, `now PRECEDES its`, `that is`)
+DEFINES = re.compile(r"^Term [^:]+: (?:an?|the) .*?\b(?:whose|now|that is)\b")
+
+
+def definitions(text: str, pgf: Path, lang: str = "GraceTypedLexEng") -> list[dict]:
+    """The Term lines that define a name by a condition of one record, each as one tree (`LDef`, a line like the others) against the page's lexicon, so the name is the constant the
+    rules say it by. What follows a dash is a gloss, and is passed over. A line in plain words has no tree and is no fault: the report names it beside the rules that lean on it."""
+    lines = text.split("\n")
+    items, meta = [], {}
+    for no, name in term_lines(text):
+        if not DEFINES.match(lines[no - 1]):
+            continue
+        body, _, gloss = lines[no - 1].strip().partition(" \u2014 ")
+        lab = f"D{no}"
+        items.append((lab, grammar.tokenize(body)))
+        meta[lab] = {"line": no, "name": " ".join(name), "text": body, "gloss": gloss}
+    if not items:
+        return []
+    res = parse_many(pgf, items, "Line", lang)
+    back = linearize_all(pgf, lang, {k: v["trees"][0] for k, v in res.items() if len(v["trees"]) == 1})
+    out = []
+    for lab, toks in items:
+        p = res.get(lab, {"trees": [], "error": "no output"})
+        row = dict(meta[lab], trees=len(p["trees"]), **{"failed at": first_failure(toks, p.get("error"))})
+        if len(p["trees"]) == 1:
+            row["tree"] = p["trees"][0]
+            row["prints back"] = any(grammar.tokenize(b) == toks for b in back.get(lab, []))
+        out.append(row)
+    return out
+
+
+CONDITION_NAMES = {"UIs": 1, "UIsNot": 1, "UFound": 1, "UFoundFor": 1}       # the places of a rule's condition that lean on a name's own condition, and which argument is the name
+
+
+def leaned_on(rows: list[dict]) -> dict[str, list[str]]:
+    """Each name a rule's condition leans on as a condition of one record (`an effective-active credential EXISTS`, `the task is removed`), with the rules."""
+    out: dict[str, list[str]] = {}
+    for r in rows:
+        for p in r["parts"]:
+            stack = [read_tree(p["tree"])] if p.get("tree") else []
+            while stack:
+                n = stack.pop()
+                stack += n.args
+                if n.name in CONDITION_NAMES:
+                    ex = explicit(n)
+                    c = ex[CONDITION_NAMES[n.name]].name
+                    if r["label"] not in out.setdefault(c, []):
+                        out[c].append(r["label"])
+    return out
+
+
 def rules_pass(doc: dict, pgf: Path, lang: str = "GraceTypedLexEng", admitted: dict | None = None, groups: dict | None = None) -> list[dict]:
     rules = [r for r in doc["rules"] if not r["text"].lstrip().startswith(("Deleted:", "PROVISIONAL:"))]
     items, meta, older = [], {}, set()
@@ -989,6 +1040,7 @@ def typed(page: Path, keep: Path | None = None) -> dict:
     known = set(lx.admitted.values())
     lx.groups = {m.group(1): acts for m in GROUP.finditer(text) if set(acts := m.group(2).split(" | ")) <= known}
     rows = rules_pass(doc, pgf, admitted=lx.admitted, groups=lx.groups)
+    defs = definitions(text, pgf)
     left = [r for r in rows if r["family"] in LEFT_TO_OTHERS]
     thirty_one = [r for r in rows if r["family"] not in LEFT_TO_OTHERS or r["label"] == "Composition note 1"]
     placed = OrderedDict((p, []) for p in PLACES)
@@ -1039,9 +1091,18 @@ def typed(page: Path, keep: Path | None = None) -> dict:
         "cut citations": {r["label"]: r["parts"][0]["cite"] for r in rows if r["parts"] and r["parts"][0]["cite"]},
         "checks and the rules they cite": check_pairs(rows),
         "decided": sorted(set(decided)),
+        "definitions": {"rows": defs, "one tree": sum(1 for d in defs if d["trees"] == 1), "leaned on": name_gaps(rows, defs, lx)},
         "rows": rows,
         "build": str(keep),
     }
+
+
+def name_gaps(rows: list[dict], defs: list[dict], lx: Lexicon) -> list[dict]:
+    """The names rules lean on as a condition, each with its Term line's words and whether that line is a definition (one tree) or plain words."""
+    defined = {read_tree(d["tree"]).args[0].args[0].name for d in defs if d["trees"] == 1}
+    words = {m.group(1): m.group(2) for ln in lx.lin if (m := re.match(r"\s+(nmv_\d+) = (.*) ;$", ln))}
+    return [{"name": re.sub(r'" \+\+ "|"', lambda m: " " if "++" in m.group(0) else "", words.get(c, c)), "constant": c, "defined": c in defined, "rules": labels}
+            for c, labels in leaned_on(rows).items()]
 
 
 STATEMENT = re.compile(r"^PHist \((?:HRule|HFind \S+) (.*)\)$")

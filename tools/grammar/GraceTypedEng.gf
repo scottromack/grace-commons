@@ -27,6 +27,8 @@ concrete GraceTypedEng of GraceTyped = {
     Ref, Val = { s : Str ; l : Str } ;
     UVal = { s : Str ; l : Str ; i : Alone } ;      -- i: the value is an instant, so only a field that is an instant takes it
     Cnd, Eff, Src, Setn, Pys, Bar, Cnn = Str ;
+    Def, Dcn, DPrt, DVal = Str ;
+    [DPrt] = { a : Str ; o : Str } ;
     RcE, [RcE] = { s : Str ; u : Alone } ;      -- u: an item says what it is recorded as
     Verb = { s : Str ; k : Kind } ;
     Cg, [Cg], FaE, [FaE], FaaE, [FaaE], FlE, [FlE] = Str ;
@@ -437,6 +439,26 @@ concrete GraceTypedEng of GraceTyped = {
     UMatches m a v q r n w = v.l ++ "matches" ++ q ++ r ++ "in" ++ "the" ++ n ++ "of" ++ w.s ;
     CExists m a r x = "a" ++ r ++ "EXISTS" ++ "for" ++ x.s ;
     CNoExists m a r x = "no" ++ r ++ "EXISTS" ++ "for" ++ x.s ;
+
+    -- ---------------------------------------------------------------- a name a Term line defines by a condition
+    LDef d = d ;
+    DefOne n r c = "Term" ++ n ++ ":" ++ variants { "a" ; "an" } ++ r ++ c ;
+    DefAll n r p c = "Term" ++ n ++ ":" ++ "the" ++ p ++ c ;
+    DefAllOf n r p f c = "Term" ++ n ++ ":" ++ "the" ++ p ++ "of" ++ "one" ++ f.sg ++ c ;
+    DcOne r p = p ;
+    DcAnd r ps = ps.a ;
+    DcOr r ps = ps.o ;
+    BaseDPrt r x y = { a = x ++ "AND" ++ y ; o = x ++ "OR" ++ y } ;
+    ConsDPrt r x xs = { a = x ++ "AND" ++ xs.a ; o = x ++ "OR" ++ xs.o } ;
+    DpCmp r f o v = "whose" ++ f.sg ++ o ++ v ;
+    DpPre r f = instOnly f ("now" ++ "PRECEDES" ++ "its" ++ f.sg) ;
+    DpNpre r f = instOnly f ("now" ++ "DOES" ++ "NOT" ++ "PRECEDE" ++ "its" ++ f.sg) ;
+    DpIs r n = "that" ++ "is" ++ n ;
+    DpIsNot r n = "that" ++ "is" ++ "not" ++ n ;
+    DvBlank r = "blank" ;
+    DvMem r m = m ;
+    DvBnd r b = "the" ++ b ;
+    DvFld r f = variants { "its" ++ f.sg ; owned r f.sg } ;
 
     -- ---------------------------------------------------------------- lists of fields
     FaOf r f = f.sg ;
