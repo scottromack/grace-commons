@@ -203,7 +203,7 @@ Qed.
 
 (* ------------------------------------------------------------------------------------------------ the call as it is read *)
 Lemma read_call_facts : forall sp h st c cx, read_call sp h st c = Some cx ->
-  ctx_decls cx = declsOf sp /\ ctx_rules cx = spec_rules sp /\
+  ctx_decls cx = declsOf sp /\ ctx_rules cx = urules sp /\
   List.find (fun d => String.eqb (actDecl_name d) (actDecl_name (ctx_act cx))) (decls_acts (ctx_decls cx)) = Some (ctx_act cx) /\
   ctx_inputs cx = callInputs (ctx_act cx) (call_inputs c).
 Proof.

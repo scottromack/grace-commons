@@ -1554,7 +1554,7 @@ Proof.
   destruct (wf_of_clear sp h st c cx Hc Hr) as [_ [Hw [_ [Hcov _]]]].
   assert (Hcar : Carrying cx).
   { intros s f Hin Hcf. destruct (read_call_facts sp h st c cx Hr) as [_ [Hru _]]. rewrite (read_call_store sp h st c cx Hr) in Hin. apply (Hs s f Hin).
-    destruct Hcf as [x [Hx [Hxr Hy]]]. rewrite Hru in Hx. exists x. auto. }
+    destruct Hcf as [x [Hx [Hxr Hy]]]. rewrite Hru in Hx. apply urules_chk in Hx. exists x. auto. }
   destruct (answered_of_readable cx Hw Hcov Hcar (gives_carry_of_check sp h st c cx Hc Hr Ef) (repl_keeps_of_check sp h st c cx Hc Hr Ef) (incount_of sp h st c cx Hr)
               (readable_of_check sp h st c cx Hc Hr) Ef) as [ans Ha].
   rewrite Ha. exists ans. reflexivity.

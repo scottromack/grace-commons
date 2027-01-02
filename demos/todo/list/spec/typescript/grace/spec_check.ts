@@ -681,10 +681,11 @@ export function casesOf (atoms: ReadonlyArray<ReadonlyArray<string>>) : any {
  */
 export function check (sp: $type_spec_interp.Spec) : any {
   const ds = $mod_spec_interp.declsOf (sp);
-  const infos = infosOf (ds, sp.rules);
+  const rs = $mod_spec_interp.unfoldRules (ds, sp.rules);
+  const infos = infosOf (ds, rs);
   return $mod_core_lib_lists.concat2 (
-    $mod_core_lib_lists.bind (ds.acts, (a: any) => checkAction (ds, sp.rules, a, infos)),
-    $mod_core_lib_lists.concat2 (specPoints (sp.rules), $mod_core_lib_lists.concat2 (unreadPoints (sp), definitionPoints (sp))));
+    $mod_core_lib_lists.bind (ds.acts, (a: any) => checkAction (ds, rs, a, infos)),
+    $mod_core_lib_lists.concat2 (specPoints (rs), $mod_core_lib_lists.concat2 (unreadPoints (sp), definitionPoints (sp))));
 }
 
 /**

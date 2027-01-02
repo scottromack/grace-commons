@@ -104,7 +104,7 @@ Proof.
 Qed.
 
 Lemma clear_answerPoints : forall sp a, ActClear sp a ->
-  answerPoints (actDecl_name a) (infosOf (declsOf sp) (spec_rules sp)) = [].
+  answerPoints (actDecl_name a) (infosOf (declsOf sp) (urules sp)) = [].
 Proof.
   intros sp a H. unfold ActClear, checkAction in H. cbv zeta in H. unfold hydra.core.lib.lists.concat2 in H. apply app_eq_nil in H. destruct H as [H _]. exact H.
 Qed.
@@ -119,7 +119,7 @@ Proof.
   destruct y as [v r f sr]. destruct v as [v|v]; destruct sr as [sr|sr]; simpl; repeat split; try reflexivity; intros H; discriminate H.
 Qed.
 
-Lemma excl_pair : forall (sp : Spec) (cx : Ctx), ActClear sp (ctx_act cx) -> ctx_rules cx = spec_rules sp -> ctx_decls cx = declsOf sp ->
+Lemma excl_pair : forall (sp : Spec) (cx : Ctx), ActClear sp (ctx_act cx) -> ctx_rules cx = urules sp -> ctx_decls cx = declsOf sp ->
   In (ctx_act cx) (decls_acts (declsOf sp)) -> Hexcl cx ->
   forall i j u1 u2, (i < j)%nat -> nth_error (ctx_rules cx) i = Some (Rule_PRun u1) -> nth_error (ctx_rules cx) j = Some (Rule_PRun u2) ->
     is_ans u1 = true -> is_ans u2 = true -> on_action cx (run_act u1) = true -> on_action cx (run_act u2) = true ->
@@ -164,8 +164,8 @@ Proof.
   intros sp h st c cx Hc Hrc Hx. unfold read_call in Hrc.
   destruct (List.find (fun a => String.eqb (actDecl_name a) (call_action c)) (decls_acts (declsOf sp))) as [a|] eqn:Hf; [|discriminate].
   injection Hrc as <-. pose proof (List.find_some _ _ Hf) as [Ha _].
-  set (cx := withNames (Build_Ctx h (declsOf sp) (spec_rules sp) a (callInputs a (call_inputs c)) st (call_allocated c) (call_now c) []) (nameTable (Build_Ctx h (declsOf sp) (spec_rules sp) a (callInputs a (call_inputs c)) st (call_allocated c) (call_now c) []) (spec_lines sp))) in *.
-  assert (Hr : ctx_rules cx = spec_rules sp) by reflexivity. assert (Hd : ctx_decls cx = declsOf sp) by reflexivity.
+  set (cx := withNames (Build_Ctx h (declsOf sp) (urules sp) a (callInputs a (call_inputs c)) st (call_allocated c) (call_now c) []) (nameTable (Build_Ctx h (declsOf sp) (urules sp) a (callInputs a (call_inputs c)) st (call_allocated c) (call_now c) []) (spec_lines sp))) in *.
+  assert (Hr : ctx_rules cx = urules sp) by reflexivity. assert (Hd : ctx_decls cx = declsOf sp) by reflexivity.
   assert (Hact : In (ctx_act cx) (decls_acts (declsOf sp))) by exact Ha.
   intros p q Hp Hq Hfp Hfq.
   destruct (answer_at_place cx p Hp Hfp) as [i [u1 [x1 [q1 [H1 [Ex1 [K1 [O1 [R1 [Ee1 Op]]]]]]]]]].

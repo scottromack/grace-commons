@@ -867,10 +867,11 @@ def action_defs() -> list[dict]:
                   "every point of one action"))
     out.append(CF("check", [("sp", TYI("Spec"))], L(TYC("Problem")),
                   let([("ds", icall("declsOf", V("sp")))],
-                      let([("infos", ccall("infosOf", V("ds"), I.get("Spec", "rules", V("sp"))))],
-                          concat2(prim("lists.bind", I.get("Decls", "acts", V("ds")), lam("a", TYI("ActDecl"),
-                                                                                           ccall("checkAction", V("ds"), I.get("Spec", "rules", V("sp")), V("a"), V("infos")))),
-                                  concat2(ccall("specPoints", I.get("Spec", "rules", V("sp"))), concat2(ccall("unreadPoints", V("sp")), ccall("definitionPoints", V("sp"))))))),
+                      let([("rs", icall("unfoldRules", V("ds"), I.get("Spec", "rules", V("sp"))))],
+                          let([("infos", ccall("infosOf", V("ds"), V("rs")))],
+                              concat2(prim("lists.bind", I.get("Decls", "acts", V("ds")), lam("a", TYI("ActDecl"),
+                                                                                               ccall("checkAction", V("ds"), V("rs"), V("a"), V("infos")))),
+                                      concat2(ccall("specPoints", V("rs")), concat2(ccall("unreadPoints", V("sp")), ccall("definitionPoints", V("sp")))))))),
                   "the problems of a spec: none where it is well formed"))
     return out
 

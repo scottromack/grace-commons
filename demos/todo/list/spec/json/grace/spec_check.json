@@ -40556,13 +40556,13 @@
            "let": {
             "bindings": [
              {
-              "name": "infos",
+              "name": "rs",
               "term": {
                "application": {
                 "function": {
                  "application": {
                   "function": {
-                   "variable": "grace.spec_check.infosOf"
+                   "variable": "grace.spec_interp.unfoldRules"
                   },
                   "argument": {
                    "variable": "ds"
@@ -40588,88 +40588,31 @@
              }
             ],
             "body": {
-             "application": {
-              "function": {
-               "application": {
-                "function": {
-                 "variable": "hydra.core.lib.lists.concat2"
-                },
-                "argument": {
+             "let": {
+              "bindings": [
+               {
+                "name": "infos",
+                "term": {
                  "application": {
                   "function": {
                    "application": {
                     "function": {
-                     "variable": "hydra.core.lib.lists.bind"
+                     "variable": "grace.spec_check.infosOf"
                     },
                     "argument": {
-                     "application": {
-                      "function": {
-                       "project": {
-                        "typeName": "grace.spec_interp.Decls",
-                        "fieldName": "acts"
-                       }
-                      },
-                      "argument": {
-                       "variable": "ds"
-                      }
-                     }
+                     "variable": "ds"
                     }
                    }
                   },
                   "argument": {
-                   "lambda": {
-                    "parameter": "a",
-                    "domain": {
-                     "variable": "grace.spec_interp.ActDecl"
-                    },
-                    "body": {
-                     "application": {
-                      "function": {
-                       "application": {
-                        "function": {
-                         "application": {
-                          "function": {
-                           "application": {
-                            "function": {
-                             "variable": "grace.spec_check.checkAction"
-                            },
-                            "argument": {
-                             "variable": "ds"
-                            }
-                           }
-                          },
-                          "argument": {
-                           "application": {
-                            "function": {
-                             "project": {
-                              "typeName": "grace.spec_interp.Spec",
-                              "fieldName": "rules"
-                             }
-                            },
-                            "argument": {
-                             "variable": "sp"
-                            }
-                           }
-                          }
-                         }
-                        },
-                        "argument": {
-                         "variable": "a"
-                        }
-                       }
-                      },
-                      "argument": {
-                       "variable": "infos"
-                      }
-                     }
-                    }
-                   }
+                   "variable": "rs"
                   }
                  }
-                }
+                },
+                "typeScheme": null
                }
-              },
-              "argument": {
+              ],
+              "body": {
                "application": {
                 "function": {
                  "application": {
@@ -40679,18 +40622,61 @@
                   "argument": {
                    "application": {
                     "function": {
-                     "variable": "grace.spec_check.specPoints"
-                    },
-                    "argument": {
                      "application": {
                       "function": {
-                       "project": {
-                        "typeName": "grace.spec_interp.Spec",
-                        "fieldName": "rules"
-                       }
+                       "variable": "hydra.core.lib.lists.bind"
                       },
                       "argument": {
-                       "variable": "sp"
+                       "application": {
+                        "function": {
+                         "project": {
+                          "typeName": "grace.spec_interp.Decls",
+                          "fieldName": "acts"
+                         }
+                        },
+                        "argument": {
+                         "variable": "ds"
+                        }
+                       }
+                      }
+                     }
+                    },
+                    "argument": {
+                     "lambda": {
+                      "parameter": "a",
+                      "domain": {
+                       "variable": "grace.spec_interp.ActDecl"
+                      },
+                      "body": {
+                       "application": {
+                        "function": {
+                         "application": {
+                          "function": {
+                           "application": {
+                            "function": {
+                             "application": {
+                              "function": {
+                               "variable": "grace.spec_check.checkAction"
+                              },
+                              "argument": {
+                               "variable": "ds"
+                              }
+                             }
+                            },
+                            "argument": {
+                             "variable": "rs"
+                            }
+                           }
+                          },
+                          "argument": {
+                           "variable": "a"
+                          }
+                         }
+                        },
+                        "argument": {
+                         "variable": "infos"
+                        }
+                       }
                       }
                      }
                     }
@@ -40708,10 +40694,10 @@
                     "argument": {
                      "application": {
                       "function": {
-                       "variable": "grace.spec_check.unreadPoints"
+                       "variable": "grace.spec_check.specPoints"
                       },
                       "argument": {
-                       "variable": "sp"
+                       "variable": "rs"
                       }
                      }
                     }
@@ -40720,10 +40706,31 @@
                   "argument": {
                    "application": {
                     "function": {
-                     "variable": "grace.spec_check.definitionPoints"
+                     "application": {
+                      "function": {
+                       "variable": "hydra.core.lib.lists.concat2"
+                      },
+                      "argument": {
+                       "application": {
+                        "function": {
+                         "variable": "grace.spec_check.unreadPoints"
+                        },
+                        "argument": {
+                         "variable": "sp"
+                        }
+                       }
+                      }
+                     }
                     },
                     "argument": {
-                     "variable": "sp"
+                     "application": {
+                      "function": {
+                       "variable": "grace.spec_check.definitionPoints"
+                      },
+                      "argument": {
+                       "variable": "sp"
+                      }
+                     }
                     }
                    }
                   }

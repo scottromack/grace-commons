@@ -141,10 +141,10 @@ Proof.
   destruct (wf_of_check sp Hc h st c cx Hr) as [_ [Hw _]].
   assert (Hcar : Carrying cx).
   { intros s g Hin Hcf. destruct (read_call_facts sp h st c cx Hr) as [_ [Hru _]]. rewrite (read_call_store sp h st c cx Hr) in Hin. apply (Hs s g Hin).
-    destruct Hcf as [x [Hx [Hxr Hy]]]. rewrite Hru in Hx. exists x. auto. }
+    destruct Hcf as [x [Hx [Hxr Hy]]]. rewrite Hru in Hx. apply urules_chk in Hx. exists x. auto. }
   destruct (read_call_facts sp h st c cx Hr) as [_ [Hru _]].
   assert (Hcf : carried_in cx (stored_rec q) f).
-  { destruct Hf as [x [Hx [Hxr Hy]]]. exists x. rewrite Hru. split; [exact Hx|]. split; [rewrite <- Hrq; exact Hxr|exact Hy]. }
+  { destruct Hf as [x [Hx [Hxr Hy]]]. exists x. rewrite Hru. split; [apply urules_chk; exact Hx|]. split; [rewrite <- Hrq; exact Hxr|exact Hy]. }
   destruct (puts_carry cx Hw Hcar (gives_carry_of_check sp h st c cx (clear_of_read sp h st c cx Hc Hr) Hr Ef) (repl_keeps_of_check sp h st c cx (clear_of_read sp h st c cx Hc Hr) Hr Ef) q f Hq Hcf) as [v Hv].
   exists v. rewrite Hcq. exact Hv.
 Qed.

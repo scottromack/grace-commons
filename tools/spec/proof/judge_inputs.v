@@ -428,12 +428,13 @@ Proof.
 Qed.
 Print Assumptions keyBad_eq.
 
-(* a value no run gives a meaning yet, and now, are no blank: now is an instant (its key) or nothing *)
+(* a value no run gives a meaning yet, and now, are no blank: now is its text, where it is not blank, or nothing *)
 Lemma vlat_not_blank : forall cx m, isBlankOp cx (operandOf cx (Val_VLat m)) = false.
 Proof.
   intros cx m. unfold operandOf. cbn. destruct m; try reflexivity.
   - unfold hydra.core.lib.optionals.match_. destruct (memWord cx s) as [w|]; [|reflexivity]. unfold hydra.core.lib.logic.ifElse.
     destruct (host_isBlank (ctx_host cx) w) eqn:Ew; [reflexivity|]. unfold isBlankOp. cbn. exact Ew.
-  - unfold hydra.core.lib.optionals.match_. destruct (ctx_now cx) as [t|]; [destruct (host_instantKey (ctx_host cx) t)|]; reflexivity.
+  - unfold hydra.core.lib.optionals.match_. destruct (ctx_now cx) as [t|]; [|reflexivity]. unfold hydra.core.lib.logic.ifElse.
+    destruct (host_isBlank (ctx_host cx) t) eqn:Et; [reflexivity|]. unfold isBlankOp. cbn. exact Et.
 Qed.
 Print Assumptions vlat_not_blank.

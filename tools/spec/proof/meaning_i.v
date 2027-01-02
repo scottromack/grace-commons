@@ -31,13 +31,40 @@ Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 (* ------------------------------------------------------------------------------------------------ a build, and a call read *)
 Definition Build := Host -> list Stored -> Call -> Outcome.
 
+(* The rules of a spec as they run (unit `spec-first: [Revoke] of Credential has its meaning, ...`, step 8): a rule of the fifth kind that stands a record in a
+   member, or records fields of one record, is the rules of one field each that replace it; the interpreter's `unfoldRules`. *)
+Definition urules (sp : Spec) : list Rule := unfoldRules (declsOf sp) (spec_rules sp).
+
+(* what a rule is read as is the rule, or rules that run: so a check (PChk), a history or a rule of the fifth kind the reading leaves is in the rules as they run
+   where it is in the spec's rules, and only there *)
+Lemma unfoldRule_shape : forall ds ru r', In r' (unfoldRule ds ru) -> r' = ru \/ exists u, r' = Rule_PRun u.
+Proof.
+  intros ds ru r' H. unfold unfoldRule in H. destruct ru as [u|c|h|hh|l]; cbn in H; try (destruct H as [<-|[]]; left; reflexivity).
+  destruct l as [a lat]. cbn in H. destruct lat as [y|y]; cbn in H; try (destruct H as [<-|[]]; left; reflexivity).
+  destruct y as [cnd ueff]. cbn in H. destruct ueff; cbn in H; try (destruct H as [<-|[]]; left; reflexivity).
+  - destruct u as [r0 m0]. cbn in H. destruct (standField ds r0 m0) as [f|] eqn:Ef; cbn in H.
+    + right. destruct H as [<-|[]]. eexists. reflexivity.
+    + destruct H as [<-|[]]. left. reflexivity.
+  - destruct u as [r0 rce]. cbn in H. unfold hydra.core.lib.logic.ifElse in H. destruct (fold_left _ _ _) eqn:Eall.
+    + apply in_flat_map in H. destruct H as [o [_ Ho]]. unfold hydra.core.lib.optionals.match_ in Ho. destruct o as [e1|]; [|destruct Ho].
+      unfold hydra.core.lib.lists.cons_ in Ho. destruct Ho as [<-|[]]. right. eexists. reflexivity.
+    + unfold hydra.core.lib.lists.cons_ in H. destruct H as [<-|[]]. left. reflexivity.
+Qed.
+
+Lemma urules_chk : forall sp c, In (Rule_PChk c) (urules sp) <-> In (Rule_PChk c) (spec_rules sp).
+Proof.
+  intros sp c. unfold urules, unfoldRules, hydra.core.lib.lists.bind. split.
+  - intros H. apply in_flat_map in H. destruct H as [ru [Hru H]]. destruct (unfoldRule_shape _ _ _ H) as [E|[u E]]; [|discriminate E]. rewrite <- E in Hru. exact Hru.
+  - intros H. apply in_flat_map. exists (Rule_PChk c). split; [exact H|]. left. reflexivity.
+Qed.
+
 (* The call read in a spec: nothing where the call names no action of the spec. *)
 Definition read_call (sp : Spec) (h : Host) (st : list Stored) (c : Call) : option Ctx :=
   let ds := declsOf sp in
   match List.find (fun a => String.eqb (actDecl_name a) (call_action c)) (decls_acts ds) with
   | None => None
   | Some a =>
-      let cx0 := Build_Ctx h ds (spec_rules sp) a (callInputs a (call_inputs c)) st (call_allocated c) (call_now c) [] in
+      let cx0 := Build_Ctx h ds (urules sp) a (callInputs a (call_inputs c)) st (call_allocated c) (call_now c) [] in
       Some (withNames cx0 (nameTable cx0 (spec_lines sp)))
   end.
 

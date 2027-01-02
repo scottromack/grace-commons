@@ -238,7 +238,7 @@ Qed.
 
 (* ------------------------------------------------------------------------------------------------ a call read, and what the check gives of its action *)
 Lemma read_call_ctx : forall sp h st c cx, read_call sp h st c = Some cx ->
-  ctx_decls cx = declsOf sp /\ ctx_rules cx = spec_rules sp /\ In (ctx_act cx) (decls_acts (declsOf sp)) /\ actDecl_name (ctx_act cx) = call_action c /\
+  ctx_decls cx = declsOf sp /\ ctx_rules cx = urules sp /\ In (ctx_act cx) (decls_acts (declsOf sp)) /\ actDecl_name (ctx_act cx) = call_action c /\
   List.find (fun a => String.eqb (actDecl_name a) (call_action c)) (decls_acts (declsOf sp)) = Some (ctx_act cx).
 Proof.
   intros sp h st c cx H. unfold read_call in H. cbv zeta in H.

@@ -30,8 +30,8 @@ Lemma meant_of_check : forall sp h st c cx, ActClear sp (ctx_act cx) -> read_cal
 Proof.
   intros sp h st c cx Hc Hr. destruct (read_call_ctx sp h st c cx Hr) as [Hd [Hru [Ha _]]].
   pose proof Hc as CA; unfold ActClear in CA.
-  assert (Hin_check : forall n, In (Build_Problem "form-without-a-meaning" (actDecl_name (ctx_act cx)) [n] []) (newFormPoints (declsOf sp) (actDecl_name (ctx_act cx)) (spec_rules sp)) -> False).
-  { intros n Hq. assert (Hq2 : In (Build_Problem "form-without-a-meaning" (actDecl_name (ctx_act cx)) [n] []) (checkAction (declsOf sp) (spec_rules sp) (ctx_act cx) (infosOf (declsOf sp) (spec_rules sp)))).
+  assert (Hin_check : forall n, In (Build_Problem "form-without-a-meaning" (actDecl_name (ctx_act cx)) [n] []) (newFormPoints (declsOf sp) (actDecl_name (ctx_act cx)) (urules sp)) -> False).
+  { intros n Hq. assert (Hq2 : In (Build_Problem "form-without-a-meaning" (actDecl_name (ctx_act cx)) [n] []) (checkAction (declsOf sp) (urules sp) (ctx_act cx) (infosOf (declsOf sp) (urules sp)))).
     { unfold checkAction. unfold hydra.core.lib.lists.concat2. rewrite !in_app_iff. tauto. }
     rewrite CA in Hq2. contradiction. }
   split.

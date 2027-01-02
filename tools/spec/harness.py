@@ -65,8 +65,9 @@ def in_run_folder(run: Path, script: str, files: dict[str, str], env: dict[str, 
             for n in LIBS:
                 (lib / f"{n}.ts").write_text(f'export * from "hydra-kernel/dist/hydra/core/overlay/typescript/lib/{n}.js";\n')
             shutil.copytree(ROOT / "demos" / "todo" / "list" / "gen", work / "list", ignore=shutil.ignore_patterns("*.test.ts", "list-test-runtime.ts"))
+            shutil.copytree(ROOT / "demos" / "todo" / "credential" / "gen", work / "credential", ignore=shutil.ignore_patterns("*.test.ts", "credential-test-runtime.ts"))
             shutil.copy(ROOT / "demos" / "todo" / "runtime" / "runtime.ts", work / "runtime.ts")
-            for f in ("compare.ts", "check.ts", "calls.ts", "decode.ts", "rows.json"):
+            for f in ("compare.ts", "compare_revoke.ts", "check.ts", "calls.ts", "decode.ts", "rows.json"):
                 shutil.copy(HERE / f, work / f)
             for name, text in files.items():
                 (work / name).write_text(text, encoding="utf-8")
@@ -81,6 +82,12 @@ def in_run_folder(run: Path, script: str, files: dict[str, str], env: dict[str, 
 def compare(run: Path, depth: int = 3, bench: bool = False) -> dict:
     term, _ = spec_term.spec_term(ROOT / "library" / "atoms" / "list.idd")
     return in_run_folder(run, "compare.ts", {"spec.json": json.dumps(term)}, {"SPEC_DEPTH": str(depth), **({"SPEC_BENCH": "1"} if bench else {})})
+
+
+def compare_revoke(run: Path) -> dict:
+    """compare_revoke.ts: every call of [Revoke] over the fixed set, today's printed Credential beside the interpreter's print (step 9 of `spec-first: [Revoke] of Credential has its meaning, and both theorems are said of it`)."""
+    term, _ = spec_term.spec_term(ROOT / "library" / "atoms" / "credential.idd")
+    return in_run_folder(run, "compare_revoke.ts", {"spec.json": json.dumps(term)})
 
 
 def checks(run: Path) -> dict:

@@ -9,7 +9,7 @@ Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 (* The check's points of one action are none. Step 3 of `spec-first: [Revoke] of Credential has its meaning, and both theorems are said of it`:
    what is said of one call leans on this, and on no point of another action, nor on a point of the spec as a whole. *)
 Definition ActClear (sp : Spec) (a : ActDecl) : Prop :=
-  checkAction (declsOf sp) (spec_rules sp) a (infosOf (declsOf sp) (spec_rules sp)) = [].
+  checkAction (declsOf sp) (urules sp) a (infosOf (declsOf sp) (urules sp)) = [].
 
 Lemma flat_map_nil_each : forall {A B} (f : A -> list B) l, flat_map f l = [] -> forall a, In a l -> f a = [].
 Proof.
