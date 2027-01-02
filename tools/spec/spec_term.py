@@ -30,7 +30,7 @@ def trees_of(rep: dict) -> tuple[list[str], list[str], list[str], list[dict]]:
     """The tree texts of a typed.py report: lines, entries, rules in page order, and the rules left out."""
     rows = rep["lines"]["rows"]
     # a Term line that defines its name by a condition (`LDef`) is a line like the others, in the page's order among them
-    defs = [(d["line"], d["tree"]) for d in rep["definitions"]["rows"] if d["trees"] == 1]
+    defs = [(d["line"], d["tree"]) for d in rep["definitions"]["rows"] + rep["lists"]["rows"] if d["trees"] == 1]
     lines = [t for _, t in sorted([(r["line"], r["tree"]) for r in rows if "tree" in r and r["entry"] is None] + defs, key=lambda x: x[0])]
     entries: dict[int, str] = {}
     for r in rows:

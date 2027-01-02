@@ -966,7 +966,7 @@ Lemma lit_src : forall cond rec k pos l, In l (List.map src_lit (condSrcs cond))
 Proof.
   intros cond rec k pos l H [Hs Hp]. apply in_map_iff in H. destruct H as [s [<- Hs']]. destruct s as [[[v op v2]|y]|r ref p|n p|n0 rf p0].
   - exfalso. cbn [src_lit lit_atom] in Hs. rewrite litOfCmp_cmp in Hs. cbn [lit_atom] in Hs. apply eqWords_spec in Hs. destruct op; simpl in Hs; discriminate Hs.
-  - exfalso. cbn [src_lit lit_atom] in Hs. rewrite litOfCmp_lat in Hs. cbn [lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.
+  - exfalso. cbn [src_lit lit_atom] in Hs. destruct (litOfCmp_lat_atom y) as [E|[n [v E]]]; rewrite E in Hs; apply eqWords_spec in Hs; discriminate Hs.
   - cbn [src_lit lit_atom lit_positive] in Hs, Hp. apply eqWords_spec in Hs. injection Hs as E1 E2. subst r p. exists ref. split; [exact Hs'|exact E2].
 
   - exfalso. cbn [src_lit lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.
@@ -1007,7 +1007,7 @@ Lemma lit_src_list : forall ss rec k pos l, In l (List.map src_lit ss) -> lit_sa
 Proof.
   intros ss rec k pos l H [Hs Hp]. apply in_map_iff in H. destruct H as [s [<- Hs']]. destruct s as [[[v op v2]|y]|r ref p|n p|n0 rf p0].
   - exfalso. cbn [src_lit lit_atom] in Hs. rewrite litOfCmp_cmp in Hs. cbn [lit_atom] in Hs. apply eqWords_spec in Hs. destruct op; simpl in Hs; discriminate Hs.
-  - exfalso. cbn [src_lit lit_atom] in Hs. rewrite litOfCmp_lat in Hs. cbn [lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.
+  - exfalso. cbn [src_lit lit_atom] in Hs. destruct (litOfCmp_lat_atom y) as [E|[n [v E]]]; rewrite E in Hs; apply eqWords_spec in Hs; discriminate Hs.
   - cbn [src_lit lit_atom lit_positive] in Hs, Hp. apply eqWords_spec in Hs. injection Hs as E1 E2. subst r p. exists ref. split; [exact Hs'|exact E2].
 
   - exfalso. cbn [src_lit lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.

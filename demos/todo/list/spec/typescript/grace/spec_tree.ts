@@ -127,9 +127,18 @@ export interface LBoundsNArgs {
 
 
 /**
+ * The arguments of LList, in the order the grammar gives them
+ */
+export interface LListArgs {
+  readonly nmv: string;
+  readonly ite: ReadonlyArray<Ite>;
+}
+
+
+/**
  * A Line of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type Line = { readonly tag: "LNeed"; readonly value: LNeedArgs } | { readonly tag: "LOffer"; readonly value: LOfferArgs } | { readonly tag: "LActors"; readonly value: ReadonlyArray<Actr> } | { readonly tag: "LRecords"; readonly value: LRecordsArgs } | { readonly tag: "LRecordsGloss"; readonly value: LRecordsGlossArgs } | { readonly tag: "LRecordsMany"; readonly value: ReadonlyArray<Rc> } | { readonly tag: "LVerbs"; readonly value: ReadonlyArray<Nm> } | { readonly tag: "LValueSets"; readonly value: LValueSetsArgs } | { readonly tag: "LValueSetsNote"; readonly value: LValueSetsNoteArgs } | { readonly tag: "LBounds"; readonly value: LBoundsArgs } | { readonly tag: "LCited"; readonly value: LCitedArgs } | { readonly tag: "LSets2"; readonly value: LSets2Args } | { readonly tag: "LSetsW2"; readonly value: LSetsW2Args } | { readonly tag: "LSetsN"; readonly value: LSetsNArgs } | { readonly tag: "LSetsW1"; readonly value: Pw } | { readonly tag: "LBounds1"; readonly value: Nm } | { readonly tag: "LBoundsN"; readonly value: LBoundsNArgs } | { readonly tag: "LCitedMany"; readonly value: ReadonlyArray<Ci> } | { readonly tag: "LCitedW1"; readonly value: ReadonlyArray<Gd> } | { readonly tag: "LRecordsNone"; readonly value: Nm } | { readonly tag: "LDef"; readonly value: Def };
+export type Line = { readonly tag: "LNeed"; readonly value: LNeedArgs } | { readonly tag: "LOffer"; readonly value: LOfferArgs } | { readonly tag: "LActors"; readonly value: ReadonlyArray<Actr> } | { readonly tag: "LRecords"; readonly value: LRecordsArgs } | { readonly tag: "LRecordsGloss"; readonly value: LRecordsGlossArgs } | { readonly tag: "LRecordsMany"; readonly value: ReadonlyArray<Rc> } | { readonly tag: "LVerbs"; readonly value: ReadonlyArray<Nm> } | { readonly tag: "LValueSets"; readonly value: LValueSetsArgs } | { readonly tag: "LValueSetsNote"; readonly value: LValueSetsNoteArgs } | { readonly tag: "LBounds"; readonly value: LBoundsArgs } | { readonly tag: "LCited"; readonly value: LCitedArgs } | { readonly tag: "LSets2"; readonly value: LSets2Args } | { readonly tag: "LSetsW2"; readonly value: LSetsW2Args } | { readonly tag: "LSetsN"; readonly value: LSetsNArgs } | { readonly tag: "LSetsW1"; readonly value: Pw } | { readonly tag: "LBounds1"; readonly value: Nm } | { readonly tag: "LBoundsN"; readonly value: LBoundsNArgs } | { readonly tag: "LCitedMany"; readonly value: ReadonlyArray<Ci> } | { readonly tag: "LCitedW1"; readonly value: ReadonlyArray<Gd> } | { readonly tag: "LRecordsNone"; readonly value: Nm } | { readonly tag: "LDef"; readonly value: Def } | { readonly tag: "LList"; readonly value: LListArgs };
 
 
 /**
@@ -1890,6 +1899,30 @@ export interface DvFldArgs {
  * A DVal of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
 export type DVal = { readonly tag: "DvBlank"; readonly value: string } | { readonly tag: "DvMem"; readonly value: DvMemArgs } | { readonly tag: "DvBnd"; readonly value: DvBndArgs } | { readonly tag: "DvFld"; readonly value: DvFldArgs };
+
+
+/**
+ * The arguments of ItFld, in the order the grammar gives them
+ */
+export interface ItFldArgs {
+  readonly r: string;
+  readonly fld: string;
+}
+
+
+/**
+ * The arguments of ItPrm, in the order the grammar gives them
+ */
+export interface ItPrmArgs {
+  readonly a: string;
+  readonly prm: string;
+}
+
+
+/**
+ * A Ite of tools/grammar/GraceTyped.gf: one variant for each constructor
+ */
+export type Ite = { readonly tag: "ItNmv"; readonly value: string } | { readonly tag: "ItFld"; readonly value: ItFldArgs } | { readonly tag: "ItPrm"; readonly value: ItPrmArgs };
 
 
 /**

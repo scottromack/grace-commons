@@ -69,6 +69,11 @@ keyed_rec : string ;
 keyed_fld : string ;
 }.
 
+Record ListDecl : Type := Build_ListDecl {
+listDecl_name : string ;
+listDecl_items : (list) (grace.spec_tree.Ite) ;
+}.
+
 Record MemDecl : Type := Build_MemDecl {
 memDecl_name : string ;
 memDecl_word : string ;
@@ -97,6 +102,7 @@ decls_keys : (list) (grace.spec_interp.Keyed) ;
 decls_bounds : (list) (string) ;
 decls_oks : (list) (string) ;
 decls_nrecs : (list) (grace.spec_interp.NameRec) ;
+decls_lists : (list) (grace.spec_interp.ListDecl) ;
 }.
 
 Record Host : Type := Build_Host {
@@ -254,6 +260,16 @@ Definition exceedsOp : forall (_ : grace.spec_interp.Ctx) , forall (_ : grace.sp
 end) (r)) (v_)
 | _ => false
 end) (l).
+Definition itemCovers : forall (_ : grace.spec_interp.Ctx) , forall (_ : grace.spec_tree.Ite) , forall (_ : Z) , bool := fun (cx : grace.spec_interp.Ctx) => fun (i : grace.spec_tree.Ite) => fun (k : Z) => (fun x_ => match x_ with
+| grace.spec_tree.Ite_ItFld v_ => (fun (x : grace.spec_tree.ItFldArgs) => (((match_) ((((grace.spec_interp.fieldWords) (cx)) ((fun r_ => (itFldArgs_r) (r_)) (x))) ((fun r_ => (itFldArgs_fld) (r_)) (x)))) (false)) (fun (w : (list) (string)) => (((match_) (((hydra.core.lib.lists.at_) (((hydra.core.lib.math.sub) (k)) ((1)%Z))) ((fun r_ => (actDecl_ins) (r_)) ((fun r_ => (ctx_act) (r_)) (cx))))) (false)) (fun (y : (list) (string)) => ((grace.spec_interp.eqWords) (w)) (y)))) (v_)
+| grace.spec_tree.Ite_ItPrm v_ => (fun (x : grace.spec_tree.ItPrmArgs) => ((grace.spec_interp.eqStr) ((fun r_ => (itPrmArgs_prm) (r_)) (x))) ((hydra.core.lib.strings.concat) ((cons) ("prm_"%string) ((cons) ((fun r_ => (actDecl_no) (r_)) ((fun r_ => (ctx_act) (r_)) (cx))) ((cons) ("_"%string) ((cons) ((hydra.core.lib.literals.printInt32) (k)) (nil))))))) (v_)
+| _ => false
+end) (i).
+Definition listCovers : forall (_ : grace.spec_interp.Ctx) , forall (_ : string) , forall (_ : Z) , bool := fun (cx : grace.spec_interp.Ctx) => fun (n : string) => fun (k : Z) => (((match_) (((hydra.core.lib.lists.find) (fun (d : grace.spec_interp.ListDecl) => ((grace.spec_interp.eqStr) ((fun r_ => (listDecl_name) (r_)) (d))) (n))) ((fun r_ => (decls_lists) (r_)) ((fun r_ => (ctx_decls) (r_)) (cx))))) (false)) (fun (d : grace.spec_interp.ListDecl) => (((hydra.core.lib.lists.foldl) (fun (a : bool) => fun (b : bool) => ((hydra.core.lib.logic.or) (a)) (b))) (false)) (((hydra.core.lib.lists.map) (fun (i : grace.spec_tree.Ite) => (((grace.spec_interp.itemCovers) (cx)) (i)) (k))) ((fun r_ => (listDecl_items) (r_)) (d)))).
+Definition anyExceeds : forall (_ : grace.spec_interp.Ctx) , forall (_ : string) , forall (_ : grace.spec_interp.Operand) , bool := fun (cx : grace.spec_interp.Ctx) => fun (n : string) => fun (r : grace.spec_interp.Operand) => (((hydra.core.lib.lists.foldl) (fun (a : bool) => fun (b : bool) => ((hydra.core.lib.logic.or) (a)) (b))) (false)) (((hydra.core.lib.lists.map) (fun (k : Z) => ((hydra.core.lib.logic.and) ((((grace.spec_interp.listCovers) (cx)) (n)) (k))) ((((match_) (((hydra.core.lib.lists.at_) (((hydra.core.lib.math.sub) (k)) ((1)%Z))) ((fun r_ => (ctx_inputs) (r_)) (cx)))) (false)) (fun (i : grace.spec_interp.Input) => (fun x_ => match x_ with
+| grace.spec_interp.Input_Text v_ => (fun (t : string) => (((grace.spec_interp.exceedsOp) (cx)) ((grace.spec_interp.Operand_Text) (t))) (r)) (v_)
+| _ => false
+end) (i))))) ((grace.spec_interp.indices) ((hydra.core.lib.lists.length) ((fun r_ => (ctx_inputs) (r_)) (cx))))).
 Definition memWord : forall (_ : grace.spec_interp.Ctx) , forall (_ : string) , (option) (string) := fun (cx : grace.spec_interp.Ctx) => fun (m : string) => (((match_) (((hydra.core.lib.lists.find) (fun (d : grace.spec_interp.MemDecl) => ((grace.spec_interp.eqStr) ((fun r_ => (memDecl_name) (r_)) (d))) (m))) ((fun r_ => (decls_mems) (r_)) ((fun r_ => (ctx_decls) (r_)) (cx))))) (None)) (fun (d : grace.spec_interp.MemDecl) => (Some) ((fun r_ => (memDecl_word) (r_)) (d))).
 Definition inputOf : forall (_ : grace.spec_interp.Ctx) , forall (_ : string) , (option) (grace.spec_interp.Input) := fun (cx : grace.spec_interp.Ctx) => fun (c : string) => (((match_) (((hydra.core.lib.lists.find) (fun (i : Z) => ((grace.spec_interp.eqStr) (((hydra.core.lib.strings.concat2) ((hydra.core.lib.strings.concat) ((cons) ("inp_"%string) ((cons) ((fun r_ => (actDecl_no) (r_)) ((fun r_ => (ctx_act) (r_)) (cx))) ((cons) ("_"%string) (nil)))))) ((hydra.core.lib.literals.printInt32) (i)))) (c))) ((grace.spec_interp.indices) ((hydra.core.lib.lists.length) ((fun r_ => (ctx_inputs) (r_)) (cx)))))) (None)) (fun (i : Z) => ((hydra.core.lib.lists.at_) (((hydra.core.lib.math.sub) (i)) ((1)%Z))) ((fun r_ => (ctx_inputs) (r_)) (cx))).
 Definition operandOfInput : forall (_ : (option) (grace.spec_interp.Input)) , grace.spec_interp.Operand := fun (i : (option) (grace.spec_interp.Input)) => (((match_) (i)) ((grace.spec_interp.Operand_Absent) (tt))) (fun (x : grace.spec_interp.Input) => (fun x_ => match x_ with
@@ -277,6 +293,14 @@ Definition operandOf : forall (_ : grace.spec_interp.Ctx) , forall (_ : grace.sp
 | _ => (grace.spec_interp.Operand_Absent) (tt)
 end) (x)) (v_)
 end) (v).
+Definition anyHolds : forall (_ : grace.spec_interp.Ctx) , forall (_ : grace.spec_tree.UCmp) , bool := fun (cx : grace.spec_interp.Ctx) => fun (u : grace.spec_tree.UCmp) => (fun x_ => match x_ with
+| grace.spec_tree.UCmp_UAny v_ => (fun (x : grace.spec_tree.UAnyArgs) => (fun x_ => match x_ with
+| grace.spec_tree.Op_OExc _ => (((grace.spec_interp.anyExceeds) (cx)) ((fun r_ => (uAnyArgs_nmv) (r_)) (x))) (((grace.spec_interp.operandOf) (cx)) ((fun r_ => (uAnyArgs_val) (r_)) (x)))
+| grace.spec_tree.Op_ONexc _ => (hydra.core.lib.logic.not) ((((grace.spec_interp.anyExceeds) (cx)) ((fun r_ => (uAnyArgs_nmv) (r_)) (x))) (((grace.spec_interp.operandOf) (cx)) ((fun r_ => (uAnyArgs_val) (r_)) (x))))
+| _ => false
+end) ((fun r_ => (uAnyArgs_op) (r_)) (x))) (v_)
+| _ => false
+end) (u).
 Definition beforeStr : forall (_ : string) , forall (_ : string) , bool := fun (a : string) => fun (b : string) => (((match_) ((hydra.core.lib.lists.head) ((givens) ((((hydra.core.lib.lists.zipWith) (fun (x : Z) => fun (y : Z) => (((hydra.core.lib.logic.ifElse) (((grace.spec_interp.eqZ) (x)) (y))) (None)) ((Some) (((grace.spec_interp.gtZ) (y)) (x))))) ((hydra.core.lib.strings.toList) (a))) ((hydra.core.lib.strings.toList) (b)))))) (((grace.spec_interp.gtZ) ((hydra.core.lib.strings.length) (b))) ((hydra.core.lib.strings.length) (a)))) (fun (d : bool) => d).
 Definition keyOfOp : forall (_ : grace.spec_interp.Ctx) , forall (_ : grace.spec_interp.Operand) , (option) (string) := fun (cx : grace.spec_interp.Ctx) => fun (o : grace.spec_interp.Operand) => (fun x_ => match x_ with
 | grace.spec_interp.Operand_Text v_ => (fun (t : string) => ((fun r_ => (host_instantKey) (r_)) ((fun r_ => (ctx_host) (r_)) (cx))) (t)) (v_)
@@ -311,7 +335,7 @@ Definition cmpHolds : forall (_ : grace.spec_interp.Ctx) , forall (_ : grace.spe
 | grace.spec_tree.Op_OPre _ => (((grace.spec_interp.precedesOp) (cx)) (l)) (r)
 | grace.spec_tree.Op_ONpre _ => (hydra.core.lib.logic.not) ((((grace.spec_interp.precedesOp) (cx)) (l)) (r))
 end) ((fun r_ => (cmpOfArgs_op) (r_)) (x))) (v_)
-| grace.spec_tree.Cmp_CLat v_ => (fun (x : grace.spec_tree.UCmp) => false) (v_)
+| grace.spec_tree.Cmp_CLat v_ => (fun (x : grace.spec_tree.UCmp) => ((grace.spec_interp.anyHolds) (cx)) (x)) (v_)
 end) (c).
 Definition existsFor : forall (_ : grace.spec_interp.Ctx) , forall (_ : string) , forall (_ : grace.spec_tree.Ref) , bool := fun (cx : grace.spec_interp.Ctx) => fun (r : string) => fun (ref : grace.spec_tree.Ref) => (fun x_ => match x_ with
 | grace.spec_interp.Operand_Text v_ => (fun (t : string) => (((match_) ((((grace.spec_interp.storedFor) (cx)) (r)) (t))) (false)) (fun (s : grace.spec_interp.Stored) => true)) (v_)
@@ -466,6 +490,13 @@ Definition keysOf : forall (_ : (list) (grace.spec_tree.Rule)) , (list) (grace.s
 end) (c)) (v_)
 | _ => nil
 end) (r)).
+Definition listsOf : forall (_ : (list) (grace.spec_tree.Line)) , (list) (grace.spec_interp.ListDecl) := fun (ls : (list) (grace.spec_tree.Line)) => (((hydra.core.lib.lists.foldl) (fun (acc : (list) (grace.spec_interp.ListDecl)) => fun (l : grace.spec_tree.Line) => (fun x_ => match x_ with
+| grace.spec_tree.Line_LList v_ => (fun (x : grace.spec_tree.LListArgs) => ((hydra.core.lib.lists.concat2) (acc)) ((cons) ((grace.spec_interp.Build_ListDecl) ((fun r_ => (lListArgs_nmv) (r_)) (x)) (((hydra.core.lib.lists.bind) ((fun r_ => (lListArgs_ite) (r_)) (x))) (fun (i : grace.spec_tree.Ite) => (fun x_ => match x_ with
+| grace.spec_tree.Ite_ItNmv v_ => (fun (m : string) => (((match_) (((hydra.core.lib.lists.find) (fun (d : grace.spec_interp.ListDecl) => ((grace.spec_interp.eqStr) ((fun r_ => (listDecl_name) (r_)) (d))) (m))) (acc))) (nil)) (fun (d : grace.spec_interp.ListDecl) => (fun r_ => (listDecl_items) (r_)) (d))) (v_)
+| _ => (cons) (i) (nil)
+end) (i)))) (nil))) (v_)
+| _ => acc
+end) (l))) (nil)) (ls).
 Definition isMember : forall (_ : grace.spec_tree.KindV) , bool := fun (k : grace.spec_tree.KindV) => (fun x_ => match x_ with
 | grace.spec_tree.KindV_KMember _ => true
 | _ => false
@@ -558,7 +589,7 @@ end) (l)).
 Definition recsOf : forall (_ : (list) (grace.spec_tree.Line)) , forall (_ : (list) (grace.spec_tree.Entry)) , (list) (grace.spec_interp.RecDecl) := fun (ls : (list) (grace.spec_tree.Line)) => fun (es : (list) (grace.spec_tree.Entry)) => let rs := (grace.spec_interp.recSrcs) (ls) in (((hydra.core.lib.lists.zipWith) (fun (n : Z) => fun (x : grace.spec_interp.RecSrc) => let ns := (hydra.core.lib.literals.printInt32) (n) in (grace.spec_interp.Build_RecDecl) (((hydra.core.lib.strings.concat2) ("rec_"%string)) (ns)) ((((hydra.core.lib.logic.ifElse) ((fun r_ => (recSrc_carried) (r_)) (x))) ((((hydra.core.lib.lists.zipWith) (fun (k : Z) => fun (f : grace.spec_tree.FldE) => (grace.spec_interp.Build_FldDecl) ((hydra.core.lib.strings.concat) ((cons) ("fld_"%string) ((cons) (ns) ((cons) ("_"%string) ((cons) ((hydra.core.lib.literals.printInt32) (k)) (nil)))))) ((fun x_ => match x_ with
 | grace.spec_tree.FldE_FldOf v_ => (fun (m : grace.spec_tree.Nm) => (grace.spec_interp.nmWords) (m)) (v_)
 end) (f)))) ((grace.spec_interp.indices) ((hydra.core.lib.lists.length) ((fun r_ => (recSrc_clause) (r_)) (x))))) ((fun r_ => (recSrc_clause) (r_)) (x)))) (let ws := ((grace.spec_interp.entryFieldWords) (es)) ((fun r_ => (recSrc_name) (r_)) (x)) in (((hydra.core.lib.lists.zipWith) (fun (k : Z) => fun (w : (list) (string)) => (grace.spec_interp.Build_FldDecl) ((hydra.core.lib.strings.concat) ((cons) ("fld_"%string) ((cons) (ns) ((cons) ("_"%string) ((cons) ((hydra.core.lib.literals.printInt32) (k)) (nil)))))) (w))) ((grace.spec_interp.indices) ((hydra.core.lib.lists.length) (ws)))) (ws))))) ((grace.spec_interp.indices) ((hydra.core.lib.lists.length) (rs)))) (rs).
-Definition declsOf : forall (_ : grace.spec_interp.Spec) , grace.spec_interp.Decls := fun (sp : grace.spec_interp.Spec) => (grace.spec_interp.Build_Decls) ((grace.spec_interp.actsOf) ((fun r_ => (spec_entries) (r_)) (sp))) (((grace.spec_interp.recsOf) ((fun r_ => (spec_lines) (r_)) (sp))) ((fun r_ => (spec_entries) (r_)) (sp))) ((grace.spec_interp.memsOf) ((fun r_ => (spec_entries) (r_)) (sp))) ((grace.spec_interp.keysOf) ((fun r_ => (spec_rules) (r_)) (sp))) ((grace.spec_interp.boundsOf) ((fun r_ => (spec_lines) (r_)) (sp))) ((grace.spec_interp.okNames) ((fun r_ => (spec_lines) (r_)) (sp))) ((grace.spec_interp.nameRecs) ((fun r_ => (spec_lines) (r_)) (sp))).
+Definition declsOf : forall (_ : grace.spec_interp.Spec) , grace.spec_interp.Decls := fun (sp : grace.spec_interp.Spec) => (grace.spec_interp.Build_Decls) ((grace.spec_interp.actsOf) ((fun r_ => (spec_entries) (r_)) (sp))) (((grace.spec_interp.recsOf) ((fun r_ => (spec_lines) (r_)) (sp))) ((fun r_ => (spec_entries) (r_)) (sp))) ((grace.spec_interp.memsOf) ((fun r_ => (spec_entries) (r_)) (sp))) ((grace.spec_interp.keysOf) ((fun r_ => (spec_rules) (r_)) (sp))) ((grace.spec_interp.boundsOf) ((fun r_ => (spec_lines) (r_)) (sp))) ((grace.spec_interp.okNames) ((fun r_ => (spec_lines) (r_)) (sp))) ((grace.spec_interp.nameRecs) ((fun r_ => (spec_lines) (r_)) (sp))) ((grace.spec_interp.listsOf) ((fun r_ => (spec_lines) (r_)) (sp))).
 Definition definitionOf : forall (_ : (list) (grace.spec_tree.Line)) , forall (_ : string) , (option) (grace.spec_interp.DefParts) := fun (ls : (list) (grace.spec_tree.Line)) => fun (n : string) => (hydra.core.lib.lists.head) (((hydra.core.lib.lists.bind) (ls)) (fun (l : grace.spec_tree.Line) => (fun x_ => match x_ with
 | grace.spec_tree.Line_LDef v_ => (fun (d : grace.spec_tree.Def) => (fun x_ => match x_ with
 | grace.spec_tree.Def_DefOne v_ => (fun (x : grace.spec_tree.DefOneArgs) => (((hydra.core.lib.logic.ifElse) (((grace.spec_interp.eqStr) ((fun r_ => (defOneArgs_nmv) (r_)) (x))) (n))) ((cons) ((grace.spec_interp.definedBody) ((fun r_ => (defOneArgs_dcn) (r_)) (x))) (nil))) (nil)) (v_)

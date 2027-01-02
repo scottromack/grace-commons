@@ -484,7 +484,9 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     # unit `spec-first: a set by its name, a name for several actions, and the rest of Credential's calls are read`: what the grammar now reads of a set, an effect, a host function and a bar, each a form no run gives a meaning
     for what, cmp_plant in (("a value IS IN a set the page names", V("Cmp", "CLat", V("UCmp", "UIn", R("UInArgs", val=ref("inp_2_2"), setn="set_1")))),
                             ("a value IS NOT IN a set the page names", V("Cmp", "CLat", V("UCmp", "UNin", R("UNinArgs", val=ref("inp_2_2"), setn="set_1")))),
-                            ("an input of a kind a Term line names EXCEEDS a bound", V("Cmp", "CLat", V("UCmp", "UAny", R("UAnyArgs", nmv="nmv_1", op=V("Op", "OEq"), val=ref("inp_2_2")))))):
+                            ("an input of a kind a Term line names EQUALS a bound", V("Cmp", "CLat", V("UCmp", "UAny", R("UAnyArgs", nmv="nmv_1", op=V("Op", "OEq"), val=ref("inp_2_2"))))),
+                            ("a string input of a name no line lists EXCEEDS a bound", V("Cmp", "CLat", V("UCmp", "UAny", R("UAnyArgs", nmv="nmv_1", op=V("Op", "OExc"), val=V("Val", "VBound", "bnd_1"))))),
+                            ("a string input of a name no line lists DOES NOT EXCEED a bound", V("Cmp", "CLat", V("UCmp", "UAny", R("UAnyArgs", nmv="nmv_1", op=V("Op", "ONexc"), val=V("Val", "VBound", "bnd_1")))))):
         make_(f"a refusal rule has {what}: a form no run gives a meaning",
               lambda v, c=cmp_plant: rs(v).append(run("RRefuse", a="act_2", cond=C1(c), rfs="rfs_2_4")), [("form-without-a-meaning", "act_2")])
     lat = lambda a, l: V("Rule", "PLat", R("PLatArgs", a=a, lat=l))
@@ -864,6 +866,28 @@ def answers(term: dict) -> list[dict]:
             case(f"a refusal says {what} record EXISTS for the list id and is a name a line defines, and {where}",
                  lambda v, q=qn: (refusals(v, [3, 0, 1, 2, 4]), v["lines"].append(defn("nmv_1", blank_of("fld_1_2"))), rs(v).append(found(q, "nmv_1", "inp_2_1"))),
                  [(RENAME, ["L1", "b"], "refused invalid-name" if holds and where != "no record stands under the id" else ("refused unknown-list" if where == "no record stands under the id" else f"answered member ok [{put('L1', 'b', 'u')}]"))], store=store)
+    # step 7: a name a Term line says as a list, and a rule that says a string input of it EXCEEDS a bound (or DOES NOT): any input the list covers, by its field or by the list a name in it is.
+    # The refusal the rule gives is put first on the refuses line, ahead of the contract's, so that what the rule covers is what answers; a list stands under the id `LLLL`, over the cap
+    lst_of = lambda n, *items: V("Line", "LList", R("LListArgs", nmv=n, ite=list(items)))
+    it_fld = lambda f: V("Ite", "ItFld", R("ItFldArgs", r="rec_1", fld=f))
+    any_over = lambda op, n: run("RRefuse", a=RENAME, cond=C1(V("Cmp", "CLat", V("UCmp", "UAny", R("UAnyArgs", nmv=n, op=V("Op", op), val=V("Val", "VBound", "bnd_1"))))), rfs="rfs_2_1")
+    long_id = STORE + [{"rec": "rec_1", "cells": [["fld_1_1", "LLLL"], ["fld_1_2", "b"], ["fld_1_3", "u"]]}]
+    put_name = lambda i, n: f"answered member ok [{put(i, n, 'u')}]"
+
+    def any_case(name, op, lines, calls):
+        case(name, lambda v: (refusals(v, [3, 0, 1, 2, 4]), v["lines"].extend(lines), rs(v).append(any_over(op, "nmv_2" if len(lines) == 2 else "nmv_1"))), calls, store=long_id)
+    any_case("a refusal says a string input of a name that lists the id's field EXCEEDS a bound", "OExc", [lst_of("nmv_1", it_fld("fld_1_1"))],
+             [(RENAME, ["L1", "b"], put_name("L1", "b")), (RENAME, ["LLLL", "c"], "refused unknown-list"), (RENAME, ["L1", "bbbb"], "refused invalid-name")])
+    any_case("a refusal says a string input of a name that lists the name's field EXCEEDS a bound", "OExc", [lst_of("nmv_1", it_fld("fld_1_2"))],
+             [(RENAME, ["L1", "b"], put_name("L1", "b")), (RENAME, ["LLLL", "c"], "refused invalid-request"), (RENAME, ["L1", "bbbb"], "refused unknown-list")])
+    any_case("a refusal says a string input of a name that lists the name's field DOES NOT EXCEED a bound", "ONexc", [lst_of("nmv_1", it_fld("fld_1_2"))],
+             [(RENAME, ["L1", "b"], "refused unknown-list"), (RENAME, ["L1", "bbbb"], "refused invalid-name"), (RENAME, ["LLLL", "c"], "refused unknown-list")])
+    any_case("a refusal says a string input of a name that lists a name above it EXCEEDS a bound", "OExc",
+             [lst_of("nmv_1", it_fld("fld_1_1")), lst_of("nmv_2", V("Ite", "ItNmv", "nmv_1"), it_fld("fld_1_2"))],
+             [(RENAME, ["L1", "b"], put_name("L1", "b")), (RENAME, ["LLLL", "c"], "refused unknown-list"), (RENAME, ["L1", "bbbb"], "refused unknown-list")])
+    any_case("a refusal says a string input of a name that lists a name below it EXCEEDS a bound: the name below is not read", "OExc",
+             [lst_of("nmv_2", V("Ite", "ItNmv", "nmv_1"), it_fld("fld_1_2")), lst_of("nmv_1", it_fld("fld_1_1"))],
+             [(RENAME, ["L1", "b"], put_name("L1", "b")), (RENAME, ["LLLL", "c"], "refused invalid-request"), (RENAME, ["L1", "bbbb"], "refused unknown-list")])
     # a value that is a member of a value set is the member's word
     case("a refusal says a name EQUALS a member of a value set",
          lambda v: (refusals(v, [3, 0, 1, 2, 4]), rs(v).append(run("RRefuse", a=RENAME, cond=C1(cmp_(ref("inp_2_2"), "OEq", V("Val", "VLat", V("UVal", "UMember", "mem_1")))), rfs="rfs_2_4"))),

@@ -121,19 +121,33 @@ Definition opname (o : Op) : string := match o with Op_OEq _ => "eq" | Op_ONeq _
 Definition opsign (o : Op) : bool := match o with Op_OEq _ => true | Op_ONeq _ => false | Op_OExc _ => true | Op_ONexc _ => false | Op_OPre _ => true | Op_ONpre _ => false end.
 Lemma litOfCmp_cmp : forall v op v2, litOfCmp (Cmp_CmpOf (Build_CmpOfArgs v op v2)) = Build_Lit (opname op :: showVal v ++ showVal v2)%list (opsign op).
 Proof. intros v op v2. destruct op; reflexivity. Qed.
-(* a comparison no run gives a meaning yet is a literal of its own: the one word `?`, true (it is never true of a call: cmp_holds_m gives it false) *)
-Lemma litOfCmp_lat : forall y, litOfCmp (Cmp_CLat y) = Build_Lit ["?"] true. Proof. reflexivity. Qed.
+(* a comparison no run gives a meaning yet is a literal of its own: the one word `?`, true (it is never true of a call: cmp_holds_m gives it false); a string input of a named list that
+   EXCEEDS a bound (or DOES NOT) is the atom `any`, the name and the bound's words, with the operator's sign *)
+Lemma litOfCmp_lat : forall y, (forall n op v, y <> UCmp_UAny (Build_UAnyArgs n op v)) -> litOfCmp (Cmp_CLat y) = Build_Lit ["?"] true.
+Proof. intros [a|a|a|a|[n op v]] H; try reflexivity. exfalso. exact (H n op v eq_refl). Qed.
+Lemma litOfCmp_any : forall n op v, litOfCmp (Cmp_CLat (UCmp_UAny (Build_UAnyArgs n op v))) =
+  match op with Op_OExc _ => Build_Lit ("any" :: n :: showVal v)%list true | Op_ONexc _ => Build_Lit ("any" :: n :: showVal v)%list false | _ => Build_Lit ["?"] true end.
+Proof. intros n op v. destruct op; reflexivity. Qed.
+Lemma litOfCmp_lat_atom : forall y, lit_atom (litOfCmp (Cmp_CLat y)) = ["?"] \/ exists n v, lit_atom (litOfCmp (Cmp_CLat y)) = "any" :: n :: showVal v.
+Proof.
+  intros [a|a|a|a|[n op v]]; try (left; reflexivity). destruct op; try (left; reflexivity); right; exists n, v; reflexivity.
+Qed.
 Lemma src_lit_ex : forall r ref p, src_lit (SEx r ref p) = Build_Lit ["E"; r; refName ref] p.
 Proof. intros. reflexivity. Qed.
 
 
 (* the words of a comparison's atom begin with its operator's word: never the words of EXISTS, of a name, of a found record *)
 Lemma cmp_not_E : forall m r i, lit_atom (litOfCmp m) <> ["E"; r; i].
-Proof. intros [[v op v2]|y] r i; [rewrite litOfCmp_cmp; destruct op|rewrite litOfCmp_lat]; simpl; intros H; discriminate H. Qed.
+Proof. intros [[v op v2]|y] r i; [rewrite litOfCmp_cmp; destruct op; simpl; intros H; discriminate H|]. destruct (litOfCmp_lat_atom y) as [E|[n [v E]]]; rewrite E; simpl; intros H; discriminate H. Qed.
 Lemma cmp_not_is : forall m n, lit_atom (litOfCmp m) <> ["is"; n].
-Proof. intros [[v op v2]|y] n; [rewrite litOfCmp_cmp; destruct op|rewrite litOfCmp_lat]; simpl; intros H; discriminate H. Qed.
+Proof. intros [[v op v2]|y] n; [rewrite litOfCmp_cmp; destruct op; simpl; intros H; discriminate H|]. destruct (litOfCmp_lat_atom y) as [E|[n' [v E]]]; rewrite E; simpl; intros H; discriminate H. Qed.
 Lemma cmp_not_found : forall m n i, lit_atom (litOfCmp m) <> ["located"; n; i].
-Proof. intros [[v op v2]|y] n i; [rewrite litOfCmp_cmp; destruct op|rewrite litOfCmp_lat]; simpl; intros H; discriminate H. Qed.
+Proof. intros [[v op v2]|y] n i; [rewrite litOfCmp_cmp; destruct op; simpl; intros H; discriminate H|]. destruct (litOfCmp_lat_atom y) as [E|[n' [v E]]]; rewrite E; simpl; intros H; discriminate H. Qed.
+(* the atom of a comparison that is no comparison of a list's input begins with its operator's word, which is not `any` nor `?` *)
+Lemma cmp_not_lat : forall v op v2 y, lit_atom (litOfCmp (Cmp_CmpOf (Build_CmpOfArgs v op v2))) <> lit_atom (litOfCmp (Cmp_CLat y)).
+Proof.
+  intros v op v2 y. rewrite litOfCmp_cmp. destruct (litOfCmp_lat_atom y) as [E|[n [w E]]]; rewrite E; destruct op; simpl; intros H; discriminate H.
+Qed.
 Ltac cross A :=
   cbn [src_lit lit_atom] in A;
   first [ discriminate A
@@ -170,10 +184,13 @@ Proof.
       rewrite !litOfCmp_cmp in P. cbn [lit_positive] in P. cbn [src_true cmpHolds cmpOfArgs_val cmpOfArgs_op cmpOfArgs_val2] in T1, T2.
       destruct op as [u|u|u|u|u|u]; destruct op' as [u'|u'|u'|u'|u'|u']; simpl in Hn, P; try (exfalso; apply P; reflexivity); try discriminate Hn;
         (rewrite E3, E4 in T1; unfold hydra.core.lib.logic.not in T1, T2; first [exact (bool_contra _ T1 T2) | exact (bool_contra _ T2 T1)]).
-    (* a comparison no run gives a meaning yet is never true (cmp_holds_m: false), so it is not one of two true literals *)
-    + simpl in T2. discriminate T2.
-    + simpl in T1. discriminate T1.
-    + simpl in T1. discriminate T1.
+    + exfalso. cbn [src_lit] in A. exact (cmp_not_lat v op v2 y' A).
+    + exfalso. cbn [src_lit] in A. exact (cmp_not_lat w op' w2 y (eq_sym A)).
+    + cbn [src_lit] in A, P. destruct y as [a|a|a|a|[n op v]]; destruct y' as [a'|a'|a'|a'|[n' op' v']]; cbn [src_true cmpHolds anyHolds] in T1, T2; try discriminate T1; try discriminate T2.
+      destruct op as [u|u|u|u|u|u]; destruct op' as [u'|u'|u'|u'|u'|u']; cbn [anyHolds uAnyArgs_op] in T1, T2; try discriminate T1; try discriminate T2;
+        rewrite !litOfCmp_any in A, P; cbn [lit_atom lit_positive] in A, P; try (exfalso; apply P; reflexivity);
+        injection A as En Av; destruct (showVal_operand cx v v' [] [] (eq_trans (app_nil_r _) (eq_trans Av (eq_sym (app_nil_r _))))) as [Eo _];
+        cbn [uAnyArgs_nmv uAnyArgs_val] in *; subst n'; rewrite <- Eo in T2; unfold hydra.core.lib.logic.not in T1, T2; first [exact (bool_contra _ T1 T2) | exact (bool_contra _ T2 T1)].
   - cbn [src_lit lit_atom lit_positive] in A, P. injection A as E1 E2. subst r'.
     assert (Ee : existsFor cx r ref = existsFor cx r ref').
     { unfold existsFor, refOperand. rewrite E2. reflexivity. }
@@ -393,3 +410,4 @@ Proof.
   exact (src_excl cx s1 s2 Ea Ep (rule_holds_srcs sp h st c cx u1 Hr A1 H1 s1 Hs1) (rule_holds_srcs sp h st c cx u2 Hr A2 H2 s2 Hs2)).
 Qed.
 Print Assumptions hexcl.
+Print Assumptions src_excl.

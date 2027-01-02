@@ -21,12 +21,14 @@ Proof.
       destruct op as [u|u|u|u|u|u]; destruct op' as [u'|u'|u'|u'|u'|u']; simpl in Hn, P; try (exfalso; apply P; reflexivity); try discriminate Hn;
         (rewrite E3, E4; unfold hydra.core.lib.logic.not;
          match goal with |- context [sameOp ?a ?b ?d] => destruct (sameOp a b d) | |- context [exceedsOp ?a ?b ?d] => destruct (exceedsOp a b d) | |- context [precedesOp ?a ?b ?d] => destruct (precedesOp a b d) end; simpl; auto).
-    (* a comparison no run gives a meaning yet has the sign true, so of two literals of one atom and opposite signs neither is one of them *)
-    + cbn [src_lit lit_atom lit_positive] in A, P. rewrite litOfCmp_cmp, ?litOfCmp_lat in A, P. cbn [lit_atom lit_positive] in A, P.
-      destruct op; simpl in A, P; first [exfalso; apply P; reflexivity | discriminate A].
-    + cbn [src_lit lit_atom lit_positive] in A, P. rewrite litOfCmp_cmp, ?litOfCmp_lat in A, P. cbn [lit_atom lit_positive] in A, P.
-      destruct op'; simpl in A, P; first [exfalso; apply P; reflexivity | discriminate A | symmetry in A; discriminate A].
-    + cbn [src_lit lit_positive] in P. rewrite ?litOfCmp_lat in P. cbn [lit_positive] in P. exfalso. apply P. reflexivity.
+    + exfalso. cbn [src_lit] in A. exact (cmp_not_lat v op v2 y' A).
+    + exfalso. cbn [src_lit] in A. exact (cmp_not_lat w op' w2 y (eq_sym A)).
+    (* two comparisons of a list's inputs of one atom and opposite signs: one of them holds; a comparison no run gives a meaning yet has the sign true, so of two of one atom neither is one of them *)
+    + cbn [src_lit] in A, P. destruct y as [a|a|a|a|[n op v]]; destruct y' as [a'|a'|a'|a'|[n' op' v']]; cbn [src_true cmpHolds anyHolds];
+        try (destruct op as [u|u|u|u|u|u]); try (destruct op' as [u'|u'|u'|u'|u'|u']); try rewrite litOfCmp_any in A, P; try rewrite litOfCmp_any in A, P;
+        cbn [lit_atom lit_positive] in A, P; try (exfalso; apply P; reflexivity); try discriminate A;
+        try (injection A as En Av; destruct (showVal_operand cx v v' [] [] (eq_trans (app_nil_r _) (eq_trans Av (eq_sym (app_nil_r _))))) as [Eo _];
+             cbn [uAnyArgs_nmv uAnyArgs_val] in *; subst n'; rewrite <- Eo; unfold hydra.core.lib.logic.not; destruct (anyExceeds cx n (operandOf cx v)); simpl; auto).
   - cbn [src_lit lit_atom lit_positive] in A, P. injection A as E1 E2. subst r'.
     assert (Ee : existsFor cx r ref = existsFor cx r ref').
     { unfold existsFor, refOperand. rewrite E2. reflexivity. }

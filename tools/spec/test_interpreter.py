@@ -93,8 +93,8 @@ class Modules(unittest.TestCase):
 
     def test_the_modules_name_no_page_word_and_no_table_of_names(self):
         """The strings in the terms are the places a declaration is counted by, the contract's own words and the check's own: no word of List."""
-        allowed_prefix = ("act_", "inp_", "rfs_", "pay_", "rec_", "fld_", "mem_", "bnd_", "_", "E ", "in:", "st:", "bnd:", "eq ", "exc ", ".", " ")
-        words = {"", "ok", "mem_ok", "now", "pre", "is", "located", "lat", "blank", "in", "st", "bnd", "mem", "?", "E", "eq", "exc", "invalid-request", "storage-failure", "answer", "refuse", "give", "replace", "takeout", "nowrite", "giveval", "act_", "term-records-untied", "kind-parameter", "member-projection-several", "field-no-projection"}
+        allowed_prefix = ("act_", "inp_", "prm_", "rfs_", "pay_", "rec_", "fld_", "mem_", "bnd_", "_", "E ", "in:", "st:", "bnd:", "eq ", "exc ", ".", " ")
+        words = {"", "ok", "mem_ok", "now", "pre", "is", "located", "any", "lat", "blank", "in", "st", "bnd", "mem", "?", "E", "eq", "exc", "invalid-request", "storage-failure", "answer", "refuse", "give", "replace", "takeout", "nowrite", "giveval", "act_", "term-records-untied", "kind-parameter", "member-projection-several", "field-no-projection"}
         points = {"answer-missing", "answer-not-total", "answer-twice", "answer-uncovered", "answer-atoms-over-cap", "two-writes-one-field", "nowrite-over-effect", "read-unguarded",
                   "refusal-no-rule", "no-key-input", "not-canonical", "takeout-and-replace", "replace-not-text", "no-invalid-request", "carry-broken",
                   "take-from-caller", "identify-twice", "carry-both-ways", "bound-unnamed", "replace-key", "give-and-name", "host-gives-nonkey", "read-uncarried",
@@ -179,9 +179,14 @@ class Plants(unittest.TestCase):
                                                       "a refusal says no record EXISTS for the list id and is a name a line defines, and the record has a blank name",
                                                       "a refusal says no record EXISTS for the list id and is a name a line defines, and the record has a name",
                                                       "a refusal says no record EXISTS for the list id and is a name a line defines, and no record stands under the id",
+                                                      "a refusal says a string input of a name that lists the id's field EXCEEDS a bound",
+                                                      "a refusal says a string input of a name that lists the name's field EXCEEDS a bound",
+                                                      "a refusal says a string input of a name that lists the name's field DOES NOT EXCEED a bound",
+                                                      "a refusal says a string input of a name that lists a name above it EXCEEDS a bound",
+                                                      "a refusal says a string input of a name that lists a name below it EXCEEDS a bound: the name below is not read",
                                                       "a refusal says a name EQUALS a member of a value set",
                                                       "an entry of Kind: Parameter whose Projection is a word of a signature, and one whose Projection is now"])
-        self.assertEqual(sum(len(c["calls"]) for c in cases), 132)
+        self.assertEqual(sum(len(c["calls"]) for c in cases), 147)
 
     def test_lists_term_has_the_rules_the_grammar_read(self):
         n = len(planted.rules_of(self.term))
@@ -248,6 +253,15 @@ class TypeScriptPrint(unittest.TestCase):
         self.assertEqual(got["task"], {"nmv_5": (True, [("cmp", "VStored", "ONeq", blank)]),                                              # removed
                                        "nmv_6": (True, [("cmp", "VStored", "OEq", "VLat:UMember"), ("cmp", "VStored", "OEq", blank)]),      # active set
                                        "nmv_0": None})
+
+    def test_a_rule_that_says_a_string_input_of_a_list_exceeds_the_bound_names_an_answer_for_each_input_the_list_covers(self):
+        """Credential String 9 (unit `spec-first: [Revoke] of Credential has its meaning, and both theorems are said of it`, step 7): the check on Credential's own tree no longer says
+        [Revoke] (the fourth action) leaves an input with no rule naming an answer over its cap; the actions other units give a meaning still do."""
+        term, _ = spec_term.spec_term(ROOT / "library" / "atoms" / "credential.idd")
+        got = harness.in_run_folder(Path(RUN), "check.ts", {"plants.json": json.dumps({"Credential": term}), "answers.json": "[]", "defs.json": "[]"})["problems"]["Credential"]
+        unnamed = sorted(p["action"] for p in got if p["point"] == "bound-unnamed")
+        self.assertNotIn("act_4", unnamed)
+        self.assertEqual(unnamed, ["act_1", "act_2", "act_3", "act_5"])
 
     def test_the_interpreters_print_answers_the_calls_on_the_specs_the_check_passes_as_the_page_says(self):
         """Two rules replacing two fields of one record put it once, with both; a refusal is answered at its own place on the refuses line;

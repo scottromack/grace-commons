@@ -114,11 +114,13 @@ Proof.
     + cbn [src_lit] in A, P. destruct (cmp_atom_inj cx _ _ _ _ _ _ A) as [Hn [E3 E4]].
       rewrite !litOfCmp_cmp in P. cbn [lit_positive] in P. cbn [src_true cmpHolds cmpOfArgs_val cmpOfArgs_op cmpOfArgs_val2].
       destruct op as [u|u|u|u|u|u]; destruct op' as [u'|u'|u'|u'|u'|u']; simpl in Hn, P; try discriminate Hn; try discriminate P; (try rewrite E3; try rewrite E4; reflexivity).
-    + cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp, litOfCmp_lat in A. cbn [lit_atom] in A.
-      destruct op as [u|u|u|u|u|u]; simpl in A; first [discriminate A | reflexivity].
-    + cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp, litOfCmp_lat in A. cbn [lit_atom] in A.
-      destruct op' as [u|u|u|u|u|u]; simpl in A; first [discriminate A | reflexivity].
-    + reflexivity.
+    + exfalso. cbn [src_lit] in A. exact (cmp_not_lat v op v2 y' A).
+    + exfalso. cbn [src_lit] in A. exact (cmp_not_lat w op' w2 y (eq_sym A)).
+    + cbn [src_lit] in A, P. destruct y as [a|a|a|a|[n op v]]; destruct y' as [a'|a'|a'|a'|[n' op' v']];
+        try (destruct op as [u|u|u|u|u|u]); try (destruct op' as [u'|u'|u'|u'|u'|u']); try rewrite litOfCmp_any in A, P; try rewrite litOfCmp_any in A, P;
+        cbn [lit_atom lit_positive src_true cmpHolds anyHolds uAnyArgs_op] in A, P |- *; try reflexivity; try discriminate A; try discriminate P;
+        injection A as En Av; destruct (showVal_operand cx v v' [] [] (eq_trans (app_nil_r _) (eq_trans Av (eq_sym (app_nil_r _))))) as [Eo _];
+        cbn [uAnyArgs_nmv uAnyArgs_val] in *; subst n'; rewrite Eo; reflexivity.
   - cbn [src_lit lit_atom lit_positive] in A, P. injection A as E1 E2. subst r'. subst p'.
     assert (Ee : existsFor cx r ref = existsFor cx r ref').
     { unfold existsFor, refOperand. rewrite E2. reflexivity. }

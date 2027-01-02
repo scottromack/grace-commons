@@ -240,6 +240,16 @@ export interface Decls {
   readonly bounds: ReadonlyArray<string>;
   readonly oks: ReadonlyArray<string>;
   readonly nrecs: ReadonlyArray<NameRec>;
+  readonly lists: ReadonlyArray<ListDecl>;
+}
+
+
+/**
+ * a name a Term line says as a list: its constant, and the items of the list, a name whose own line lists more said by the items of that line
+ */
+export interface ListDecl {
+  readonly name: string;
+  readonly items: ReadonlyArray<$type_spec_tree.Ite>;
 }
 
 
@@ -409,6 +419,64 @@ export function answerPay (cx: Ctx) : any {
 }
 
 /**
+ * a string input of a named list's covering is a text over the bound
+ */
+export function anyExceeds (cx: Ctx, n: string, r: Operand) : any {
+  function _hoist_grace_spec_interp_anyExceeds_1 (cx: Ctx, r: Operand, v1: Input) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "text" :
+        return ((t: any) => exceedsOp (
+          cx,
+          ({
+            tag : "text",
+            value : t} as any),
+          r)) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.foldl (
+    (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+    false,
+    $mod_core_lib_lists.map (
+      (k: any) => $mod_core_lib_logic.and (
+        listCovers (cx, n, k),
+        $mod_core_lib_optionals.match (
+          $mod_core_lib_lists.at ($mod_core_lib_math.sub (k, 1), cx.inputs),
+          () => false,
+          (i: any) => _hoist_grace_spec_interp_anyExceeds_1 (cx, r, i))),
+      indices ($mod_core_lib_lists.length (cx.inputs))));
+}
+
+/**
+ * a comparison of any input of a named list: one of them exceeds a bound (EXCEEDS), or none does (DOES NOT EXCEED)
+ */
+export function anyHolds (cx: Ctx, u: $type_spec_tree.UCmp) : any {
+  function _hoist_grace_spec_interp_anyHolds_1 (cx: Ctx, x: $type_spec_tree.UAnyArgs, v1: $type_spec_tree.Op) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "OExc" :
+        return ((w: any) => anyExceeds (cx, x.nmv, operandOf (cx, x.val))) ((u as any).value);
+        case "ONexc" :
+        return ((w: any) => $mod_core_lib_logic.not (anyExceeds (cx, x.nmv, operandOf (cx, x.val)))) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "UAny" :
+      return ((x: any) => _hoist_grace_spec_interp_anyHolds_1 (cx, x, x.op)) ((u as any).value);
+      default:
+      return false;
+    }
+  }) (u);
+}
+
+/**
  * a text comes before another, code point for code point (Execution Contract Logic confinement 10): the first place where the two differ decides; where there is none, the shorter comes first
  */
 export function beforeStr (a: string, b: string) : any {
@@ -545,7 +613,7 @@ export function cmpHolds (cx: Ctx, c: $type_spec_tree.Cmp) : any {
         return _hoist_l_body_1 (x.op);
       }) ()) ((u as any).value);
       case "CLat" :
-      return ((x: any) => false) ((u as any).value);
+      return ((x: any) => anyHolds (cx, x)) ((u as any).value);
       default:
       return (() => { throw new Error('unmatched case'); }) ();
     }
@@ -797,7 +865,8 @@ export function declsOf (sp: Spec) : Decls {
     keys : keysOf (sp.rules),
     bounds : boundsOf (sp.lines),
     oks : okNames (sp.lines),
-    nrecs : nameRecs (sp.lines)};
+    nrecs : nameRecs (sp.lines),
+    lists : listsOf (sp.lines)};
 }
 
 /**
@@ -1464,6 +1533,25 @@ export function isZero (d: number) : boolean {
 }
 
 /**
+ * an item of a list covers the k-th input of the action: the field it names is spelled as that input, or it is the parameter of that input (an item that is itself a name was said by its own line's items)
+ */
+export function itemCovers (cx: Ctx, i: $type_spec_tree.Ite, k: number) : boolean {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "ItFld" :
+      return ((x: any) => $mod_core_lib_optionals.match (
+        fieldWords (cx, x.r, x.fld),
+        () => false,
+        (w: any) => $mod_core_lib_optionals.match ($mod_core_lib_lists.at ($mod_core_lib_math.sub (k, 1), cx.act.ins), () => false, (y: any) => eqWords (w, y)))) ((u as any).value);
+      case "ItPrm" :
+      return ((x: any) => eqStr (x.prm, $mod_core_lib_strings.concat (["prm_", cx.act.no, "_", $mod_core_lib_literals.printInt32 (k)]))) ((u as any).value);
+      default:
+      return false;
+    }
+  }) (i);
+}
+
+/**
  * the input that names the record r by its key is bad: no string, malformed or over its cap
  */
 export function keyBad (cx: Ctx, r: string) : any {
@@ -1608,6 +1696,50 @@ export function leftRecord (cx: Ctx, ws: ReadonlyArray<Write>, r: string) : any 
     (s: any) => ({
       tag : "given",
       value : s} as any));
+}
+
+/**
+ * a named list covers the k-th input of the action
+ */
+export function listCovers (cx: Ctx, n: string, k: number) : any {
+  return $mod_core_lib_optionals.match (
+    $mod_core_lib_lists.find ((d: any) => eqStr (d.name, n), cx.decls.lists),
+    () => false,
+    (d: any) => $mod_core_lib_lists.foldl (
+      (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+      false,
+      $mod_core_lib_lists.map ((i: any) => itemCovers (cx, i, k), d.items)));
+}
+
+/**
+ * the names the Term lines say as a list, each with its items, in the order of the page
+ */
+export function listsOf (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
+  function _hoist_grace_spec_interp_listsOf_1 (acc: ReadonlyArray<ListDecl>, i: $type_spec_tree.Ite, v1: $type_spec_tree.Ite) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "ItNmv" :
+        return ((m: any) => $mod_core_lib_optionals.match ($mod_core_lib_lists.find ((d: any) => eqStr (d.name, m), acc), () => ([] as any), (d: any) => d.items)) ((u as any).value);
+        default:
+        return [i];
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_listsOf_2 (acc: ReadonlyArray<ListDecl>, v1: $type_spec_tree.Line) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "LList" :
+        return ((x: any) => $mod_core_lib_lists.concat2 (
+          acc,
+          [{
+            name : x.nmv,
+            items : $mod_core_lib_lists.bind (x.ite, (i: any) => _hoist_grace_spec_interp_listsOf_1 (acc, i, i))}])) ((u as any).value);
+        default:
+        return acc;
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.foldl ((acc: any, l: any) => _hoist_grace_spec_interp_listsOf_2 (acc, l), ([] as any), ls);
 }
 
 /**

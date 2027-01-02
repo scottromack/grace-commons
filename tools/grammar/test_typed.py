@@ -1452,6 +1452,20 @@ class NamesByCondition(unittest.TestCase):
             for n in names:
                 self.assertEqual((rows[n]["trees"], rows[n].get("prints back")), (1, True), rows[n])
 
+    def test_a_name_a_line_says_as_a_list_has_one_tree_that_prints_back_and_a_line_that_takes_one_out_has_none(self):
+        """Credential's two lists (`reference`, `string input`): each item a field, an input only a Parameter entry spells, or a name whose own line lists more (step 7 of
+        `spec-first: [Revoke] of Credential has its meaning, and both theorems are said of it`)."""
+        rows = {r["name"]: r for r in self.rep["credential"]["lists"]["rows"]}
+        for n in ("reference", "string input"):
+            self.assertEqual((rows[n]["trees"], rows[n].get("prints back")), (1, True), rows[n])
+        line = "Term string input: a reference, credential type, presented id, credential name OR reason"
+        text = self.PAGES["credential"].read_text(encoding="utf-8")
+        self.assertEqual(text.count(line), 1)
+        for old, new in ((line, "Term string input: a reference, credential type, presented id, credential name OR reason excepted"),         # an item that is no name
+                         (line, "Term string input: a reference, credential type, the presented id excepted, credential name OR reason")):
+            lists = {r["name"]: r for r in self.read("credential", text.replace(old, new))["lists"]["rows"]}
+            self.assertEqual(lists["string input"]["trees"], 0, new)
+
     def test_a_rule_and_the_line_it_leans_on_say_one_constant(self):
         for atom in self.rep:
             leaned = self.rep[atom]["definitions"]["leaned on"]

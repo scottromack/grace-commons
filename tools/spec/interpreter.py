@@ -171,8 +171,10 @@ def types() -> list[dict]:
              "a record as a Term records line says it: its name, and the fields of its carrying clause where it has one (the older form)"),
         tdef("MemDecl", {"record": [fld("name", S), fld("word", S)]}, "a member's declaration: its constant and its word"),
         tdef("Decls", {"record": [fld("acts", L(TY("ActDecl"))), fld("recs", L(TY("RecDecl"))), fld("mems", L(TY("MemDecl"))),
-                                  fld("keys", L(TY("Keyed"))), fld("bounds", L(S)), fld("oks", L(S)), fld("nrecs", L(TY("NameRec")))]},
+                                  fld("keys", L(TY("Keyed"))), fld("bounds", L(S)), fld("oks", L(S)), fld("nrecs", L(TY("NameRec"))), fld("lists", L(TY("ListDecl")))]},
              "the declarations of a spec, found by counting, and the names its Term lines define that are read: each leans only on names a line above its own defines, and those are read"),
+        tdef("ListDecl", {"record": [fld("name", S), fld("items", L(TT("Ite")))]},
+             "a name a Term line says as a list: its constant, and the items of the list, a name whose own line lists more said by the items of that line"),
         tdef("Keyed", {"record": [fld("rec", S), fld("fld", S)]}, "a record and the field the atom identifies it by"),
         tdef("Operand", {"union": [fld("text", S), fld("blank", UNIT), fld("bound", I32), fld("absent", UNIT), fld("instant", S)]},
              "what a place of a rule comes to: a text, blank (an input left out, a field a record that stands lacks, or the word blank), a bound's value, nothing (absent), or now, as the key the host gives it"),
@@ -405,7 +407,7 @@ def decl_defs() -> list[dict]:
     decls = F("declsOf", [("sp", TY("Spec"))], TY("Decls"),
               rec("Decls", acts=call("actsOf", get("Spec", "entries", V("sp"))), recs=call("recsOf", get("Spec", "lines", V("sp")), get("Spec", "entries", V("sp"))),
                   mems=call("memsOf", get("Spec", "entries", V("sp"))), keys=call("keysOf", get("Spec", "rules", V("sp"))),
-                  bounds=call("boundsOf", get("Spec", "lines", V("sp"))), oks=call("okNames", get("Spec", "lines", V("sp"))), nrecs=call("nameRecs", get("Spec", "lines", V("sp")))),
+                  bounds=call("boundsOf", get("Spec", "lines", V("sp"))), oks=call("okNames", get("Spec", "lines", V("sp"))), nrecs=call("nameRecs", get("Spec", "lines", V("sp"))), lists=call("listsOf", get("Spec", "lines", V("sp")))),
               "every declaration of a spec, counted")
     return [snake_words, nm_words, sig_call, sig_arms, sig_refuses, ops, acts, proj_of, hd_words, is_type, is_field, type_heads, field_words, rec_srcs, recs, is_member, is_param, param_read, several, mems, keys, bnds, decls, unread]
 
@@ -518,6 +520,32 @@ def cond_defs() -> list[dict]:
     out.append(F("precedesOp", [("cx", TY("Ctx")), ("l", TY("Operand")), ("r", TY("Operand"))], B,
                  match(call("keyOfOp", cx, V("l")), FALSE, "a", S, match(call("keyOfOp", cx, V("r")), FALSE, "b", S, call("beforeStr", V("a"), V("b")))),
                  "PRECEDES: both sides have a key and the first is before the second"))
+    cx0 = cx
+    # a string input over a bound (UAny): the inputs a named list covers, and whether one of them is a text over the bound
+    prm_name = lambda k: prim("strings.concat", lst(lit("prm_"), get("ActDecl", "no", get("Ctx", "act", cx0)), lit("_"), prim("literals.printInt32", k)))
+    out.append(F("itemCovers", [("cx", TY("Ctx")), ("i", TT("Ite")), ("k", I32)], B,
+                 tcases("Ite", V("i"), [
+                     ("ItFld", "x", TT("ItFldArgs"),
+                      match(call("fieldWords", cx0, tget("ItFldArgs", "r", V("x")), tget("ItFldArgs", "fld", V("x"))), FALSE, "w", L(S),
+                            match(nth(get("ActDecl", "ins", get("Ctx", "act", cx0)), V("k")), FALSE, "y", L(S), call("eqWords", V("w"), V("y"))))),
+                     ("ItPrm", "x", TT("ItPrmArgs"), eqs(tget("ItPrmArgs", "prm", V("x")), prm_name(V("k"))))], default=FALSE),
+                 "an item of a list covers the k-th input of the action: the field it names is spelled as that input, or it is the parameter of that input (an item that is itself a name was said by its own line's items)"))
+    out.append(F("listCovers", [("cx", TY("Ctx")), ("n", S), ("k", I32)], B,
+                 match(prim("lists.find", lam("d", TY("ListDecl"), eqs(get("ListDecl", "name", V("d")), V("n"))), get("Decls", "lists", get("Ctx", "decls", cx0))), FALSE, "d", TY("ListDecl"),
+                       any_of(prim("lists.map", lam("i", TT("Ite"), call("itemCovers", cx0, V("i"), V("k"))), get("ListDecl", "items", V("d"))))),
+                 "a named list covers the k-th input of the action"))
+    out.append(F("anyExceeds", [("cx", TY("Ctx")), ("n", S), ("r", TY("Operand"))], B,
+                 any_of(prim("lists.map", lam("k", I32, and_(call("listCovers", cx0, V("n"), V("k")),
+                                                             match(nth(get("Ctx", "inputs", cx0), V("k")), FALSE, "i", TY("Input"),
+                                                                   cases(f"{NS}.Input", V("i"), [("text", "t", S, call("exceedsOp", cx0, inj("Operand", "text", V("t")), V("r")))], default=FALSE)))),
+                             indices(prim("lists.length", get("Ctx", "inputs", cx0))))),
+                 "a string input of a named list's covering is a text over the bound"))
+    out.append(F("anyHolds", [("cx", TY("Ctx")), ("u", TT("UCmp"))], B,
+                 tcases("UCmp", V("u"), [("UAny", "x", TT("UAnyArgs"), tcases("Op", tget("UAnyArgs", "op", V("x")), [
+                     ("OExc", "w", UNIT, call("anyExceeds", cx0, tget("UAnyArgs", "nmv", V("x")), call("operandOf", cx0, tget("UAnyArgs", "val", V("x"))))),
+                     ("ONexc", "w", UNIT, not_(call("anyExceeds", cx0, tget("UAnyArgs", "nmv", V("x")), call("operandOf", cx0, tget("UAnyArgs", "val", V("x"))))))], default=FALSE))],
+                       default=FALSE),
+                 "a comparison of any input of a named list: one of them exceeds a bound (EXCEEDS), or none does (DOES NOT EXCEED)"))
     out.append(F("cmpHolds", [("cx", TY("Ctx")), ("c", TT("Cmp"))], B,
                  tcases("Cmp", V("c"), [("CmpOf", "x", TT("CmpOfArgs"), let(
                      [("l", call("operandOf", cx, tget("CmpOfArgs", "val", V("x")))), ("r", call("operandOf", cx, tget("CmpOfArgs", "val2", V("x"))))],
@@ -527,7 +555,7 @@ def cond_defs() -> list[dict]:
                          ("OExc", "u", UNIT, call("exceedsOp", cx, V("l"), V("r"))),
                          ("ONexc", "u", UNIT, not_(call("exceedsOp", cx, V("l"), V("r")))),
                          ("OPre", "u", UNIT, call("precedesOp", cx, V("l"), V("r"))),
-                         ("ONpre", "u", UNIT, not_(call("precedesOp", cx, V("l"), V("r"))))] + new_op_cases(FALSE))))] + new_cmp_cases(FALSE)),
+                         ("ONpre", "u", UNIT, not_(call("precedesOp", cx, V("l"), V("r"))))] + new_op_cases(FALSE))))] + [("CLat", "x", TT("UCmp"), call("anyHolds", cx, V("x")))]),
                  "a comparison of a rule holds"))
     out.append(F("existsFor", [("cx", TY("Ctx")), ("r", S), ("ref", TT("Ref"))], B,
                  cases(f"{NS}.Operand", call("refOperand", cx, V("ref")), [
@@ -661,6 +689,14 @@ def definition_defs() -> list[dict]:
                           prim("lists.concat2", V("acc"), lst(get("NameDef", "name", V("nd")))), V("acc")))),
                       lst(), call("definedLines", V("ls"))),
                  "the names that are read: a name each of whose parts leans only on names an earlier line of the page defines and that are read themselves (a name that leans on itself, on a line below its own or on a name no line defines is not)"))
+    # the names a Term line says as a list (step 7): each line's items, a name whose own line lists more said by that line's items (a name no line above lists says none)
+    items_of = lambda acc, n: match(prim("lists.find", lam("d", TY("ListDecl"), eqs(get("ListDecl", "name", V("d")), n)), acc), lst(), "d", TY("ListDecl"), get("ListDecl", "items", V("d")))
+    flat = lambda acc, is_: prim("lists.bind", is_, lam("i", TT("Ite"), tcases("Ite", V("i"), [("ItNmv", "m", S, items_of(acc, V("m")))], default=lst(V("i")))))
+    out.append(F("listsOf", [("ls", L(TT("Line")))], L(TY("ListDecl")),
+                 prim("lists.foldl", lam("acc", L(TY("ListDecl")), lam("l", TT("Line"), tcases("Line", V("l"), [
+                     ("LList", "x", TT("LListArgs"), prim("lists.concat2", V("acc"), lst(rec("ListDecl", name=tget("LListArgs", "nmv", V("x")), items=flat(V("acc"), tget("LListArgs", "ite", V("x")))))))],
+                     default=V("acc")))), lst(), V("ls")),
+                 "the names the Term lines say as a list, each with its items, in the order of the page"))
     return out
 
 

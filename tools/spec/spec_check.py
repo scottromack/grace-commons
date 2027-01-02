@@ -160,7 +160,10 @@ def lit_defs() -> list[dict]:
                                                  concat2(ccall("showVal", tget("CmpOfArgs", "val", V("x"))), ccall("showVal", tget("CmpOfArgs", "val2", V("x"))))),
                            positive=tcases("Op", V("op"), [("OEq", "u", UNIT, TRUE), ("ONeq", "u", UNIT, FALSE), ("OExc", "u", UNIT, TRUE), ("ONexc", "u", UNIT, FALSE),
                                                                                 ("OPre", "u", UNIT, TRUE), ("ONpre", "u", UNIT, FALSE)] + I.new_op_cases(TRUE)))))]
-                         + I.new_cmp_cases(crec("Lit", atom=lst(lit("?")), positive=TRUE))),
+                         + [("CLat", "y", TT("UCmp"), tcases("UCmp", V("y"), [("UAny", "a", TT("UAnyArgs"), tcases("Op", tget("UAnyArgs", "op", V("a")), [
+                             ("OExc", "u", UNIT, crec("Lit", atom=concat2(lst(lit("any"), tget("UAnyArgs", "nmv", V("a"))), ccall("showVal", tget("UAnyArgs", "val", V("a")))), positive=TRUE)),
+                             ("ONexc", "u", UNIT, crec("Lit", atom=concat2(lst(lit("any"), tget("UAnyArgs", "nmv", V("a"))), ccall("showVal", tget("UAnyArgs", "val", V("a")))), positive=FALSE))],
+                             default=crec("Lit", atom=lst(lit("?")), positive=TRUE)))], default=crec("Lit", atom=lst(lit("?")), positive=TRUE)))]),
                   "a comparison as a literal: the two sides in the order the rule says them, and the sign the operator gives"))
     out.append(CF("partLit", [("p", TT("Prt"))], TYC("Lit"),
                   tcases("Prt", V("p"), [
@@ -631,8 +634,19 @@ def chk_defs() -> list[dict]:
     d = lambda: V("d")
     inp_c = lambda: cat(lit("inp_"), I.get("ActDecl", "no", d()), lit("_"), prim("literals.printInt32", V("j")))
     refuse_infos = prim("lists.filter", lam("r", TYC("RInfo"), and_(eqs(cget("RInfo", "action", V("r")), act), eqs(cget("RInfo", "kind", V("r")), lit("refuse")))), V("infos"))
+    # a rule that says a string input of a named list EXCEEDS a bound names an answer for each input the list covers (String 9)
+    covers = lambda y, d_, j_: match(prim("lists.find", lam("e", TYI("ListDecl"), eqs(I.get("ListDecl", "name", V("e")), tget("UAnyArgs", "nmv", y))), I.get("Decls", "lists", ds)), FALSE, "e", TYI("ListDecl"),
+        any_of(prim("lists.map", lam("i", TT("Ite"), tcases("Ite", V("i"), [
+            ("ItFld", "f", TT("ItFldArgs"), match(ccall("fldWords", ds, tget("ItFldArgs", "r", V("f")), tget("ItFldArgs", "fld", V("f"))), FALSE, "w", L(S),
+                                                  match(I.nth(I.get("ActDecl", "ins", d_), j_), FALSE, "y2", L(S), icall("eqWords", V("w"), V("y2"))))),
+            ("ItPrm", "f", TT("ItPrmArgs"), eqs(tget("ItPrmArgs", "prm", V("f")), cat(lit("prm_"), I.get("ActDecl", "no", d_), lit("_"), prim("literals.printInt32", j_))))], default=FALSE)),
+                    I.get("ListDecl", "items", V("e")))))
+    out.append(CF("anySays", [("ds", TYI("Decls")), ("d", TYI("ActDecl")), ("j", I32), ("m", TT("Cmp"))], B,
+                  tcases("Cmp", V("m"), [("CLat", "u", TT("UCmp"), tcases("UCmp", V("u"), [("UAny", "y", TT("UAnyArgs"),
+                       tcases("Op", tget("UAnyArgs", "op", V("y")), [("OExc", "w", UNIT, covers(V("y"), V("d"), V("j")))], default=FALSE))], default=FALSE))], default=FALSE),
+                  "a comparison says that a string input of a named list, the j-th input of the action among them, EXCEEDS a bound"))
     says_over = lambda: prim("lists.bind", refuse_infos, lam("r", TYC("RInfo"),
-                                                           prim("lists.map", lam("m", TT("Cmp"), icall("cmpSays", V("m"), inp_c(), FALSE)), cget("RInfo", "cmps", V("r")))))
+                                                           prim("lists.map", lam("m", TT("Cmp"), or_(icall("cmpSays", V("m"), inp_c(), FALSE), ccall("anySays", ds, d(), V("j"), V("m")))), cget("RInfo", "cmps", V("r")))))
     unnamed = any_of(prim("lists.map", lam("j", I32, not_(any_of(says_over()))), I.indices(prim("lists.length", I.get("ActDecl", "ins", d())))))
     out.append(CF("boundPoints", [("ds", TYI("Decls")), ("act", S), ("infos", L(TYC("RInfo")))], L(TYC("Problem")),
                   match(ccall("actOf", ds, act), lst(), "d", TYI("ActDecl"),
@@ -693,7 +707,10 @@ def chk_defs() -> list[dict]:
     val_new = lambda v_: tcases("Val", v_, [I.lat_val_case(FALSE, lambda m: FALSE, TRUE)], default=FALSE)
     cmp_new = lambda m_: tcases("Cmp", m_, [("CmpOf", "x", TT("CmpOfArgs"), or_(or_(val_new(tget("CmpOfArgs", "val", V("x"))), val_new(tget("CmpOfArgs", "val2", V("x")))),
                                                                               tcases("Op", tget("CmpOfArgs", "op", V("x")), I.new_op_cases(TRUE), default=FALSE)))]
-                                + I.new_cmp_cases(TRUE))
+                                + [("CLat", "y", TT("UCmp"), tcases("UCmp", V("y"), [("UAny", "a", TT("UAnyArgs"), or_(
+                                    not_(tcases("Op", tget("UAnyArgs", "op", V("a")), [("OExc", "u", UNIT, TRUE), ("ONexc", "u", UNIT, TRUE)], default=FALSE)),
+                                    not_(any_of(prim("lists.map", lam("e", TYI("ListDecl"), eqs(I.get("ListDecl", "name", V("e")), tget("UAnyArgs", "nmv", V("a")))), I.get("Decls", "lists", V("ds")))))))],
+                                    default=TRUE))])
     unread_name = lambda n_: not_(any_of(prim("lists.map", lam("k", S, eqs(V("k"), n_)), I.get("Decls", "oks", V("ds")))))
     part_new = lambda q_: tcases("Prt", q_, [("PCmp", "m", TT("Cmp"), cmp_new(V("m"))),
                                              ("PU", "u", TT("UPrt"), tcases("UPrt", V("u"), [("UIs", "x", TT("UIsArgs"), unread_name(tget("UIsArgs", "nmv", V("x")))),
