@@ -89,7 +89,7 @@ Definition of_one_record (ds : Decls) (steps : list Step) (r : string) (P : Stor
 (* the action a makes a record of the kind r: a rule of the spec gives the record the field the atom identifies it by (`keyFld`), and not any other field. A rule that gives
    a record another field (a `[Complete]` that gives the task the completer) makes no record. As `host_law` reads the HAllocate rules; no rule needs a place for it *)
 Definition gives_kind (sp : Spec) (a r : string) : Prop :=
-  exists x f, In (Rule_PRun (Run_RDo x)) (spec_rules sp) /\ rDoArgs_a x = a /\ In (Build_FieldSet r f (Becomes_Allocated tt)) (setsOf (rDoArgs_eff x)) /\
+  exists x f, In (Rule_PRun (Run_RDo x)) (spec_rules sp) /\ rDoArgs_a x = a /\ In (Build_FieldSet r f true (Becomes_Allocated tt)) (setsOf (rDoArgs_eff x)) /\
     keyFld (declsOf sp) r = Some f.
 (* where f is the field the atom identifies the kind r by (its id): no step of an action that makes a record of the kind puts one whose id a record of the store the step
    found carries. The id named two records then, and the second took the first's place *)
@@ -366,7 +366,7 @@ Proof.
   intros a. unfold gives_kind. split.
   - intros [x [f [Hin [Ha [He _]]]]].
     assert (Hm : In (a, "rec_1", f) (List.flat_map gives_of rules)).
-    { apply in_flat_map. exists (Rule_PRun (Run_RDo x)). split; [exact Hin|]. unfold gives_of. apply in_flat_map. exists (Build_FieldSet "rec_1" f (Becomes_Allocated tt)). split; [exact He|]. simpl. left. rewrite Ha. reflexivity. }
+    { apply in_flat_map. exists (Rule_PRun (Run_RDo x)). split; [exact Hin|]. unfold gives_of. apply in_flat_map. exists (Build_FieldSet "rec_1" f true (Becomes_Allocated tt)). split; [exact He|]. simpl. left. rewrite Ha. reflexivity. }
     rewrite gives_lst_rules in Hm. destruct Hm as [E|[]]. injection E as E1 E2. symmetry. exact E1.
   - intros ->. exists x_give, "fld_1_1".
     assert (Hin : In (Rule_PRun (Run_RDo x_give)) (List.filter keep_eff rules)) by (rewrite eff_rules; left; reflexivity).
@@ -586,7 +586,7 @@ Lemma gives_lst2 : forall a, gives_kind lst2 a "rec_1" <-> a = "act_1".
 Proof.
   intros a. rewrite <- gives_lst. unfold gives_kind. rewrite dl2. change (declsOf lst) with dl. change (spec_rules lst2) with (give_extra :: spec_rules lst). split.
   - intros [x [f [Hin [Ha [He Hk]]]]]. destruct Hin as [E|Hin].
-    + exfalso. unfold give_extra in E. injection E as E. subst x. simpl in He. destruct He.
+    + exfalso. unfold give_extra in E. injection E as E. subst x. simpl in He. destruct He as [He|[]]. discriminate He.
     + exists x, f. repeat split; assumption.
   - intros [x [f [Hin [Ha [He Hk]]]]]. exists x, f. split; [right; exact Hin|]. repeat split; assumption.
 Qed.

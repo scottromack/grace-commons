@@ -446,36 +446,63 @@ export function boundPoints (ds: $type_spec_interp.Decls, act: string, infos: Re
  * point 10: an action gives a record every field a rule says every record carries, as the key the host allocates or as an input
  */
 export function carryPoints (ds: $type_spec_interp.Decls, act: string, rs: ReadonlyArray<$type_spec_tree.Rule>, infos: ReadonlyArray<RInfo>) : any {
-  function _hoist_grace_spec_check_carryPoints_1 (d: $type_spec_interp.ActDecl, ds: $type_spec_interp.Decls, g: RInfo, v1: $type_spec_tree.FaE) : boolean {
+  function _hoist_grace_spec_check_carryPoints_1 (
+    act: string,
+    d: $type_spec_interp.ActDecl,
+    ds: $type_spec_interp.Decls,
+    g: RInfo,
+    infos: ReadonlyArray<RInfo>,
+    v1: $type_spec_tree.FaE) : boolean {
     return ((u) => {
       switch ((u as any).tag) {
         case "FaOf" :
         return ((y: any) => $mod_core_lib_logic.not ($mod_core_lib_logic.or (
           $mod_spec_interp.eqStr (y.fld, g.fld),
-          $mod_core_lib_optionals.match (fldWords (ds, g.rec, y.fld), () => false, (w: any) => spelled (d, w))))) ((u as any).value);
+          $mod_core_lib_logic.and (
+            $mod_core_lib_optionals.match (fldWords (ds, g.rec, y.fld), () => false, (w: any) => spelled (d, w)),
+            $mod_core_lib_logic.not ($mod_core_lib_lists.foldl (
+              (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+              false,
+              $mod_core_lib_lists.map (
+                (v: any) => $mod_core_lib_logic.and (
+                  $mod_core_lib_logic.and ($mod_spec_interp.eqStr (v.action, act), $mod_spec_interp.eqStr (v.kind, "giveval")),
+                  $mod_core_lib_logic.and ($mod_spec_interp.eqStr (v.rec, g.rec), $mod_spec_interp.eqStr (v.fld, y.fld))),
+                infos))))))) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
       }
     }) (v1);
   }
-  function _hoist_grace_spec_check_carryPoints_2 (d: $type_spec_interp.ActDecl, ds: $type_spec_interp.Decls, g: RInfo, v1: $type_spec_tree.Chk) : any {
+  function _hoist_grace_spec_check_carryPoints_2 (
+    act: string,
+    d: $type_spec_interp.ActDecl,
+    ds: $type_spec_interp.Decls,
+    g: RInfo,
+    infos: ReadonlyArray<RInfo>,
+    v1: $type_spec_tree.Chk) : any {
     return ((u) => {
       switch ((u as any).tag) {
         case "BCarry" :
         return ((x: any) => $mod_core_lib_logic.ifElse (
           $mod_spec_interp.eqStr (x.r, g.rec),
-          () => $mod_core_lib_lists.map ((e: any) => _hoist_grace_spec_check_carryPoints_1 (d, ds, g, e), x.fae),
+          () => $mod_core_lib_lists.map ((e: any) => _hoist_grace_spec_check_carryPoints_1 (act, d, ds, g, infos, e), x.fae),
           () => ([] as any))) ((u as any).value);
         default:
         return ([] as any);
       }
     }) (v1);
   }
-  function _hoist_grace_spec_check_carryPoints_3 (d: $type_spec_interp.ActDecl, ds: $type_spec_interp.Decls, g: RInfo, v1: $type_spec_tree.Rule) : any {
+  function _hoist_grace_spec_check_carryPoints_3 (
+    act: string,
+    d: $type_spec_interp.ActDecl,
+    ds: $type_spec_interp.Decls,
+    g: RInfo,
+    infos: ReadonlyArray<RInfo>,
+    v1: $type_spec_tree.Rule) : any {
     return ((u) => {
       switch ((u as any).tag) {
         case "PChk" :
-        return ((c: any) => _hoist_grace_spec_check_carryPoints_2 (d, ds, g, c)) ((u as any).value);
+        return ((c: any) => _hoist_grace_spec_check_carryPoints_2 (act, d, ds, g, infos, c)) ((u as any).value);
         default:
         return ([] as any);
       }
@@ -492,7 +519,7 @@ export function carryPoints (ds: $type_spec_interp.Decls, act: string, rs: Reado
         $mod_core_lib_lists.foldl (
           (a: any, b: any) => $mod_core_lib_logic.or (a, b),
           false,
-          $mod_core_lib_lists.bind (rs, (r: any) => _hoist_grace_spec_check_carryPoints_3 (d, ds, g, r))),
+          $mod_core_lib_lists.bind (rs, (r: any) => _hoist_grace_spec_check_carryPoints_3 (act, d, ds, g, infos, r))),
         () => [{
           point : "carry-broken",
           action : act,
@@ -1155,14 +1182,18 @@ export function holdsIn (case_: ReadonlyArray<Lit>, lits: ReadonlyArray<Lit>) : 
 }
 
 /**
- * points 13 to 15: the field a record is identified by is never replaced; the host gives a record's key and no other field; one action does not give a record and name another of its kind
+ * points 13 to 15: the field a record is identified by is never replaced or given a value; the host gives a record's key and no other field; one action does not give a record and name another of its kind
  */
 export function identityPoints (ds: $type_spec_interp.Decls, act: string, infos: ReadonlyArray<RInfo>) : any {
   return $mod_core_lib_lists.concat2 (
     $mod_core_lib_lists.bind (
-      $mod_core_lib_lists.filter (
-        (r: any) => $mod_core_lib_logic.and ($mod_spec_interp.eqStr (r.action, act), $mod_spec_interp.eqStr (r.kind, "replace")),
-        infos),
+      $mod_core_lib_lists.concat2 (
+        $mod_core_lib_lists.filter (
+          (r: any) => $mod_core_lib_logic.and ($mod_spec_interp.eqStr (r.action, act), $mod_spec_interp.eqStr (r.kind, "replace")),
+          infos),
+        $mod_core_lib_lists.filter (
+          (r: any) => $mod_core_lib_logic.and ($mod_spec_interp.eqStr (r.action, act), $mod_spec_interp.eqStr (r.kind, "giveval")),
+          infos)),
       (r: any) => $mod_core_lib_optionals.match (
         keyFld (ds, r.rec),
         () => ([] as any),
@@ -1397,7 +1428,7 @@ export function litOfCmp (c: $type_spec_tree.Cmp) : any {
 }
 
 /**
- * point 32: a rule of one call says no operator, comparison or value some run gives no meaning yet, and none gives a value to a field or a replace by what the host allocates, and none is a rule of the fifth kind (PLat)
+ * point 32: a rule of one call says no operator, comparison or value some run gives no meaning yet, and none gives a value in an action that makes no such record or replaces by what the host allocates, and none is a rule of the fifth kind (PLat)
  */
 export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: ReadonlyArray<$type_spec_tree.Rule>) : any {
   function _hoist_grace_spec_check_newFormPoints_1 (act: string, n: number, v1: $type_spec_tree.Chk) : any {
@@ -1698,17 +1729,64 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
       }
     }) (v1);
   }
-  function _hoist_grace_spec_check_newFormPoints_26 (v1: $type_spec_tree.Src) : boolean {
+  function _hoist_grace_spec_check_newFormPoints_26 (ds: $type_spec_interp.Decls, y2: $type_spec_tree.ESetArgs, v1: $type_spec_tree.Verb) : boolean {
     return ((u) => {
       switch ((u as any).tag) {
-        case "SVal" :
-        return ((v: any) => true) ((u as any).value);
+        case "VGive" :
+        return ((w2: any) => $mod_core_lib_logic.and (
+          $mod_spec_interp.eqStr (y2.r, y2.r),
+          $mod_core_lib_optionals.match (keyFld (ds, y2.r), () => false, (k: any) => $mod_spec_interp.eqStr (y2.fld, k)))) ((u as any).value);
+        case "VReplace" :
+        return ((w2: any) => false) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_27 (ds: $type_spec_interp.Decls, v1: $type_spec_tree.Eff) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "ESet" :
+        return ((y2: any) => _hoist_grace_spec_check_newFormPoints_26 (ds, y2, y2.verb)) ((u as any).value);
         default:
         return false;
       }
     }) (v1);
   }
-  function _hoist_grace_spec_check_newFormPoints_27 (v1: $type_spec_tree.Val) : boolean {
+  function _hoist_grace_spec_check_newFormPoints_28 (act: string, ds: $type_spec_interp.Decls, v1: $type_spec_tree.Run) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "RDo" :
+        return ((x2: any) => $mod_core_lib_logic.ifElse ($mod_spec_interp.eqStr (x2.a, act), () => _hoist_grace_spec_check_newFormPoints_27 (ds, x2.eff), () => false)) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_29 (act: string, ds: $type_spec_interp.Decls, v1: $type_spec_tree.Rule) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "PRun" :
+        return ((u2: any) => _hoist_grace_spec_check_newFormPoints_28 (act, ds, u2)) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_30 (act: string, ds: $type_spec_interp.Decls, rs: ReadonlyArray<$type_spec_tree.Rule>, v1: $type_spec_tree.Src) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "SVal" :
+        return ((v: any) => $mod_core_lib_logic.not ($mod_core_lib_lists.foldl (
+          (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+          false,
+          $mod_core_lib_lists.map ((r2: any) => _hoist_grace_spec_check_newFormPoints_29 (act, ds, r2), rs)))) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_check_newFormPoints_31 (v1: $type_spec_tree.Val) : boolean {
     return ((u) => {
       switch ((u as any).tag) {
         case "VLat" :
@@ -1718,48 +1796,53 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
       }
     }) (v1);
   }
-  function _hoist_grace_spec_check_newFormPoints_28 (v1: $type_spec_tree.Src) : any {
+  function _hoist_grace_spec_check_newFormPoints_32 (v1: $type_spec_tree.Src) : any {
     return ((u) => {
       switch ((u as any).tag) {
         case "SHost" :
         return ((h: any) => true) ((u as any).value);
         case "SVal" :
-        return ((v: any) => _hoist_grace_spec_check_newFormPoints_27 (v)) ((u as any).value);
+        return ((v: any) => _hoist_grace_spec_check_newFormPoints_31 (v)) ((u as any).value);
         default:
         return false;
       }
     }) (v1);
   }
-  function _hoist_grace_spec_check_newFormPoints_29 (y: $type_spec_tree.ESetArgs, v1: $type_spec_tree.Verb) : any {
+  function _hoist_grace_spec_check_newFormPoints_33 (
+    act: string,
+    ds: $type_spec_interp.Decls,
+    rs: ReadonlyArray<$type_spec_tree.Rule>,
+    y: $type_spec_tree.ESetArgs,
+    v1: $type_spec_tree.Verb) : any {
     return ((u) => {
       switch ((u as any).tag) {
         case "VGive" :
-        return ((w: any) => _hoist_grace_spec_check_newFormPoints_26 (y.src)) ((u as any).value);
+        return ((w: any) => _hoist_grace_spec_check_newFormPoints_30 (act, ds, rs, y.src)) ((u as any).value);
         case "VReplace" :
-        return ((w: any) => _hoist_grace_spec_check_newFormPoints_28 (y.src)) ((u as any).value);
+        return ((w: any) => _hoist_grace_spec_check_newFormPoints_32 (y.src)) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
       }
     }) (v1);
   }
-  function _hoist_grace_spec_check_newFormPoints_30 (v1: $type_spec_tree.Eff) : any {
+  function _hoist_grace_spec_check_newFormPoints_34 (act: string, ds: $type_spec_interp.Decls, rs: ReadonlyArray<$type_spec_tree.Rule>, v1: $type_spec_tree.Eff) : any {
     return ((u) => {
       switch ((u as any).tag) {
         case "ESet" :
-        return ((y: any) => _hoist_grace_spec_check_newFormPoints_29 (y, y.verb)) ((u as any).value);
+        return ((y: any) => _hoist_grace_spec_check_newFormPoints_33 (act, ds, rs, y, y.verb)) ((u as any).value);
         default:
         return false;
       }
     }) (v1);
   }
-  function _hoist_grace_spec_check_newFormPoints_31 (act: string, n: number, v1: $type_spec_tree.Run) : any {
+  function _hoist_grace_spec_check_newFormPoints_35 (act: string, ds: $type_spec_interp.Decls, n: number, rs: ReadonlyArray<$type_spec_tree.Rule>, v1: $type_spec_tree.Run) : any {
     return ((u) => {
       switch ((u as any).tag) {
         case "RDo" :
         return ((x: any) => $mod_core_lib_logic.ifElse (
           $mod_core_lib_logic.and (
             $mod_spec_interp.eqStr (x.a, act),
-            $mod_core_lib_logic.or (_hoist_grace_spec_check_newFormPoints_25 (x.cnd), _hoist_grace_spec_check_newFormPoints_30 (x.eff))),
+            $mod_core_lib_logic.or (_hoist_grace_spec_check_newFormPoints_25 (x.cnd), _hoist_grace_spec_check_newFormPoints_34 (act, ds, rs, x.eff))),
           () => [{
             point : "form-without-a-meaning",
             action : act,
@@ -1771,7 +1854,7 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
       }
     }) (v1);
   }
-  function _hoist_grace_spec_check_newFormPoints_32 (act: string, n: number, v1: $type_spec_tree.Rule) : any {
+  function _hoist_grace_spec_check_newFormPoints_36 (act: string, ds: $type_spec_interp.Decls, n: number, rs: ReadonlyArray<$type_spec_tree.Rule>, v1: $type_spec_tree.Rule) : any {
     return ((u) => {
       switch ((u as any).tag) {
         case "PChk" :
@@ -1786,7 +1869,7 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
             missing : ([] as any)}],
           () => ([] as any))) ((u as any).value);
         case "PRun" :
-        return ((u: any) => _hoist_grace_spec_check_newFormPoints_31 (act, n, u)) ((u as any).value);
+        return ((u: any) => _hoist_grace_spec_check_newFormPoints_35 (act, ds, n, rs, u)) ((u as any).value);
         default:
         return ([] as any);
       }
@@ -1794,7 +1877,7 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
   }
   return $mod_core_lib_lists.bind (
     $mod_core_lib_lists.zipWith (
-      (n: any, r: any) => _hoist_grace_spec_check_newFormPoints_32 (act, n, r),
+      (n: any, r: any) => _hoist_grace_spec_check_newFormPoints_36 (act, ds, n, rs, r),
       $mod_spec_interp.indices ($mod_core_lib_lists.length (rs)),
       rs),
     (x: any) => x);
@@ -2978,7 +3061,7 @@ export function verbPoints (ds: $type_spec_interp.Decls, act: string, rs: Readon
 }
 
 /**
- * points 3 and 4: no two effect rules give one field two values, a take out and a replace of one record cannot both hold, a field is replaced with a text, a MUST NOT write rule and an effect rule cannot both hold
+ * points 3 and 4: no two effect rules give one field two values (a give of a value to a field of the new record too), a take out and a replace of one record cannot both hold, a field is replaced with a text, a MUST NOT write rule and an effect rule cannot both hold
  */
 export function writePoints (act: string, infos: ReadonlyArray<RInfo>) : any {
   const effs = $mod_core_lib_lists.filter (
@@ -2987,6 +3070,9 @@ export function writePoints (act: string, infos: ReadonlyArray<RInfo>) : any {
       $mod_core_lib_logic.or (
         $mod_core_lib_logic.or ($mod_spec_interp.eqStr (r.kind, "replace"), $mod_spec_interp.eqStr (r.kind, "give")),
         $mod_spec_interp.eqStr (r.kind, "takeout"))),
+    infos);
+  const gvals = $mod_core_lib_lists.filter (
+    (r: any) => $mod_core_lib_logic.and ($mod_spec_interp.eqStr (r.action, act), $mod_spec_interp.eqStr (r.kind, "giveval")),
     infos);
   const nows = $mod_core_lib_lists.filter (
     (r: any) => $mod_core_lib_logic.and ($mod_spec_interp.eqStr (r.action, act), $mod_spec_interp.eqStr (r.kind, "nowrite")),
@@ -2999,9 +3085,9 @@ export function writePoints (act: string, infos: ReadonlyArray<RInfo>) : any {
     infos);
   return $mod_core_lib_lists.concat2 (
     $mod_core_lib_lists.bind (
-      replaces,
+      gvals,
       (r0: any) => $mod_core_lib_lists.bind (
-        replaces,
+        gvals,
         (r1: any) => $mod_core_lib_logic.ifElse (
           $mod_core_lib_logic.and (
             $mod_spec_interp.gtZ (r1.at, r0.at),
@@ -3016,9 +3102,9 @@ export function writePoints (act: string, infos: ReadonlyArray<RInfo>) : any {
           () => ([] as any)))),
     $mod_core_lib_lists.concat2 (
       $mod_core_lib_lists.bind (
-        replaces,
+        gvals,
         (r0: any) => $mod_core_lib_lists.bind (
-          replaces,
+          gvals,
           (r1: any) => $mod_core_lib_logic.ifElse (
             $mod_core_lib_logic.and (
               $mod_spec_interp.gtZ (r1.at, r0.at),
@@ -3033,26 +3119,32 @@ export function writePoints (act: string, infos: ReadonlyArray<RInfo>) : any {
             () => ([] as any)))),
       $mod_core_lib_lists.concat2 (
         $mod_core_lib_lists.bind (
-          takeouts,
+          replaces,
           (r0: any) => $mod_core_lib_lists.bind (
             replaces,
             (r1: any) => $mod_core_lib_logic.ifElse (
               $mod_core_lib_logic.and (
-                $mod_spec_interp.eqStr (r0.rec, r1.rec),
-                $mod_core_lib_logic.and ($mod_core_lib_logic.and (r0.canon, r1.canon), $mod_core_lib_logic.not (exclusive (r0.lits, r1.lits)))),
+                $mod_spec_interp.gtZ (r1.at, r0.at),
+                $mod_core_lib_logic.and (
+                  $mod_core_lib_logic.and ($mod_spec_interp.eqStr (r0.rec, r1.rec), $mod_spec_interp.eqStr (r0.fld, r1.fld)),
+                  $mod_core_lib_logic.and ($mod_core_lib_logic.and (r0.canon, r1.canon), $mod_core_lib_logic.not (exclusive (r0.lits, r1.lits))))),
               () => [{
-                point : "takeout-and-replace",
+                point : "two-writes-one-field",
                 action : act,
                 at : [r0.at, r1.at],
                 missing : ([] as any)}],
               () => ([] as any)))),
         $mod_core_lib_lists.concat2 (
           $mod_core_lib_lists.bind (
-            takeouts,
+            replaces,
             (r0: any) => $mod_core_lib_lists.bind (
               replaces,
               (r1: any) => $mod_core_lib_logic.ifElse (
-                $mod_core_lib_logic.and ($mod_spec_interp.eqStr (r0.rec, r1.rec), $mod_core_lib_logic.not ($mod_core_lib_logic.and (r0.canon, r1.canon))),
+                $mod_core_lib_logic.and (
+                  $mod_spec_interp.gtZ (r1.at, r0.at),
+                  $mod_core_lib_logic.and (
+                    $mod_core_lib_logic.and ($mod_spec_interp.eqStr (r0.rec, r1.rec), $mod_spec_interp.eqStr (r0.fld, r1.fld)),
+                    $mod_core_lib_logic.not ($mod_core_lib_logic.and (r0.canon, r1.canon)))),
                 () => [{
                   point : "not-canonical",
                   action : act,
@@ -3061,32 +3153,60 @@ export function writePoints (act: string, infos: ReadonlyArray<RInfo>) : any {
                 () => ([] as any)))),
           $mod_core_lib_lists.concat2 (
             $mod_core_lib_lists.bind (
-              replaces,
-              (r: any) => $mod_core_lib_logic.ifElse (
-                r.textual,
-                () => ([] as any),
-                () => [{
-                  point : "replace-not-text",
-                  action : act,
-                  at : [r.at],
-                  missing : ([] as any)}])),
-            $mod_core_lib_lists.bind (
-              nows,
+              takeouts,
               (r0: any) => $mod_core_lib_lists.bind (
-                effs,
+                replaces,
                 (r1: any) => $mod_core_lib_logic.ifElse (
-                  $mod_core_lib_logic.and ($mod_core_lib_logic.and (r0.canon, r1.canon), $mod_core_lib_logic.not (exclusive (r0.lits, r1.lits))),
+                  $mod_core_lib_logic.and (
+                    $mod_spec_interp.eqStr (r0.rec, r1.rec),
+                    $mod_core_lib_logic.and ($mod_core_lib_logic.and (r0.canon, r1.canon), $mod_core_lib_logic.not (exclusive (r0.lits, r1.lits)))),
                   () => [{
-                    point : "nowrite-over-effect",
+                    point : "takeout-and-replace",
                     action : act,
                     at : [r0.at, r1.at],
                     missing : ([] as any)}],
-                  () => $mod_core_lib_logic.ifElse (
-                    $mod_core_lib_logic.or ($mod_core_lib_logic.not (r0.canon), $mod_core_lib_logic.not (r1.canon)),
+                  () => ([] as any)))),
+            $mod_core_lib_lists.concat2 (
+              $mod_core_lib_lists.bind (
+                takeouts,
+                (r0: any) => $mod_core_lib_lists.bind (
+                  replaces,
+                  (r1: any) => $mod_core_lib_logic.ifElse (
+                    $mod_core_lib_logic.and ($mod_spec_interp.eqStr (r0.rec, r1.rec), $mod_core_lib_logic.not ($mod_core_lib_logic.and (r0.canon, r1.canon))),
                     () => [{
                       point : "not-canonical",
                       action : act,
                       at : [r0.at, r1.at],
                       missing : ([] as any)}],
-                    () => ([] as any))))))))));
+                    () => ([] as any)))),
+              $mod_core_lib_lists.concat2 (
+                $mod_core_lib_lists.bind (
+                  replaces,
+                  (r: any) => $mod_core_lib_logic.ifElse (
+                    r.textual,
+                    () => ([] as any),
+                    () => [{
+                      point : "replace-not-text",
+                      action : act,
+                      at : [r.at],
+                      missing : ([] as any)}])),
+                $mod_core_lib_lists.bind (
+                  nows,
+                  (r0: any) => $mod_core_lib_lists.bind (
+                    effs,
+                    (r1: any) => $mod_core_lib_logic.ifElse (
+                      $mod_core_lib_logic.and ($mod_core_lib_logic.and (r0.canon, r1.canon), $mod_core_lib_logic.not (exclusive (r0.lits, r1.lits))),
+                      () => [{
+                        point : "nowrite-over-effect",
+                        action : act,
+                        at : [r0.at, r1.at],
+                        missing : ([] as any)}],
+                      () => $mod_core_lib_logic.ifElse (
+                        $mod_core_lib_logic.or ($mod_core_lib_logic.not (r0.canon), $mod_core_lib_logic.not (r1.canon)),
+                        () => [{
+                          point : "not-canonical",
+                          action : act,
+                          at : [r0.at, r1.at],
+                          missing : ([] as any)}],
+                        () => ([] as any))))))))))));
 }

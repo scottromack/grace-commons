@@ -150,6 +150,18 @@ def refuses(x, rfs=None):
     return e is not None and e["tag"] == "ERefuse" and (rfs is None or e["value"] == rfs)
 
 
+def drop_carry(v, fld):
+    """The rule that says every list carries its fields no longer says it of one field, nor does an answer read it (a field a rule of the action gives a value is a field a spec leaves off that rule)."""
+    for x in v["rules"]:
+        if x["tag"] == "PChk" and x["value"]["tag"] == "BCarry":
+            fae = x["value"]["value"]["fae"]
+            fae[:] = [e for e in fae if e["value"]["fld"] != fld]
+    for op in ops_of(v):   # and no answer of the list reads it: an answer reads only fields every record carries
+        for arm in op["sig"]["value"]["siga"]["value"]:
+            if arm["tag"] == "ArmCall":
+                arm["value"]["fle"][:] = [e for e in arm["value"]["fle"] if e["value"]["fld"] != fld]
+
+
 def ref(i):
     return V("Val", "VRef", V("Ref", "RCarried", i))
 
@@ -471,8 +483,22 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     make_("a field every record carries is given to a record the action does not give",
           lambda v: rs(v).append(do("act_2", e_set("VGive", "rec_1", "fld_1_3", V("Src", "SVal", ref("inp_2_2"))))), [("give-held-field", "act_2"), ("form-without-a-meaning", "act_2")])
     # unit `spec-first: a rule with no meaning yet stands beside the rules that run, and no page can say one unheard`, step 2: a give of a value and a replace with what the host allocates
-    make_("a value is given to a field of the record the action makes: a form no run gives a meaning",
-          lambda v: rs(v).append(do("act_1", e_set("VGive", "rec_1", "fld_1_2", V("Src", "SVal", ref("inp_1_1"))))), [("form-without-a-meaning", "act_1")])
+    # unit `spec-first: every rule that sets a field is read as a list of fields set`, step 4: in an action that makes the record, a give of a value is a set of the new record
+    make_("a value is given to a field every record carries: a field some rule names is no field an input gives",
+          lambda v: rs(v).append(do("act_1", e_set("VGive", "rec_1", "fld_1_2", V("Src", "SVal", ref("inp_1_1"))))), [("carry-broken", "act_1")])
+
+    def two_gives(v):   # the author is given the name, and given the author: both hold whatever the call
+        drop_carry(v, "fld_1_3")
+        rs(v).append(do("act_1", e_set("VGive", "rec_1", "fld_1_3", V("Src", "SVal", ref("inp_1_1")))))
+        rs(v).append(do("act_1", e_set("VGive", "rec_1", "fld_1_3", V("Src", "SVal", ref("inp_1_2")))))
+    make_("two rules give one field of the new record, and both can hold", two_gives, [("two-writes-one-field", "act_1")])
+
+    def give_nothing_made(v):   # Rename gives the author of a list that stands: no record is made, and the field is no field every record carries
+        drop_carry(v, "fld_1_3")
+        rs(v).append(do("act_2", e_set("VGive", "rec_1", "fld_1_3", V("Src", "SVal", ref("inp_2_2")))))
+    make_("a value is given in an action that makes no such record", give_nothing_made, [("form-without-a-meaning", "act_2")])
+    make_("the key of the new record is given a value",
+          lambda v: rs(v).append(do("act_1", e_set("VGive", "rec_1", "fld_1_1", V("Src", "SVal", ref("inp_1_1"))))), [("replace-key", "act_1")])
     make_("a record's name is replaced with what the host allocates: a form no run gives a meaning",
           lambda v: rs(v).append(do("act_2", e_set("VReplace", "rec_1", "fld_1_2", V("Src", "SHost")))),
           [("form-without-a-meaning", "act_2"), ("nowrite-over-effect", "act_2"), ("two-writes-one-field", "act_2")])   # beside the rule Rename has: a second write of the name, and the rule that says NOT write
@@ -630,6 +656,24 @@ def answers(term: dict) -> list[dict]:
          store=[{"rec": "rec_1", "cells": [["fld_1_1", "L1"], ["fld_1_2", "a"]]}])
     # O: the page has one Term bounds line and the host hands over two values
     case("a page's bounds are counted by the page", lambda v: None, [(DELETE, ["LLLL"], "refused invalid-request"), (DELETE, ["L1"], "answered member ok [remove rec_1 L1]")], bounds=(3, 5))
+    # unit `spec-first: every rule that sets a field is read as a list of fields set`, step 4 (credential-meanings.md, 1): the new record's one put has the key, each field a rule of the
+    # action gives whose condition holds (with its value), and each field no rule of the action names, from the input of its name. A field whose rules all fail is not there, and neither
+    # is one whose value is nothing.
+    def gives_author(*rules):
+        def edit(v):
+            drop_carry(v, "fld_1_3")
+            for cond, val in rules:
+                rs(v).append(do("act_1", e_set("VGive", "rec_1", "fld_1_3", V("Src", "SVal", val)), cond))
+        return edit
+    same = V("Cond", "CCmp", cmp_(ref("inp_1_1"), "OEq", ref("inp_1_2")))
+    differ = V("Cond", "CCmp", cmp_(ref("inp_1_1"), "ONeq", ref("inp_1_2")))
+    case("a value given to a field of the new record", gives_author((None, ref("inp_1_1"))),
+         [(MAKE, ["x", "y"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x,fld_1_3=x)]"), (MAKE, ["x", ""], "refused invalid-author")])
+    case("a value given where its condition holds, and the field left out where it fails", gives_author((same, ref("inp_1_1"))),
+         [(MAKE, ["x", "x"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x,fld_1_3=x)]"), (MAKE, ["x", "y"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x)]")])
+    case("a value that is nothing gives no field", gives_author((None, V("Val", "VBlank"))), [(MAKE, ["x", "y"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x)]")])
+    case("two rules of one field, exclusive, each with its value", gives_author((same, ref("inp_1_1")), (differ, ref("inp_1_2"))),
+         [(MAKE, ["x", "x"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x,fld_1_3=x)]"), (MAKE, ["x", "y"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x,fld_1_3=y)]")])
     # the cover by cases: answers of one action, each rule a conjunction of signed atoms, and every way of giving the atoms yes or no has a rule (the plants above say each with one thing changed)
     ok_rename = [(RENAME, ["L1", "b"], f"answered member ok [{put('L1', 'b', 'u')}]"), (RENAME, ["L2", "b"], "refused unknown-list")]
     def named_by_named(v):

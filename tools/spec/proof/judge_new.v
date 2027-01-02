@@ -7,7 +7,7 @@
    field's words are the words of (inputByWords), the record a call names (addressed), the value of a record's cell (cellOf). Written by hand, once. *)
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool hydra.lib.base.
 Require Import grace.spec_tree grace.spec_interp reading.
-Require Import judge_inputs.
+Require Import judge_inputs judge_cond.
 From Stdlib Require Import micromega.Lia.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 
@@ -35,22 +35,55 @@ Definition kept_text (cx : Ctx) (g : FldDecl) : option string :=
   | None => None
   end.
 
-(* the fields of the record, the key's apart, each recorded from the input it is tied to, in the order the record declares them *)
-Fixpoint recorded (cx : Ctx) (kf : string) (fs : list FldDecl) : list Cell :=
+(* What a rule of the action gives a field of the new record (`spec-first: every rule that sets a field is read as a list of fields set`, step 4; credential-meanings.md, 1): a give of a
+   value, of the record r, with the field and the value. The record is made where a rule gives it the key the host allocates, and there alone. *)
+Definition gives_value (e : Eff) (r : string) : list (string * Val) :=
+  match e with
+  | Eff_ESet y => match eSetArgs_verb y, eSetArgs_src y with
+                  | Verb_VGive _, Src_SVal v => if String.eqb (eSetArgs_r y) r then [(eSetArgs_fld y, v)] else []
+                  | _, _ => []
+                  end
+  | _ => []
+  end.
+Definition acts_on (cx : Ctx) (a : string) : bool := String.eqb a (actDecl_name (ctx_act cx)).
+Definition cnd_holds_m (cx : Ctx) (k : Cnd) : bool := match k with Cnd_CNone _ => true | Cnd_CIf c => cond_holds_m cx c end.
+(* a rule of the action names the field at all, whatever its condition: Input 4 speaks only of a field no rule names (Term kept input: where no rule of the specification sets the field otherwise) *)
+Definition names_field (cx : Ctx) (r f : string) : bool :=
+  existsb (fun ru => match ru with
+                     | Rule_PRun (Run_RDo x) => acts_on cx (rDoArgs_a x) && existsb (fun p => String.eqb (fst p) f) (gives_value (rDoArgs_eff x) r)
+                     | _ => false
+                     end) (ctx_rules cx).
+(* each field a rule of the action gives the new record, whose condition holds, with the text it becomes: a value that is nothing gives none *)
+Definition given_m (cx : Ctx) (r : string) : list (string * string) :=
+  List.flat_map (fun ru => match ru with
+                           | Rule_PRun (Run_RDo x) =>
+                               if acts_on cx (rDoArgs_a x) && cnd_holds_m cx (rDoArgs_cnd x)
+                               then List.flat_map (fun p => match operandText (operandOf cx (snd p)) with Some t => [(fst p, t)] | None => [] end) (gives_value (rDoArgs_eff x) r)
+                               else []
+                           | _ => []
+                           end) (ctx_rules cx).
+(* a cell set: the record's own cell of the field changed, or the cell put at its end where the record has none *)
+Definition put_cell (cs : list Cell) (p : string * string) : list Cell :=
+  if existsb (fun c => String.eqb (cell_name c) (fst p)) cs
+  then List.map (fun c => if String.eqb (cell_name c) (fst p) then Build_Cell (fst p) (snd p) else c) cs
+  else (cs ++ [Build_Cell (fst p) (snd p)])%list.
+
+(* the fields of the record, the key's apart and those a rule names apart, each recorded from the input it is tied to, in the order the record declares them *)
+Fixpoint recorded (cx : Ctx) (r kf : string) (fs : list FldDecl) : list Cell :=
   match fs with
   | [] => []
   | g :: rest =>
-      if String.eqb (fldDecl_name g) kf then recorded cx kf rest
+      if String.eqb (fldDecl_name g) kf || names_field cx r (fldDecl_name g) then recorded cx r kf rest
       else match kept_text cx g with
-           | Some t => Build_Cell (fldDecl_name g) t :: recorded cx kf rest
-           | None => recorded cx kf rest
+           | Some t => Build_Cell (fldDecl_name g) t :: recorded cx r kf rest
+           | None => recorded cx r kf rest
            end
   end.
 
-(* the cells of the new record r, whose key is field kf and whose key's value is k *)
+(* the cells of the new record r, whose key is field kf and whose key's value is k: the key, the inputs of the fields no rule names, and each field a rule gives, set *)
 Definition new_record_m (cx : Ctx) (r kf k : string) : list Cell :=
   match recDecl cx r with
-  | Some d => Build_Cell kf k :: recorded cx kf (recDecl_fields d)
+  | Some d => List.fold_left put_cell (given_m cx r) (Build_Cell kf k :: recorded cx r kf (recDecl_fields d))
   | None => []
   end.
 
@@ -144,8 +177,33 @@ Proof.
   unfold hydra.core.lib.optionals.match_, hydra.core.lib.lists.length. rewrite indices_count, lists_find. reflexivity.
 Qed.
 
-Lemma recorded_eq : forall cx kf fs,
-  recorded cx kf fs = hydra.core.lib.optionals.givens
+Lemma cnd_holds_is : forall cx k, cndHolds cx k = cnd_holds_m cx k.
+Proof. intros cx [u|c]; [reflexivity|]. simpl. apply cond_holds_eq. Qed.
+
+(* the interpreter's sets of the record r that are of the new record, taken as what a rule gives a value of it *)
+Lemma sets_named_eq : forall e r g,
+  any_b (List.map (fun f => hydra.core.lib.logic.and (eqStr (fieldSet_fld f) g) (match fieldSet_becomes f with Becomes_Value _ => true | _ => false end))
+           (hydra.core.lib.lists.bind (setsOf e) (fun f => hydra.core.lib.logic.ifElse (hydra.core.lib.logic.and (fieldSet_made f) (eqStr (fieldSet_rec f) r)) [f] [])))
+  = existsb (fun p => String.eqb (fst p) g) (gives_value e r).
+Proof.
+  intros e r g. rewrite any_b_map. unfold setsOf, gives_value, hydra.core.lib.lists.bind. destruct e as [w|p|y|r0|w]; try reflexivity.
+  destruct y as [vb r0 f sr]. destruct vb as [vb|vb], sr as [sr|sr]; simpl; try reflexivity.
+  all: unfold hydra.core.lib.logic.ifElse, hydra.core.lib.logic.and, hydra.core.lib.logic.or; rewrite ?eqStr_spec; destruct (String.eqb r0 r); simpl; rewrite ?eqStr_spec, ?andb_true_r, ?andb_false_r, ?orb_false_r; try reflexivity.
+Qed.
+
+Lemma givenNamed_eq : forall cx r g, givenNamed cx r g = names_field cx r g.
+Proof.
+  intros cx r g. unfold givenNamed, names_field.
+  change (hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.or a b) false _) with (any_b (List.map (fun f => hydra.core.lib.logic.and (eqStr (fieldSet_fld f) g) (match fieldSet_becomes f with Becomes_Value _ => true | _ => false end))
+    (hydra.core.lib.lists.bind (actionRules cx) (fun x => hydra.core.lib.lists.bind (setsOf (rDoArgs_eff x)) (fun f => hydra.core.lib.logic.ifElse (hydra.core.lib.logic.and (fieldSet_made f) (eqStr (fieldSet_rec f) r)) [f] []))))).
+  rewrite any_b_map. rewrite bind_actionRules. rewrite existsb_flat_map.
+  apply existsb_congr. intros ru. destruct ru as [u|u|u|u|u]; try reflexivity. destruct u as [x]. unfold acts_on.
+  destruct (String.eqb (rDoArgs_a x) (actDecl_name (ctx_act cx))); simpl; [|reflexivity].
+  rewrite <- sets_named_eq. rewrite any_b_map. reflexivity.
+Qed.
+
+Lemma recorded_eq : forall cx r kf fs,
+  recorded cx r kf fs = hydra.core.lib.optionals.givens
     (List.map (fun g => match inputByWords cx (fldDecl_words g) with
                         | Some i => match i with
                                     | Input_Text t => hydra.core.lib.logic.ifElse (hydra.core.lib.logic.and (optionalByWords cx (fldDecl_words g)) (host_isBlank (ctx_host cx) t))
@@ -153,10 +211,11 @@ Lemma recorded_eq : forall cx kf fs,
                                     | Input_NotText _ => None
                                     | Input_LeftOut _ => None end
                         | None => None end)
-              (List.filter (fun g => negb (eqStr (fldDecl_name g) kf)) fs)).
+              (List.filter (fun g => hydra.core.lib.logic.and (hydra.core.lib.logic.not (eqStr (fldDecl_name g) kf)) (hydra.core.lib.logic.not (givenNamed cx r (fldDecl_name g)))) fs)).
 Proof.
-  intros cx kf. induction fs as [|g rest IH]; [reflexivity|]. simpl. rewrite eqStr_spec.
-  destruct (String.eqb (fldDecl_name g) kf); simpl; [exact IH|].
+  intros cx r kf. induction fs as [|g rest IH]; [reflexivity|]. simpl. rewrite eqStr_spec, givenNamed_eq.
+  unfold hydra.core.lib.logic.and, hydra.core.lib.logic.not.
+  destruct (String.eqb (fldDecl_name g) kf); simpl; [exact IH|]. destruct (names_field cx r (fldDecl_name g)); simpl; [exact IH|].
   unfold kept_text. destruct (inputByWords cx (fldDecl_words g)) as [i|]; [|exact IH].
   destruct i as [t|u|u]; simpl; [|exact IH|exact IH].
   unfold hydra.core.lib.logic.ifElse, hydra.core.lib.logic.and. rewrite optionalByWords_eq.
@@ -180,11 +239,51 @@ Proof. intros cx g t H Ho. unfold kept_text. rewrite H, Ho. reflexivity. Qed.
 Lemma kept_text_not_blank_is_recorded : forall cx g t, inputByWords cx (fldDecl_words g) = Some (Input_Text t) -> host_isBlank (ctx_host cx) t = false -> kept_text cx g = Some t.
 Proof. intros cx g t H Hb. unfold kept_text. rewrite H, Hb. rewrite andb_false_r. reflexivity. Qed.
 
+(* the interpreter's replaceCell sets a cell as `put_cell` does *)
+Lemma replaceCell_put : forall cs f v, replaceCell cs f v = put_cell cs (f, v).
+Proof.
+  intros cs f v. unfold replaceCell, put_cell. simpl.
+  change (hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.or a b) false (hydra.core.lib.lists.map (fun c => eqStr (cell_name c) f) cs))
+    with (any_b (List.map (fun c => eqStr (cell_name c) f) cs)).
+  rewrite any_b_map. unfold hydra.core.lib.logic.ifElse, hydra.core.lib.lists.map, hydra.core.lib.lists.concat2.
+  assert (E : existsb (fun c => eqStr (cell_name c) f) cs = existsb (fun c => String.eqb (cell_name c) f) cs) by (apply existsb_congr; intros; apply eqStr_spec).
+  rewrite E. destruct (existsb (fun c => String.eqb (cell_name c) f) cs); [|reflexivity].
+  apply map_ext. intros c. rewrite eqStr_spec. reflexivity.
+Qed.
+
+Lemma sets_given_eq : forall cx r e,
+  hydra.core.lib.lists.bind (setsOf e) (fun f => hydra.core.lib.logic.ifElse (hydra.core.lib.logic.and (fieldSet_made f) (eqStr (fieldSet_rec f) r))
+      (match fieldSet_becomes f with Becomes_Value v => match operandText (operandOf cx v) with Some t => [Build_Repl r (fieldSet_fld f) t] | None => [] end | _ => [] end) [])
+  = List.map (fun p => Build_Repl r (fst p) (snd p)) (List.flat_map (fun p => match operandText (operandOf cx (snd p)) with Some t => [(fst p, t)] | None => [] end) (gives_value e r)).
+Proof.
+  intros cx r e. unfold setsOf, gives_value, hydra.core.lib.lists.bind. destruct e as [w|p|y|r0|w]; try reflexivity.
+  destruct y as [vb r0 f sr]. destruct vb as [vb|vb], sr as [sr|sr]; simpl; try reflexivity.
+  all: unfold hydra.core.lib.logic.ifElse, hydra.core.lib.logic.and; rewrite ?eqStr_spec; destruct (String.eqb r0 r) eqn:E; simpl; try reflexivity.
+  apply String.eqb_eq in E. subst r0. destruct (operandText (operandOf cx sr)); reflexivity.
+Qed.
+
+Lemma map_flat_map_j : forall {A B C} (f : B -> C) (g : A -> list B) l, List.map f (List.flat_map g l) = List.flat_map (fun x => List.map f (g x)) l.
+Proof. intros A B C f g l. induction l as [|a l IH]; simpl; [reflexivity|]. rewrite List.map_app, IH. reflexivity. Qed.
+
+Lemma givenSteps_eq : forall cx r, givenSteps cx r = List.map (fun p => Build_Repl r (fst p) (snd p)) (given_m cx r).
+Proof.
+  intros cx r. unfold givenSteps, given_m. rewrite bind_actionRules. rewrite map_flat_map_j. apply flat_map_ext. intros ru.
+  destruct ru as [u|u|u|u|u]; try reflexivity. destruct u as [x]. unfold acts_on. destruct (String.eqb (rDoArgs_a x) (actDecl_name (ctx_act cx))); simpl; [|reflexivity].
+  unfold hydra.core.lib.logic.ifElse. rewrite cnd_holds_is. destruct (cnd_holds_m cx (rDoArgs_cnd x)); simpl; [|reflexivity].
+  exact (sets_given_eq cx r (rDoArgs_eff x)).
+Qed.
+
+Lemma foldl_repl_put : forall (ps : list (string * string)) cs r,
+  hydra.core.lib.lists.foldl (fun cs0 p => replaceCell cs0 (repl_fld p) (repl_value p)) cs (List.map (fun p => Build_Repl r (fst p) (snd p)) ps) = List.fold_left put_cell ps cs.
+Proof.
+  intros ps. induction ps as [|p ps IH]; intros cs r; [reflexivity|]. simpl. rewrite <- IH with (r := r). simpl. rewrite replaceCell_put. reflexivity.
+Qed.
+
 Lemma new_record_eq : forall cx r kf k, new_record_m cx r kf k = givenCells cx r kf k.
 Proof.
   intros cx r kf k. unfold new_record_m, givenCells. destruct (recDecl cx r) as [d|]; [|reflexivity].
   cbn [hydra.core.lib.optionals.match_ hydra.core.lib.lists.concat2 hydra.core.lib.lists.map hydra.core.lib.lists.filter hydra.core.lib.logic.not].
-  simpl. f_equal. rewrite recorded_eq. reflexivity.
+  rewrite givenSteps_eq, foldl_repl_put. simpl. f_equal. f_equal. rewrite recorded_eq. reflexivity.
 Qed.
 
 Lemma first_put_spec : forall r ws,

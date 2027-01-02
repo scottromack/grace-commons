@@ -365,8 +365,12 @@ def point_defs() -> list[dict]:
     cross = lambda xs, ys, cond, mk: prim("lists.bind", xs, lam("r0", TYC("RInfo"), prim("lists.bind", ys, lam("r1", TYC("RInfo"), ite(cond, lst(mk), lst())))))
     same_field = lambda: and_(eqs(cget("RInfo", "rec", r0), cget("RInfo", "rec", r1)), eqs(cget("RInfo", "fld", r0), cget("RInfo", "fld", r1)))
     out.append(CF("writePoints", [("act", S), ("infos", L(TYC("RInfo")))], L(TYC("Problem")),
-                  let([("replaces", ofkind(V("act"), V("infos"), "replace")), ("nows", ofkind(V("act"), V("infos"), "nowrite")), ("effs", eff(V("act"), V("infos"))),
+                  let([("gvals", ofkind(V("act"), V("infos"), "giveval")), ("replaces", ofkind(V("act"), V("infos"), "replace")), ("nows", ofkind(V("act"), V("infos"), "nowrite")), ("effs", eff(V("act"), V("infos"))),
                        ("takeouts", ofkind(V("act"), V("infos"), "takeout"))],
+                      concat2(
+                          pairs(V("gvals"), V("gvals"), and_(same_field(), can_both()), p("two-writes-one-field", V("act"), at(r0), at(r1))),
+                      concat2(
+                          pairs(V("gvals"), V("gvals"), and_(same_field(), not_(both_canon())), p("not-canonical", V("act"), at(r0), at(r1))),
                       concat2(
                           pairs(V("replaces"), V("replaces"), and_(same_field(), can_both()), p("two-writes-one-field", V("act"), at(r0), at(r1))),
                           concat2(
@@ -382,8 +386,8 @@ def point_defs() -> list[dict]:
                                           prim("lists.bind", V("nows"), lam("r0", TYC("RInfo"), prim("lists.bind", V("effs"), lam("r1", TYC("RInfo"),
                                                 ite(and_(and_(cget("RInfo", "canon", r0), cget("RInfo", "canon", r1)), not_(ccall("exclusive", cget("RInfo", "lits", r0), cget("RInfo", "lits", r1)))),
                                                     lst(p("nowrite-over-effect", V("act"), at(r0), at(r1))),
-                                                    ite(or_(not_(cget("RInfo", "canon", r0)), not_(cget("RInfo", "canon", r1))), lst(p("not-canonical", V("act"), at(r0), at(r1))), lst())))))))))))),
-                  "points 3 and 4: no two effect rules give one field two values, a take out and a replace of one record cannot both hold, a field is replaced with a text, "
+                                                    ite(or_(not_(cget("RInfo", "canon", r0)), not_(cget("RInfo", "canon", r1))), lst(p("not-canonical", V("act"), at(r0), at(r1))), lst())))))))))))))),
+                  "points 3 and 4: no two effect rules give one field two values (a give of a value to a field of the new record too), a take out and a replace of one record cannot both hold, a field is replaced with a text, "
                   "a MUST NOT write rule and an effect rule cannot both hold"))
     # point 5: a read of a record's field is guarded
     out.append(CF("rfsPos", [("ds", TYI("Decls")), ("act", S), ("w", S)], I32,
@@ -455,16 +459,20 @@ def chk_defs() -> list[dict]:
                                 lst(crec("Problem", point=lit("take-from-caller"), action=act, at=lst(V("n")))), lst()))], default=lst()))], default=lst()))),
                   "point 9: no input of an action is spelled as a field a rule says the action MUST NOT take from the business caller"))
     # a record an action gives carries every field a rule says EVERY record of it carries: the key the host allocates, or an input of the action
-    broken = lambda g: any_of(prim("lists.bind", rs, lam("r", TT("Rule"), tcases("Rule", V("r"), [("PChk", "c", TT("Chk"), tcases("Chk", V("c"), [("BCarry", "x", TT("BCarryArgs"),
+    broken = lambda g, infos_: any_of(prim("lists.bind", rs, lam("r", TT("Rule"), tcases("Rule", V("r"), [("PChk", "c", TT("Chk"), tcases("Chk", V("c"), [("BCarry", "x", TT("BCarryArgs"),
         ite(eqs(tget("BCarryArgs", "r", V("x")), cget("RInfo", "rec", g)),
             prim("lists.map", lam("e", TT("FaE"), tcases("FaE", V("e"), [("FaOf", "y", TT("FaOfArgs"),
                 not_(or_(eqs(tget("FaOfArgs", "fld", V("y")), cget("RInfo", "fld", g)),
-                         match(ccall("fldWords", ds, cget("RInfo", "rec", g), tget("FaOfArgs", "fld", V("y"))), FALSE, "w", L(S), ccall("spelled", V("d"), V("w"))))))])),
+                         and_(match(ccall("fldWords", ds, cget("RInfo", "rec", g), tget("FaOfArgs", "fld", V("y"))), FALSE, "w", L(S), ccall("spelled", V("d"), V("w"))),
+                              # a field some rule of the action gives a value is not the input's: the rule's own condition and value decide whether it is there
+                              not_(any_of(prim("lists.map", lam("v", TYC("RInfo"), and_(and_(eqs(cget("RInfo", "action", V("v")), act), eqs(cget("RInfo", "kind", V("v")), lit("giveval"))),
+                                                                                       and_(eqs(cget("RInfo", "rec", V("v")), cget("RInfo", "rec", g)),
+                                                                                            eqs(cget("RInfo", "fld", V("v")), tget("FaOfArgs", "fld", V("y")))))), infos_)))))))])),
                      tget("BCarryArgs", "fae", V("x"))), lst()))], default=lst()))], default=lst()))))
     out.append(CF("carryPoints", [("ds", TYI("Decls")), ("act", S), ("rs", L(TT("Rule"))), ("infos", L(TYC("RInfo")))], L(TYC("Problem")),
                   match(ccall("actOf", ds, act), lst(), "d", TYI("ActDecl"),
                         prim("lists.bind", prim("lists.filter", lam("g", TYC("RInfo"), and_(eqs(cget("RInfo", "action", V("g")), act), eqs(cget("RInfo", "kind", V("g")), lit("give")))), V("infos")),
-                             lam("g", TYC("RInfo"), ite(broken(V("g")), lst(crec("Problem", point=lit("carry-broken"), action=act, at=lst(cget("RInfo", "at", V("g"))))), lst())))),
+                             lam("g", TYC("RInfo"), ite(broken(V("g"), V("infos")), lst(crec("Problem", point=lit("carry-broken"), action=act, at=lst(cget("RInfo", "at", V("g"))))), lst())))),
                   "point 10: an action gives a record every field a rule says every record carries, as the key the host allocates or as an input"))
     idents = prim("lists.bind", prim("lists.zipWith", lam("n", I32, lam("r", TT("Rule"), tcases("Rule", V("r"), [("PChk", "c", TT("Chk"), tcases("Chk", V("c"), [("BIdentify", "x", TT("BIdentifyArgs"),
         lst(crec("Ident", at=V("n"), rec=tget("BIdentifyArgs", "r", V("x")), fld=tget("BIdentifyArgs", "fld", V("x")))))], default=lst()))], default=lst()))),
@@ -485,14 +493,14 @@ def chk_defs() -> list[dict]:
                                  lam("r", TYC("RInfo"), ite(any_of(prim("lists.map", lam("x", S, eqs(V("x"), cget("RInfo", "rec", g))), cget("RInfo", "addr", V("r")))),
                                                             lst(pr("give-and-name", V("r"))), lst())))
     out.append(CF("identityPoints", [("ds", TYI("Decls")), ("act", S), ("infos", L(TYC("RInfo")))], L(TYC("Problem")),
-                  concat2(prim("lists.bind", mine("replace"), lam("r", TYC("RInfo"),
+                  concat2(prim("lists.bind", concat2(mine("replace"), mine("giveval")), lam("r", TYC("RInfo"),
                                 match(ccall("keyFld", V("ds"), cget("RInfo", "rec", V("r"))), lst(), "k", S,
                                       ite(eqs(V("k"), cget("RInfo", "fld", V("r"))), lst(pr("replace-key", V("r"))), lst())))),
                           concat2(prim("lists.bind", mine("give"), lam("g", TYC("RInfo"),
                                       match(ccall("keyFld", V("ds"), cget("RInfo", "rec", V("g"))), lst(pr("host-gives-nonkey", V("g"))), "k", S,
                                             ite(eqs(V("k"), cget("RInfo", "fld", V("g"))), lst(), lst(pr("host-gives-nonkey", V("g"))))))),
                                   prim("lists.bind", mine("give"), lam("g", TYC("RInfo"), names_given(V("g")))))),
-                  "points 13 to 15: the field a record is identified by is never replaced; the host gives a record's key and no other field; "
+                  "points 13 to 15: the field a record is identified by is never replaced or given a value; the host gives a record's key and no other field; "
                   "one action does not give a record and name another of its kind"))
     # an answer reads only fields a rule says every record carries
     idf = lambda r_, f_: crec("Ident", at=num(0), rec=r_, fld=f_)
@@ -590,32 +598,6 @@ def chk_defs() -> list[dict]:
         ("COr", "x", TT("COrArgs"), or_(cmp_new(tget("COrArgs", "cmp", V("x"))),
                                         any_of(prim("lists.map", lam("y", TT("Disj"), tcases("Disj", V("y"), [("DisjOf", "m", TT("Cmp"), cmp_new(V("m")))])), tget("COrArgs", "disj", V("x"))))))],
         default=FALSE)
-    out.append(CF("newFormPoints", [("ds", TYI("Decls")), ("act", S), ("rs", L(TT("Rule")))], L(TYC("Problem")),
-                  over(tcases("Rule", V("r"), [("PChk", "c", TT("Chk"), tcases("Chk", V("c"), [("BMayCarry", "x", TT("BMayCarryArgs"),
-                      lst(crec("Problem", point=lit("form-without-a-meaning"), action=act, at=lst(V("n")))))], default=lst())),
-                      # the fifth kind: a rule of one call no run gives a meaning yet, said of an action
-                      ("PLat", "l", TT("PLatArgs"), ite(eqs(tget("PLatArgs", "a", V("l")), act),
-                                                        lst(crec("Problem", point=lit("form-without-a-meaning"), action=act, at=lst(V("n")))), lst())),
-                      ("PRun", "u", TT("Run"), tcases("Run", V("u"), [("RDo", "x", TT("RDoArgs"),
-                      ite(and_(eqs(tget("RDoArgs", "a", V("x")), act),
-                               or_(tcases("Cnd", tget("RDoArgs", "cnd", V("x")), [("CIf", "c", TT("Cond"), cond_new(V("c")))], default=FALSE),
-                                   tcases("Eff", tget("RDoArgs", "eff", V("x")), [("ESet", "y", TT("ESetArgs"),
-                                       tcases("Verb", tget("ESetArgs", "verb", V("y")), [
-                                           # a give of a value and a replace with what the host allocates: two of the four ways a verb and a source meet, and no run gives either a meaning
-                                           ("VGive", "w", UNIT, tcases("Src", tget("ESetArgs", "src", V("y")), [("SVal", "v", TT("Val"), TRUE)], default=FALSE)),
-                                           ("VReplace", "w", UNIT, tcases("Src", tget("ESetArgs", "src", V("y")), [("SHost", "h", UNIT, TRUE), ("SVal", "v", TT("Val"), val_new(V("v")))], default=FALSE))]))],
-                                       default=FALSE))),
-                          lst(crec("Problem", point=lit("form-without-a-meaning"), action=act, at=lst(V("n")))),
-                          lst()))]))], default=lst())),
-                  "point 32: a rule of one call says no operator, comparison or value some run gives no meaning yet, and none gives a value to a field or a replace by what the host allocates, and none is a rule of the fifth kind (PLat)"))
-    # a rule of one call is an action, a condition or none, and one effect (rule-forms.md, *The two compared, and settled*, 2): a refusal needs a condition
-    out.append(CF("refusalCondPoints", [("ds", TYI("Decls")), ("act", S), ("rs", L(TT("Rule")))], L(TYC("Problem")),
-                  over(tcases("Rule", V("r"), [("PRun", "u", TT("Run"), tcases("Run", V("u"), [("RDo", "x", TT("RDoArgs"),
-                      ite(and_(eqs(tget("RDoArgs", "a", V("x")), act),
-                               tcases("Eff", tget("RDoArgs", "eff", V("x")), [("ERefuse", "w", S, TRUE)], default=FALSE)),
-                          tcases("Cnd", tget("RDoArgs", "cnd", V("x")), [("CNone", "w", UNIT, lst(crec("Problem", point=lit("refusal-no-condition"), action=act, at=lst(V("n")))))], default=lst()),
-                          lst()))]))], default=lst())),
-                  "point 29: a rule that refuses has a condition: a refusal that holds of every call gives the call no other outcome"))
     # a verb sets a field in the one sense GRACE-lang's Term effect verbs gives it: replace sets a field that holds a value to another value, so it is of a record that stands and
     # not of one the action makes; give sets a field from an input or the host, so it is not of a field every record of its kind carries, unless the action makes the record
     sets = lambda f_: prim("lists.map", lam("r2", TT("Rule"), tcases("Rule", V("r2"), [("PRun", "u", TT("Run"), tcases("Run", V("u"), [("RDo", "x", TT("RDoArgs"),
@@ -628,6 +610,32 @@ def chk_defs() -> list[dict]:
         ite(eqs(tget("BCarryArgs", "r", V("z")), r_),
             any_of(prim("lists.map", lam("e", TT("FaE"), tcases("FaE", V("e"), [("FaOf", "q", TT("FaOfArgs"), eqs(tget("FaOfArgs", "fld", V("q")), f_))])), tget("BCarryArgs", "fae", V("z")))),
             FALSE))], default=FALSE))], default=FALSE)), rs))
+    out.append(CF("newFormPoints", [("ds", TYI("Decls")), ("act", S), ("rs", L(TT("Rule")))], L(TYC("Problem")),
+                  over(tcases("Rule", V("r"), [("PChk", "c", TT("Chk"), tcases("Chk", V("c"), [("BMayCarry", "x", TT("BMayCarryArgs"),
+                      lst(crec("Problem", point=lit("form-without-a-meaning"), action=act, at=lst(V("n")))))], default=lst())),
+                      # the fifth kind: a rule of one call no run gives a meaning yet, said of an action
+                      ("PLat", "l", TT("PLatArgs"), ite(eqs(tget("PLatArgs", "a", V("l")), act),
+                                                        lst(crec("Problem", point=lit("form-without-a-meaning"), action=act, at=lst(V("n")))), lst())),
+                      ("PRun", "u", TT("Run"), tcases("Run", V("u"), [("RDo", "x", TT("RDoArgs"),
+                      ite(and_(eqs(tget("RDoArgs", "a", V("x")), act),
+                               or_(tcases("Cnd", tget("RDoArgs", "cnd", V("x")), [("CIf", "c", TT("Cond"), cond_new(V("c")))], default=FALSE),
+                                   tcases("Eff", tget("RDoArgs", "eff", V("x")), [("ESet", "y", TT("ESetArgs"),
+                                       tcases("Verb", tget("ESetArgs", "verb", V("y")), [
+                                           # a give of a value in an action that makes no such record, and a replace with what the host allocates: no run gives either a meaning (a give of a value where the action makes the record is a set of the new record)
+                                           ("VGive", "w", UNIT, tcases("Src", tget("ESetArgs", "src", V("y")), [("SVal", "v", TT("Val"), not_(makes(tget("ESetArgs", "r", V("y")))))], default=FALSE)),
+                                           ("VReplace", "w", UNIT, tcases("Src", tget("ESetArgs", "src", V("y")), [("SHost", "h", UNIT, TRUE), ("SVal", "v", TT("Val"), val_new(V("v")))], default=FALSE))]))],
+                                       default=FALSE))),
+                          lst(crec("Problem", point=lit("form-without-a-meaning"), action=act, at=lst(V("n")))),
+                          lst()))]))], default=lst())),
+                  "point 32: a rule of one call says no operator, comparison or value some run gives no meaning yet, and none gives a value in an action that makes no such record or replaces by what the host allocates, and none is a rule of the fifth kind (PLat)"))
+    # a rule of one call is an action, a condition or none, and one effect (rule-forms.md, *The two compared, and settled*, 2): a refusal needs a condition
+    out.append(CF("refusalCondPoints", [("ds", TYI("Decls")), ("act", S), ("rs", L(TT("Rule")))], L(TYC("Problem")),
+                  over(tcases("Rule", V("r"), [("PRun", "u", TT("Run"), tcases("Run", V("u"), [("RDo", "x", TT("RDoArgs"),
+                      ite(and_(eqs(tget("RDoArgs", "a", V("x")), act),
+                               tcases("Eff", tget("RDoArgs", "eff", V("x")), [("ERefuse", "w", S, TRUE)], default=FALSE)),
+                          tcases("Cnd", tget("RDoArgs", "cnd", V("x")), [("CNone", "w", UNIT, lst(crec("Problem", point=lit("refusal-no-condition"), action=act, at=lst(V("n")))))], default=lst()),
+                          lst()))]))], default=lst())),
+                  "point 29: a rule that refuses has a condition: a refusal that holds of every call gives the call no other outcome"))
     out.append(CF("verbPoints", [("ds", TYI("Decls")), ("act", S), ("rs", L(TT("Rule")))], L(TYC("Problem")),
                   over(tcases("Rule", V("r"), [("PRun", "u", TT("Run"), tcases("Run", V("u"), [("RDo", "x", TT("RDoArgs"),
                       ite(eqs(tget("RDoArgs", "a", V("x")), act),
