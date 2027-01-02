@@ -163,8 +163,11 @@ class Plants(unittest.TestCase):
                                                       "a value given to a field of the new record", "a value given where its condition holds, and the field left out where it fails",
                                                       "a value that is nothing gives no field", "two rules of one field, exclusive, each with its value",
                                                       "a name defined by another name's line, and no ring", "three answers that cover", "four answers of two atoms that cover", "a conjunction and its denial said as three rules",
-                                                      "eight atoms that cover, each rule one more literal"])
-        self.assertEqual(sum(len(c["calls"]) for c in cases), 89)
+                                                      "eight atoms that cover, each rule one more literal",
+                                                      "a list read behind no list EXISTS for the id or the id EXCEEDS the cap",
+                                                      "a list EXISTS for the id or the id EXCEEDS the cap: the side on the list put aside for a bad id, the other side answering",
+                                                      "a list EXISTS for the id and the id EXCEEDS the cap"])
+        self.assertEqual(sum(len(c["calls"]) for c in cases), 102)
 
     def test_lists_term_has_the_rules_the_grammar_read(self):
         n = len(planted.rules_of(self.term))

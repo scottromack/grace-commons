@@ -371,6 +371,15 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
         rs(v)[21] = run("RAnswer", a="act_4", pay="pay_4_1")
     make_("a read that refuses a missing list by a rule and lists no invalid-request", read_refused, [("no-invalid-request", "act_4")])
 
+    def read_and(v):   # Read refuses a missing list only where the id is also over its cap: no list EXISTS under AND guards nothing, and the read of the list is unguarded
+        op = ops(v)[3]["sig"]["value"]
+        ops(v)[3]["sig"] = V("Sig", "SigOf", R("SigOfArgs", sigc=op["sigc"], siga=op["siga"], sigr=V("SigR", "SigRefuses", [V("Rf", "RfOf", "invalid-request"), V("Rf", "RfOf", "unknown-list")])))
+        nl = V("Prt", "PNoEx", R("PNoExArgs", r="rec_1", ref=V("Ref", "RBare", "inp_4_1")))
+        oc = V("Prt", "PCmp", cmp_(ref("inp_4_1"), "OExc", V("Val", "VBound", "bnd_1")))
+        rs(v)[20] = run("RRefuse", a="act_4", cond=V("Cond", "CAnd", R("CAndArgs", prt=nl, prta=[V("PrtA", "PrtAOf", oc)])), rfs="rfs_4_2")
+        rs(v)[21] = run("RAnswer", a="act_4", pay="pay_4_1")
+    make_("a read that refuses a missing list only where the id is also over its cap", read_and, [("read-unguarded", "act_4")])
+
     def key_replaced(v):   # Q: the list id is replaced: the put goes in under the new id and the old list stands
         rs(v).append(run("RReplace", a="act_2", r="rec_1", f="fld_1_1", val=ref("inp_2_2")))
         del rs(v)[17]
@@ -779,6 +788,31 @@ def answers(term: dict) -> list[dict]:
     case("four answers of two atoms that cover", lambda v: answers_by(v, [(0, True), (1, True)], [(0, True), (1, False)], [(0, False), (1, True)], [(0, False), (1, False)]), ok_rename)
     case("a conjunction and its denial said as three rules", lambda v: answers_by(v, [(0, True), (1, True)], [(0, False)], [(0, True), (1, False)]), ok_rename)
     case("eight atoms that cover, each rule one more literal", lambda v: answers_by(v, *[[(j, False) for j in range(i)] + [(i, True)] for i in range(8)], [(j, False) for j in range(8)]), ok_rename)
+
+    # Step 7 of `spec-first: a condition is its parts under one joiner, and the proofs open the part`: a refusal of Read by parts, each part decided apart under OR and the whole
+    # under AND (Refusal 2; Input 8, Input 10). The id is malformed where it starts with `!` and over its cap where it is longer than 3.
+    def read_refusing(cond, reads_list=True):
+        def edit(v):
+            op = ops_of(v)[3]["sig"]["value"]
+            ops_of(v)[3]["sig"] = V("Sig", "SigOf", R("SigOfArgs", sigc=op["sigc"], siga=op["siga"],
+                                                      sigr=V("SigR", "SigRefuses", [V("Rf", "RfOf", "invalid-request"), V("Rf", "RfOf", "unknown-list")])))
+            rs(v)[20] = run("RRefuse", a=READ, cond=cond, rfs="rfs_4_2")
+            rs(v)[21] = run("RAnswer", a=READ, pay="pay_4_1" if reads_list else "pay_4_2")
+        return edit
+    read_id = V("Ref", "RBare", "inp_4_1")
+    no_list = V("Prt", "PNoEx", R("PNoExArgs", r="rec_1", ref=read_id))
+    a_list = V("Prt", "PEx", R("PExArgs", r="rec_1", ref=read_id))
+    over_cap = V("Prt", "PCmp", cmp_(ref("inp_4_1"), "OExc", V("Val", "VBound", "bnd_1")))
+    orr = lambda a, b: V("Cond", "COr", R("COrArgs", prt=a, prto=[V("PrtO", "PrtOOf", b)]))
+    andd = lambda a, b: V("Cond", "CAnd", R("CAndArgs", prt=a, prta=[V("PrtA", "PrtAOf", b)]))
+    bang_store = STORE + [{"rec": "rec_1", "cells": [["fld_1_1", "!x"], ["fld_1_2", "a"], ["fld_1_3", "u"]]}, {"rec": "rec_1", "cells": [["fld_1_1", "abcd"], ["fld_1_2", "a"], ["fld_1_3", "u"]]}]
+    case("a list read behind no list EXISTS for the id or the id EXCEEDS the cap", read_refusing(orr(no_list, over_cap)), [
+        (READ, ["L1"], "answered found found(a,u) []"), (READ, ["L2"], "refused unknown-list"), (READ, ["abcd"], "refused unknown-list"),
+        (READ, ["!x"], "refused invalid-request"), (READ, [NOT], "refused invalid-request")])
+    case("a list EXISTS for the id or the id EXCEEDS the cap: the side on the list put aside for a bad id, the other side answering", read_refusing(orr(a_list, over_cap), False), [
+        (READ, ["L1"], "refused unknown-list"), (READ, ["L2"], "answered member none []"), (READ, ["abcd"], "refused unknown-list"), (READ, ["!x"], "refused invalid-request")], store=bang_store)
+    case("a list EXISTS for the id and the id EXCEEDS the cap", read_refusing(andd(a_list, over_cap), False), [
+        (READ, ["L1"], "answered member none []"), (READ, ["L2"], "answered member none []"), (READ, ["abcd"], "refused invalid-request"), (READ, ["!x"], "refused invalid-request")], store=bang_store)
     return out
 
 
