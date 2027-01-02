@@ -1187,7 +1187,7 @@ class Lowering:
                                                   project(self.read_t, lower_camel(self.lx.records), V("reads"))))
         if d.get("predicate") == "exists" and d.get("except") == "addressed" and self.class_term(d.get("term")) \
                 and env.get("addressed"):
-            # `a credential beside the credential id is effective-active for the pair` (Credential Operation 65):
+            # `another effective-active credential EXISTS for the pair` (Credential Operation 65):
             # another record than the addressed one, of the class, for the addressed record's pair
             body = self.class_cond(d["term"], V("r"), label)
             for f, val in self.pair_of({"detail": {"term": d["for"]}}, {**env, "inputs": []}, label):
@@ -4741,7 +4741,7 @@ class Lowering:
         fn_t = next(t for t, (k, _) in self.seam_fns.items() if k == "check")
         if not (self.class_term(cd["among"]) and cd["latest"] in self.lx.fields and cd["tie"] in self.lx.fields):
             raise NoForm(clab, "a choice in no form the lowering builds")
-        none_rule, pre, by_ans = None, [], {}
+        none_rule, pre, by_ans, blank = None, [], {}, []
         for a in g["answer"]:
             r = self.resolved[a["label"]]
             sh = r["shapes"]
@@ -4757,10 +4757,19 @@ class Lowering:
                 by_ans[ans] = (m, a["label"])
             elif m in mems and cond and "cmp" in cond and (cond["left"].get("detail") or {}).get("any"):
                 pre.append((m, a["label"], cond))
+            elif m in mems and cond.get("or") and all(
+                    c.get("cmp") == "Equals" and c["left"]["shape"] == "input" and c["left"]["detail"]["input"] in act.inputs
+                    and (c["right"].get("detail") or {}).get("constant") == "blank" for c in cond["or"]):
+                # `IF credential type EQUALS blank OR presented id EQUALS blank THEN [Verify] MUST answer no-active-credential`
+                # (Credential Operation 96, Execution Contract Input 8): a blank input finds no record, so the choice finds none and
+                # the none answer is this one; it is no code of its own, and it names the member the none answer names
+                blank.append((m, a["label"], [c["left"]["detail"]["input"] for c in cond["or"]]))
             else:
                 raise NoForm(a["label"], "an answer of a chosen union in no form the lowering builds")
         if not none_rule or set(by_ans) != {"match", "no match", "refused"} or by_ans["match"][0] != arm:
             raise NoForm(name, f"the check function's answers {sorted(by_ans)} are not each a rule's")
+        if any(b[0] != none_rule[0] for b in blank):
+            raise NoForm(blank[0][1], "a blank input answers a member the none answer does not")
         for f in g["frame"]:
             r = self.resolved[f["label"]]
             fsh = r["shapes"][0]
@@ -4781,7 +4790,7 @@ class Lowering:
                               "window reading chose, inside the match on that choice)")
             elif v == "distinguish":
                 labels.append(f"{f['label']} (frame: every reason the pair has no {cd['among']} answers the one "
-                              f"member {none_rule[0]}, {none_rule[1]} and {', '.join(x[1] for x in pre) or 'no other'})")
+                              f"member {none_rule[0]}, {', '.join([none_rule[1]] + [b[1] for b in blank])} and {', '.join(x[1] for x in pre) or 'no other'})")
             else:
                 raise NoForm(f["label"], "a frame of a chosen union the lowering does not place")
         ans_t = f"{self.seam}.{camel(act.name)}Answer"
@@ -4866,7 +4875,9 @@ class Lowering:
         body = prim("optionals.match", chosen, fail(none_rule[0]), lam(c, V(self.rec_t), body))
         labels.insert(0, f"{clab} (the choice: the {cd['among']}s for the {cd['for']}, the latest {cd['latest']}, the "
                          f"least {cd['tie']} on a tie)")
-        labels.insert(1, f"{none_rule[1]} (answer: {inv}({none_rule[0]}) where the choice finds none)")
+        # one part for the none answer, whoever says it: a blank input (Operation 96) finds none, which is Operation 18's answer
+        labels.insert(1, f"{' and '.join([none_rule[1]] + [b[1] for b in blank])} (answer: {inv}({none_rule[0]}) where the choice finds none"
+                         + "".join(f", or {' or '.join(b[2])} is blank" for b in blank) + ")")
         for m, lab, cond in reversed(pre):
             body = if_else(self.cond(cond, lab, env), fail(m), body)
             labels.insert(0, f"{lab} (answer: {inv}({m}) where it holds, ahead of the choice)")

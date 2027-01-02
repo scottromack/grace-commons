@@ -778,7 +778,7 @@ class Printer:
                 return self.seam_fn_clause(d, env)
             if d.get("predicate") == "exists" and d.get("record") == self.lx.record and d.get("except") == "addressed" \
                     and self.class_form(d.get("term", "")) and self.pair_of(d.get("for", "")):
-                # `a credential beside the credential id is effective-active for the pair` (Credential Operation 65):
+                # `another effective-active credential EXISTS for the pair` (Credential Operation 65):
                 # another record the read holds, of the addressed record's pair, of the class
                 env["reads_addressed"] = True
                 fs = self.pair_of(d["for"])
