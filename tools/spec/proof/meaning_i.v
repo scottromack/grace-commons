@@ -140,9 +140,9 @@ Definition key_text_of (cx : Ctx) (s : Stored) : option string :=
 (* The writes the rules of the action name, for an admitted call. *)
 Definition put_of_give (cx : Ctx) (r fld : string) : Write :=
   Write_Put (Build_Stored r (givenCells cx r fld (ctx_allocated cx))).
-(* the fields a rule of the action that holds replaces of record r, each with the text it becomes, in the order of the rules: a replacement of a blank or
-   a bound is none *)
-Definition repl_pairs (cx : Ctx) (r : string) : list (string * string) :=
+(* the fields a rule of the action that holds replaces of record r, each with the text it becomes, in the order of the rules: a replacement of a bound is none; what is
+   blank (left out, or a text the host calls blank) leaves the field with nothing (the pair has no text) *)
+Definition repl_pairs (cx : Ctx) (r : string) : list (string * option string) :=
   List.flat_map (fun ru =>
       match ru with
       | Rule_PRun (Run_RDo x) =>
@@ -151,20 +151,16 @@ Definition repl_pairs (cx : Ctx) (r : string) : list (string * string) :=
                    match fieldSet_becomes f with
                    | Becomes_Value v =>
                        if negb (fieldSet_made f) && String.eqb (fieldSet_rec f) r
-                       then match operandText (operandOf cx v) with Some t => [(fieldSet_fld f, t)] | None => [] end else []
+                       then match operandSet cx (operandOf cx v) with Some t => [(fieldSet_fld f, Some t)] | None => if isBlankOp cx (operandOf cx v) then [(fieldSet_fld f, None)] else [] end else []
                    | Becomes_Allocated _ => []
                    end) (setsOf (rDoArgs_eff x))
           else []
       | _ => []
       end) (ctx_rules cx).
-Definition replacement (cx : Ctx) (r f : string) : option string :=
-  match List.find (fun p => String.eqb (fst p) f) (repl_pairs cx r) with Some p => Some (snd p) | None => None end.
 Definition replaces_any (cx : Ctx) (r : string) : bool := match repl_pairs cx r with [] => false | _ => true end.
-(* the record as the call found it, each field a rule replaces replaced, and put with the record where the record lacks it *)
+(* the record as the call found it, each field a rule sets set in the order of the rules: replaced, put where the record lacks it, or left out *)
 Definition replaced_record (cx : Ctx) (r : string) (s : Stored) : Stored :=
-  Build_Stored r (List.map (fun c => match replacement cx r (cell_name c) with Some t => Build_Cell (cell_name c) t | None => c end) (stored_cells s)
-                  ++ List.map (fun p => Build_Cell (fst p) (snd p))
-                       (List.filter (fun p => negb (existsb (fun c => String.eqb (cell_name c) (fst p)) (stored_cells s))) (repl_pairs cx r))).
+  Build_Stored r (List.fold_left (fun cs p => setCell cs (fst p) (snd p)) (repl_pairs cx r) (stored_cells s)).
 Definition put_of_replace (cx : Ctx) (r : string) : option Write :=
   if replaces_any cx r then match addressed cx r with Some s => Some (Write_Put (replaced_record cx r s)) | None => None end else None.
 Definition remove_of (cx : Ctx) (r : string) : option Write :=
@@ -179,15 +175,21 @@ Definition has_opt_write (cx : Ctx) (o : Outcome) (w : option Write) : bool := m
 (* MUST give the new record a value (Operation; Identity 2: the host allocates the key): the put of the new record is among the writes. *)
 Definition keeps_give (cx : Ctx) (a : string) (c : bool) (r fld : string) (o : Outcome) : bool :=
   if on_action cx a && c && answered o then has_write cx o (put_of_give cx r fld) else true.
-(* MUST replace a field with a value [IF ...]: the record, as the call found it, is among the writes put with this field changed.
+(* MUST replace a field with a value [IF ...]: the record, as the call found it, is among the writes put with this field changed (with nothing: without it).
    (The record is put once with every field its rules replace: no other field changes, which Read 8 says below.) *)
 Definition keeps_replace (cx : Ctx) (a : string) (r f : string) (v : Val) (c : bool) (o : Outcome) : bool :=
   if on_action cx a && c && answered o then
-    match operandText (operandOf cx v), addressed cx r with
+    match operandSet cx (operandOf cx v), addressed cx r with
     | Some t, Some _ => existsb (fun w => match w with
                                           | Write_Put s => String.eqb (stored_rec s) r && opt_eqb String.eqb (cellOf s f) (Some t)
                                                            && match addressed cx r with Some s0 => opt_eqb String.eqb (key_text_of cx s) (key_text_of cx s0) | None => false end
                                           | _ => false end) (writes_of o)
+    | None, Some _ => if isBlankOp cx (operandOf cx v)
+                      then existsb (fun w => match w with
+                                             | Write_Put s => String.eqb (stored_rec s) r && opt_eqb String.eqb (cellOf s f) None
+                                                              && match addressed cx r with Some s0 => opt_eqb String.eqb (key_text_of cx s) (key_text_of cx s0) | None => false end
+                                             | _ => false end) (writes_of o)
+                      else true
     | _, _ => true
     end
   else true.
@@ -206,7 +208,7 @@ Definition makes_rec (cx : Ctx) (r : string) : bool :=
    a value that is nothing gives no field, and a record the action does not make has no put to carry it (the check refuses a give of a value there). *)
 Definition keeps_giveval (cx : Ctx) (a : string) (c : bool) (r f : string) (v : Val) (o : Outcome) : bool :=
   if on_action cx a && c && answered o then
-    match operandText (operandOf cx v) with
+    match operandSet cx (operandOf cx v) with
     | Some t => if makes_rec cx r then existsb (fun w => match w with Write_Put s => String.eqb (stored_rec s) r && opt_eqb String.eqb (cellOf s f) (Some t) | _ => false end) (writes_of o) else true
     | None => true
     end

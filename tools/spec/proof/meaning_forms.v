@@ -197,6 +197,47 @@ Example optional_blank_writes_line_broken_by_recording_it :
   line_o keeps_writes_named (after interp_o (with_writes [Write_Put (Build_Stored "rec_1" [Build_Cell "fld_1_1" "N1"; Build_Cell "fld_1_2" "x"; Build_Cell "fld_1_3" ""])])) (call MAKE ["x"; ""]) = false.
 Proof. vm_compute. reflexivity. Qed.
 
+(* A replace with what is blank (unit `spec-first: every rule that sets a field is read as a list of fields set`, step 5): in List's Rename, whose name input here is marked optional and whose
+   refusal of a blank name (rule 12) is taken out: no page says this, it is a plant of the unit's. A name left out or blank replaces the list's name with nothing: the one put has no name. *)
+Fixpoint opt_op (n : nat) (es : list Entry) : list Entry :=
+  match es with
+  | [] => []
+  | Entry_EntryOp x :: rest => match n with
+                               | O => Entry_EntryOp (Build_EntryOpArgs (entryOpArgs_hd x) (opt_sig (entryOpArgs_sig x))) :: rest
+                               | S m => Entry_EntryOp x :: opt_op m rest end
+  | e :: rest => e :: opt_op n rest
+  end.
+Definition lst_rn : Spec := Build_Spec (spec_lines lst) (opt_op 1 (spec_entries lst)) (firstn 12 (spec_rules lst) ++ skipn 13 (spec_rules lst)).
+Definition interp_rn : Build := fun h st c => interpret lst_rn h c st.
+Definition form_rn (n : nat) (b : Build) (c : Call) : bool :=
+  match read_call lst_rn host3 store1 c with Some cx => keeps_rule cx (rule n) (b host3 store1 c) | None => false end.
+Definition renamed (cells : list Cell) : Outcome := Outcome_Answered (Build_Answered (Answer_Member "ok") [Write_Put (Build_Stored "rec_1" cells)]).
+Definition rn_no_name : list Cell := [Build_Cell "fld_1_1" "L1"; Build_Cell "fld_1_3" "u"].
+Definition old_name : list Cell := [Build_Cell "fld_1_1" "L1"; Build_Cell "fld_1_2" "a"; Build_Cell "fld_1_3" "u"].
+Definition blank_name : list Cell := [Build_Cell "fld_1_1" "L1"; Build_Cell "fld_1_2" ""; Build_Cell "fld_1_3" "u"].
+Definition left_out : Call := call_i RENAME [txt "L1"; Input_LeftOut tt].
+Definition blank_in : Call := call RENAME ["L1"; ""].
+
+Example rename_mark_is_kept : match read_call lst_rn host3 store1 (call RENAME ["L1"; "b"]) with Some cx => actDecl_opts (ctx_act cx) | None => [] end = [false; true].
+Proof. vm_compute. reflexivity. Qed.
+(* a name left out or blank: the put has the list's id and author and no name; a name: the name replaced in its place *)
+Example blank_name_leaves_the_name_with_nothing :
+  at_call interp_rn left_out = renamed rn_no_name /\ at_call interp_rn blank_in = renamed rn_no_name /\
+  at_call interp_rn (call RENAME ["L1"; "b"]) = renamed [Build_Cell "fld_1_1" "L1"; Build_Cell "fld_1_2" "b"; Build_Cell "fld_1_3" "u"].
+Proof. repeat split; vm_compute; reflexivity. Qed.
+Example replace_with_nothing_kept : form_rn 6 interp_rn left_out = true /\ form_rn 6 interp_rn blank_in = true.
+Proof. split; vm_compute; reflexivity. Qed.
+(* a build that keeps the old name, and one that writes the blank text as the name, break the rule *)
+Example replace_with_nothing_broken_by_keeping_the_old_name :
+  form_rn 6 (fun _ _ _ => renamed old_name) left_out = false /\ form_rn 6 (fun _ _ _ => renamed old_name) blank_in = false.
+Proof. split; vm_compute; reflexivity. Qed.
+Example replace_with_nothing_broken_by_writing_the_blank :
+  form_rn 6 (fun _ _ _ => renamed blank_name) left_out = false /\ form_rn 6 (fun _ _ _ => renamed blank_name) blank_in = false.
+Proof. split; vm_compute; reflexivity. Qed.
+(* a put of no list at all is not the rule kept either: the record the name is taken from stands in the store *)
+Example replace_with_nothing_broken_by_no_write : form_rn 6 (fun _ _ _ => Outcome_Answered (Build_Answered (Answer_Member "ok") [])) left_out = false.
+Proof. vm_compute. reflexivity. Qed.
+
 (* A give of a value (unit `spec-first: every rule that sets a field is read as a list of fields set`, step 4; credential-meanings.md, 1): in List's Make, which makes the record, a rule
    gives the new list its author the name. No page says this: it is a plant of the unit's. The new record's one put has the key, each field a rule of the action gives whose condition holds,
    with its value, and each field no rule names, from the input of its name. *)

@@ -67,12 +67,12 @@ export interface Stored {
 
 
 /**
- * a field of a record a rule replaces: the record, the field, the text it becomes
+ * a field of a record a rule sets: the record, the field, the text it becomes (nothing: the field is left out)
  */
 export interface Repl {
   readonly rec: string;
   readonly fld: string;
-  readonly value: string;
+  readonly value: { readonly tag: "given"; readonly value: string } | { readonly tag: "none" };
 }
 
 
@@ -960,6 +960,13 @@ export function definitionOf (ls: ReadonlyArray<$type_spec_tree.Line>, n: string
 }
 
 /**
+ * a cell taken away: the record's cells without the one of that field
+ */
+export function dropCell (cs: ReadonlyArray<Cell>, f: string) : any {
+  return $mod_core_lib_lists.filter ((c: any) => $mod_core_lib_logic.not (eqStr (c.name, f)), cs);
+}
+
+/**
  * the fields of a record whose line says its gloss only: the Field entries of its Type entry, in the order of the page, each by the words a signature spells it with
  */
 export function entryFieldWords (es: ReadonlyArray<$type_spec_tree.Entry>, name: ReadonlyArray<string>) : any {
@@ -1115,7 +1122,7 @@ export function givenCells (cx: Ctx, r: string, kf: string, k: string) : any {
     recDecl (cx, r),
     () => ([] as any),
     (d: any) => $mod_core_lib_lists.foldl (
-      (cs: any, p: any) => replaceCell (cs, p.fld, p.value),
+      (cs: any, p: any) => setCell (cs, p.fld, p.value),
       $mod_core_lib_lists.concat2 (
         [{
           name : kf,
@@ -1159,7 +1166,7 @@ export function givenNamed (cx: Ctx, r: string, g: string) : any {
 }
 
 /**
- * each field of the new record a rule of the action gives a value, whose condition holds, with the text it becomes: a value that is nothing gives none
+ * each field of the new record a rule of the action gives a value, whose condition holds, with the text it becomes: a value that is nothing (blank, left out) gives none
  */
 export function givenSteps (cx: Ctx, r: string) : any {
   function _hoist_grace_spec_interp_givenSteps_1 (cx: Ctx, f: FieldSet, r: string, v1: Becomes) : any {
@@ -1167,12 +1174,14 @@ export function givenSteps (cx: Ctx, r: string) : any {
       switch ((u as any).tag) {
         case "value" :
         return ((v: any) => $mod_core_lib_optionals.match (
-          operandText (operandOf (cx, v)),
+          operandSet (cx, operandOf (cx, v)),
           () => ([] as any),
           (t: any) => [{
             rec : r,
             fld : f.fld,
-            value : t}])) ((u as any).value);
+            value : ({
+              tag : "given",
+              value : t} as any)}])) ((u as any).value);
         default:
         return ([] as any);
       }
@@ -1729,6 +1738,27 @@ export function operandOfInput (i: any | any) : any {
 }
 
 /**
+ * an operand that is a text and not blank: what a field is set to (blank, in a text or left out, is nothing)
+ */
+export function operandSet (cx: Ctx, o: Operand) : any {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "text" :
+      return ((t: any) => $mod_core_lib_logic.ifElse (
+        cx.host.isBlank (t),
+        () => ({
+          tag : "none"} as any),
+        () => ({
+          tag : "given",
+          value : t} as any))) ((u as any).value);
+      default:
+      return ({
+        tag : "none"} as any);
+    }
+  }) (o);
+}
+
+/**
  * an operand that is a text
  */
 export function operandText (o: Operand) : any {
@@ -2089,7 +2119,7 @@ export function refusalWordOf (x: $type_spec_tree.RDoArgs) : any {
 }
 
 /**
- * the records a rule of the action replaces a field of, each once, in the order the rules say them
+ * the records a rule of the action sets a field of (to a text or to nothing), each once, in the order the rules say them
  */
 export function replRecs (cx: Ctx) : any {
   return $mod_core_lib_lists.foldl (
@@ -2113,15 +2143,27 @@ export function replSteps (cx: Ctx) : any {
       switch ((u as any).tag) {
         case "value" :
         return ((v: any) => $mod_core_lib_optionals.match (
-          operandText (operandOf (cx, v)),
-          () => ([] as any),
+          operandSet (cx, operandOf (cx, v)),
+          () => $mod_core_lib_logic.ifElse (
+            isBlankOp (cx, operandOf (cx, v)),
+            () => $mod_core_lib_optionals.match (
+              addressed (cx, f.rec),
+              () => ([] as any),
+              (s: any) => [{
+                rec : f.rec,
+                fld : f.fld,
+                value : ({
+                  tag : "none"} as any)}]),
+            () => ([] as any)),
           (t: any) => $mod_core_lib_optionals.match (
             addressed (cx, f.rec),
             () => ([] as any),
             (s: any) => [{
               rec : f.rec,
               fld : f.fld,
-              value : t}]))) ((u as any).value);
+              value : ({
+                tag : "given",
+                value : t} as any)}]))) ((u as any).value);
         default:
         return ([] as any);
       }
@@ -2162,7 +2204,7 @@ export function replaceCell (cs: ReadonlyArray<Cell>, f: string, v: string) : an
 }
 
 /**
- * the one put of a record whose fields rules replace: the record as the call found it, each field replaced
+ * the one put of a record whose fields rules set: the record as the call found it, each field set to its text or left out
  */
 export function replacedPut (cx: Ctx, r: string) : any {
   return $mod_core_lib_optionals.match (
@@ -2173,7 +2215,7 @@ export function replacedPut (cx: Ctx, r: string) : any {
       value : {
         rec : r,
         cells : $mod_core_lib_lists.foldl (
-          (cs: any, p: any) => $mod_core_lib_logic.ifElse (eqStr (p.rec, r), () => replaceCell (cs, p.fld, p.value), () => cs),
+          (cs: any, p: any) => $mod_core_lib_logic.ifElse (eqStr (p.rec, r), () => setCell (cs, p.fld, p.value), () => cs),
           s.cells,
           replSteps (cx))}} as any)]);
 }
@@ -2216,6 +2258,13 @@ export function sameOp (cx: Ctx, l: Operand, r: Operand) : any {
       return false;
     }
   }) (r);
+}
+
+/**
+ * a cell set: the record's cell of that field changed or put at its end, or taken away where the field is set to nothing
+ */
+export function setCell (cs: ReadonlyArray<Cell>, f: string, o: any | any) : any {
+  return $mod_core_lib_optionals.match (o, () => dropCell (cs, f), (v: any) => replaceCell (cs, f, v));
 }
 
 /**
