@@ -2,7 +2,7 @@
    List checked, in Rocq`, step 5, the link from the check to WfWrites and WfRefusals). Written by hand, once. *)
 From Stdlib Require Import micromega.Lia Sorting.Sorted.
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool hydra.lib.base.
-Require Import grace.spec_tree grace.spec_interp grace.spec_check grace.spec_data meaning_i reading writes iface.
+Require Import grace.spec_tree grace.spec_interp grace.spec_check grace.spec_data meaning_i reading writes iface judge_new.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 
 (* ------------------------------------------------------------------------------------------------ the rules, each at its place *)
@@ -91,6 +91,8 @@ Qed.
 
 Ltac lg := unfold hydra.core.lib.logic.ifElse, hydra.core.lib.logic.and, hydra.core.lib.logic.or, hydra.core.lib.logic.not; rewrite ?eqStr_spec, ?gtZ_spec.
 Ltac wpp := unfold writePoints; cbv zeta; unfold hydra.core.lib.lists.concat2, hydra.core.lib.lists.bind.
+(* the two points of a give of a value stand first: two of them writing one field, and one not in the form the check decides *)
+Ltac skipg := apply in_or_app; right; apply in_or_app; right.
 
 Lemma gt_of_lt : forall a b, a < b -> Z.gtb b a = true.
 Proof. intros. apply Z.gtb_lt. lia. Qed.
@@ -98,6 +100,25 @@ Proof. intros. apply Z.gtb_lt. lia. Qed.
 (* two replace rules of one action on one field: both in the check's form, and the check shows them exclusive *)
 Lemma wp_replace_pair : forall act infos i0 i1, writePoints act infos = [] -> In i0 infos -> In i1 infos ->
   rInfo_action i0 = act -> rInfo_kind i0 = "replace" -> rInfo_action i1 = act -> rInfo_kind i1 = "replace" ->
+  rInfo_at_ i0 < rInfo_at_ i1 -> rInfo_rec i0 = rInfo_rec i1 -> rInfo_fld i0 = rInfo_fld i1 ->
+  (rInfo_canon i0 && rInfo_canon i1 = true) /\ exclusive (rInfo_lits i0) (rInfo_lits i1) = true.
+Proof.
+  intros act infos i0 i1 Hn H0 H1 Ha0 Hk0 Ha1 Hk1 Hlt Hr Hf.
+  destruct (rInfo_canon i0 && rInfo_canon i1) eqn:Ec; [|exfalso].
+  - destruct (exclusive (rInfo_lits i0) (rInfo_lits i1)) eqn:Ex; [split; reflexivity|exfalso].
+    assert (Hin : In (Build_Problem "two-writes-one-field" act [rInfo_at_ i0; rInfo_at_ i1] []) (writePoints act infos)).
+    { wpp. skipg. apply in_or_app. left. apply in_flat_map. exists i0. split; [apply in_filter_ak; assumption|]. apply in_flat_map. exists i1. split; [apply in_filter_ak; assumption|].
+      lg. rewrite (gt_of_lt _ _ Hlt), Hr, Hf, !eqb_reflx_str. rewrite Ec, Ex. cbn. left. reflexivity. }
+    rewrite Hn in Hin. contradiction.
+  - assert (Hin : In (Build_Problem "not-canonical" act [rInfo_at_ i0; rInfo_at_ i1] []) (writePoints act infos)).
+    { wpp. skipg. apply in_or_app. right. apply in_or_app. left. apply in_flat_map. exists i0. split; [apply in_filter_ak; assumption|]. apply in_flat_map. exists i1. split; [apply in_filter_ak; assumption|].
+      lg. rewrite (gt_of_lt _ _ Hlt), Hr, Hf, !eqb_reflx_str. rewrite Ec. cbn. left. reflexivity. }
+    rewrite Hn in Hin. contradiction.
+Qed.
+
+(* two rules of one action that give one field of the new record a value: both in the check's form, and the check shows them exclusive *)
+Lemma wp_giveval_pair : forall act infos i0 i1, writePoints act infos = [] -> In i0 infos -> In i1 infos ->
+  rInfo_action i0 = act -> rInfo_kind i0 = "giveval" -> rInfo_action i1 = act -> rInfo_kind i1 = "giveval" ->
   rInfo_at_ i0 < rInfo_at_ i1 -> rInfo_rec i0 = rInfo_rec i1 -> rInfo_fld i0 = rInfo_fld i1 ->
   (rInfo_canon i0 && rInfo_canon i1 = true) /\ exclusive (rInfo_lits i0) (rInfo_lits i1) = true.
 Proof.
@@ -125,11 +146,11 @@ Proof.
   destruct (rInfo_canon i0 && rInfo_canon i1) eqn:Ec; [|exfalso].
   - destruct (exclusive (rInfo_lits i0) (rInfo_lits i1)) eqn:Ex; [split; reflexivity|exfalso].
     assert (Hin : In (Build_Problem "takeout-and-replace" act [rInfo_at_ i0; rInfo_at_ i1] []) (writePoints act infos)).
-    { wpp. apply in_or_app. right. apply in_or_app. right. apply in_or_app. left. apply in_flat_map. exists i0. split; [apply in_filter_ak; assumption|]. apply in_flat_map. exists i1. split; [apply in_filter_ak; assumption|].
+    { wpp. skipg. apply in_or_app. right. apply in_or_app. right. apply in_or_app. left. apply in_flat_map. exists i0. split; [apply in_filter_ak; assumption|]. apply in_flat_map. exists i1. split; [apply in_filter_ak; assumption|].
       lg. rewrite Hr, !eqb_reflx_str. rewrite Ec, Ex. cbn. left. reflexivity. }
     rewrite Hn in Hin. contradiction.
   - assert (Hin : In (Build_Problem "not-canonical" act [rInfo_at_ i0; rInfo_at_ i1] []) (writePoints act infos)).
-    { wpp. apply in_or_app. right. apply in_or_app. right. apply in_or_app. right. apply in_or_app. left. apply in_flat_map. exists i0. split; [apply in_filter_ak; assumption|]. apply in_flat_map. exists i1. split; [apply in_filter_ak; assumption|].
+    { wpp. skipg. apply in_or_app. right. apply in_or_app. right. apply in_or_app. right. apply in_or_app. left. apply in_flat_map. exists i0. split; [apply in_filter_ak; assumption|]. apply in_flat_map. exists i1. split; [apply in_filter_ak; assumption|].
       lg. rewrite Hr, !eqb_reflx_str. rewrite Ec. cbn. left. reflexivity. }
     rewrite Hn in Hin. contradiction.
 Qed.
@@ -153,11 +174,11 @@ Proof.
   destruct (rInfo_canon i0 && rInfo_canon i1) eqn:Ec; [|exfalso].
   - destruct (exclusive (rInfo_lits i0) (rInfo_lits i1)) eqn:Ex; [split; reflexivity|exfalso].
     assert (Hin : In (Build_Problem "nowrite-over-effect" act [rInfo_at_ i0; rInfo_at_ i1] []) (writePoints act infos)).
-    { wpp. do 5 (apply in_or_app; right). apply in_flat_map. exists i0. split; [apply in_filter_ak; assumption|]. apply in_flat_map. exists i1. split; [apply in_effs; assumption|].
+    { wpp. skipg. do 5 (apply in_or_app; right). apply in_flat_map. exists i0. split; [apply in_filter_ak; assumption|]. apply in_flat_map. exists i1. split; [apply in_effs; assumption|].
       lg. rewrite Ec, Ex. cbn. left. reflexivity. }
     rewrite Hn in Hin. contradiction.
   - assert (Hin : In (Build_Problem "not-canonical" act [rInfo_at_ i0; rInfo_at_ i1] []) (writePoints act infos)).
-    { wpp. do 5 (apply in_or_app; right). apply in_flat_map. exists i0. split; [apply in_filter_ak; assumption|]. apply in_flat_map. exists i1. split; [apply in_effs; assumption|].
+    { wpp. skipg. do 5 (apply in_or_app; right). apply in_flat_map. exists i0. split; [apply in_filter_ak; assumption|]. apply in_flat_map. exists i1. split; [apply in_effs; assumption|].
       lg. rewrite Ec. cbn. rewrite (negc _ _ Ec). left. reflexivity. }
     rewrite Hn in Hin. contradiction.
 Qed.
@@ -177,7 +198,18 @@ Lemma id_replace_key : forall ds act infos i k, identityPoints ds act infos = []
 Proof.
   intros ds act infos i k Hn Hi Ha Hk Hkf Heq. subst k.
   assert (Hin : In (Build_Problem "replace-key" act [rInfo_at_ i] []) (identityPoints ds act infos)).
-  { idp. apply in_or_app. left. apply in_flat_map. exists i. split; [apply in_filter_ak; assumption|].
+  { idp. apply in_or_app. left. apply in_flat_map. exists i. split; [apply in_or_app; left; apply in_filter_ak; assumption|].
+    rewrite Hkf. unfold hydra.core.lib.optionals.match_. lg. rewrite eqb_reflx_str. left. reflexivity. }
+  rewrite Hn in Hin. contradiction.
+Qed.
+
+(* the field a record is identified by is never given a value either *)
+Lemma id_giveval_key : forall ds act infos i k, identityPoints ds act infos = [] -> In i infos -> rInfo_action i = act -> rInfo_kind i = "giveval" ->
+  keyFld ds (rInfo_rec i) = Some k -> k <> rInfo_fld i.
+Proof.
+  intros ds act infos i k Hn Hi Ha Hk Hkf Heq. subst k.
+  assert (Hin : In (Build_Problem "replace-key" act [rInfo_at_ i] []) (identityPoints ds act infos)).
+  { idp. apply in_or_app. left. apply in_flat_map. exists i. split; [apply in_or_app; right; apply in_filter_ak; assumption|].
     rewrite Hkf. unfold hydra.core.lib.optionals.match_. lg. rewrite eqb_reflx_str. left. reflexivity. }
   rewrite Hn in Hin. contradiction.
 Qed.
@@ -263,7 +295,7 @@ Lemma info_replace : forall ds n x r f sr, rDoArgs_eff x = Eff_ESet (Build_ESetA
 Proof.
   intros ds n x r f sr He. unfold runInfo. rewrite He. simpl. repeat split. unfold hydra.core.lib.lists.concat2, hydra.core.lib.lists.cons_. simpl. left. reflexivity.
 Qed.
-Lemma info_give : forall ds n x r f, In (Build_FieldSet r f (Becomes_Allocated tt)) (setsOf (rDoArgs_eff x)) ->
+Lemma info_give : forall ds n x r f, In (Build_FieldSet r f true (Becomes_Allocated tt)) (setsOf (rDoArgs_eff x)) ->
   rInfo_kind (runInfo ds n (Run_RDo x)) = "give" /\ rInfo_rec (runInfo ds n (Run_RDo x)) = r /\ rInfo_fld (runInfo ds n (Run_RDo x)) = f.
 Proof. intros ds n x r f Hs. pose proof (sets_allocated_eff _ _ _ Hs) as He. unfold runInfo. rewrite He. simpl. repeat split. Qed.
 Lemma info_takeout : forall ds n x r, rDoArgs_eff x = Eff_ETakeOut r ->
@@ -283,7 +315,7 @@ Proof.
   intros cx r ru. destruct ru as [[x]|c|c|c|c]; try (left; reflexivity). unfold pair_rule.
   destruct (on_action cx (rDoArgs_a x) && cndHolds cx (rDoArgs_cnd x)) eqn:E; [|left; reflexivity]. apply andb_prop in E. destruct E as [E1 E3].
   pose proof (sets_le1 (rDoArgs_eff x)) as H1. destruct (setsOf (rDoArgs_eff x)) as [|f0 [|g l]] eqn:Es; [left; reflexivity| |destruct H1].
-  destruct f0 as [r0 f b]. destruct b as [u|sr]; simpl; [left; reflexivity|]. unfold pair_set. simpl. destruct (String.eqb r0 r) eqn:E2; [|left; reflexivity].
+  destruct f0 as [r0 f mm b]. destruct b as [u|sr]; simpl; [left; reflexivity|]. unfold pair_set. simpl. destruct mm; simpl; [left; reflexivity|]. destruct (String.eqb r0 r) eqn:E2; [|left; reflexivity].
   apply String.eqb_eq in E2. subst r0. destruct (operandText (operandOf cx sr)) as [t|]; [|left; reflexivity]. simpl.
   right. exists f, t. split; [reflexivity|]. exists (Run_RDo x). split; [reflexivity|]. exists x, sr. repeat split; try assumption.
   apply (sets_value_eff (rDoArgs_eff x) r f sr). rewrite Es. left. reflexivity.
@@ -474,6 +506,110 @@ Proof.
     destruct (hex_apply cx Hx _ _ _ _ Hn0 Hn Ha0 (src_act cx _ _ _ Hs) Hc' He) as [F|F]; [rewrite Hh0 in F; discriminate|rewrite (src_holds cx r _ u Hno Hs) in F; discriminate].
 Qed.
 
+(* ------------------------------------------------------------------------------------------------ a give of a value, at its place *)
+Lemma info_giveval : forall ds n x r f v, In (Build_FieldSet r f true (Becomes_Value v)) (setsOf (rDoArgs_eff x)) ->
+  rInfo_kind (runInfo ds n (Run_RDo x)) = "giveval" /\ rInfo_rec (runInfo ds n (Run_RDo x)) = r /\ rInfo_fld (runInfo ds n (Run_RDo x)) = f.
+Proof. intros ds n x r f v Hs. pose proof (sets_giveval_eff _ _ _ _ Hs) as He. unfold runInfo. rewrite He. simpl. repeat split. Qed.
+
+Definition gpair_set (cx : Ctx) (r : string) (f : FieldSet) : list (string * string) :=
+  match fieldSet_becomes f with
+  | Becomes_Value v =>
+      if fieldSet_made f && String.eqb (fieldSet_rec f) r
+      then match operandText (operandOf cx v) with Some t => [(fieldSet_fld f, t)] | None => [] end else []
+  | Becomes_Allocated _ => []
+  end.
+Definition gpair_rule (cx : Ctx) (r : string) (ru : Rule) : list (string * string) :=
+  match ru with
+  | Rule_PRun (Run_RDo x) =>
+      if on_action cx (rDoArgs_a x) && cndHolds cx (rDoArgs_cnd x) then List.flat_map (gpair_set cx r) (setsOf (rDoArgs_eff x)) else []
+  | _ => []
+  end.
+
+Lemma given_m_flat : forall cx r, given_m cx r = List.flat_map (gpair_rule cx r) (ctx_rules cx).
+Proof.
+  intros cx r. unfold given_m. apply flat_map_ext. intros ru. destruct ru as [u|u|u|u|u]; try reflexivity. destruct u as [x]. unfold gpair_rule, acts_on, on_action.
+  rewrite <- cnd_holds_is. destruct (String.eqb (rDoArgs_a x) (actDecl_name (ctx_act cx))); simpl; [|reflexivity]. destruct (cndHolds cx (rDoArgs_cnd x)); simpl; [|reflexivity].
+  unfold gives_value, setsOf. destruct (rDoArgs_eff x) as [w|p|y|r0|w]; try reflexivity. destruct y as [vb r0 f0 sr]. destruct vb as [vb|vb], sr as [sr|sr]; simpl; try reflexivity.
+  - unfold gpair_set. simpl. destruct (String.eqb r0 r); simpl; [|reflexivity]. destruct (operandText (operandOf cx sr)); reflexivity.
+Qed.
+
+(* the rule of a pair: a give of a value of the action, that holds, of the record and the field *)
+Definition gv_src (cx : Ctx) (r f : string) (u : Run) : Prop :=
+  exists x v, u = Run_RDo x /\ on_action cx (rDoArgs_a x) = true /\ In (Build_FieldSet r f true (Becomes_Value v)) (setsOf (rDoArgs_eff x)) /\ cndHolds cx (rDoArgs_cnd x) = true.
+
+Lemma gp_shape : forall cx r ru, gpair_rule cx r ru = [] \/ exists f t, gpair_rule cx r ru = [(f, t)] /\ exists u, ru = Rule_PRun u /\ gv_src cx r f u.
+Proof.
+  intros cx r ru. destruct ru as [[x]|c|c|c|c]; try (left; reflexivity). unfold gpair_rule.
+  destruct (on_action cx (rDoArgs_a x) && cndHolds cx (rDoArgs_cnd x)) eqn:E; [|left; reflexivity]. apply andb_prop in E. destruct E as [E1 E3].
+  pose proof (sets_le1 (rDoArgs_eff x)) as H1. destruct (setsOf (rDoArgs_eff x)) as [|f0 [|g l]] eqn:Es; [left; reflexivity| |destruct H1].
+  destruct f0 as [r0 f mm b]. destruct b as [u|sr]; simpl; [left; reflexivity|]. unfold gpair_set. simpl. destruct mm; simpl; [|left; reflexivity].
+  destruct (String.eqb r0 r) eqn:E2; [|left; reflexivity]. apply String.eqb_eq in E2. subst r0. destruct (operandText (operandOf cx sr)) as [t|]; [|left; reflexivity]. simpl.
+  right. exists f, t. split; [reflexivity|]. exists (Run_RDo x). split; [reflexivity|]. exists x, sr. repeat split; try assumption. rewrite Es. left. reflexivity.
+Qed.
+
+Lemma given_pairs_src : forall cx r p, In p (given_m cx r) -> exists u, In (Rule_PRun u) (ctx_rules cx) /\ gv_src cx r (fst p) u.
+Proof.
+  intros cx r p H. rewrite given_m_flat in H. apply in_flat_map in H. destruct H as [ru [Hin Hp]].
+  destruct (gp_shape cx r ru) as [E|[f [t [E [u [Hu Hs]]]]]]; [rewrite E in Hp; contradiction|].
+  rewrite E in Hp. destruct Hp as [<-|[]]. subst ru. exists u. split; [exact Hin|exact Hs].
+Qed.
+
+Lemma gsrc_info : forall cx r f u n, gv_src cx r f u -> In (n, Rule_PRun u) (ixs 1 (ctx_rules cx)) ->
+  In (runInfo (ctx_decls cx) n u) (infosOf (ctx_decls cx) (ctx_rules cx)) /\
+  rInfo_action (runInfo (ctx_decls cx) n u) = actDecl_name (ctx_act cx) /\ rInfo_kind (runInfo (ctx_decls cx) n u) = "giveval" /\
+  rInfo_rec (runInfo (ctx_decls cx) n u) = r /\ rInfo_fld (runInfo (ctx_decls cx) n u) = f /\ rInfo_at_ (runInfo (ctx_decls cx) n u) = n.
+Proof.
+  intros cx r f u n [x [v [-> [Ha [Hs Hc]]]]] Hn. destruct (info_giveval (ctx_decls cx) n x r f v Hs) as [K [R F]].
+  repeat split; try assumption; [apply infos_in; exact Hn| |apply info_at]. rewrite info_act. exact (on_action_eq cx _ Ha).
+Qed.
+
+Lemma gsrc_holds : forall cx r f u, gv_src cx r f u -> rule_holds cx u = true.
+Proof.
+  intros cx r f u [x [v [-> [Ha [Hs Hc]]]]]. unfold rule_holds. rewrite (sets_giveval_eff _ _ _ _ Hs). simpl. exact Hc.
+Qed.
+
+Lemma gsrc_act : forall cx r f u, gv_src cx r f u -> on_action cx (run_act u) = true.
+Proof. intros cx r f u [x [v [-> [Ha _]]]]. exact Ha. Qed.
+
+Lemma nodup_gen_g : forall cx r rs c,
+  (forall p q, In p (ixs c rs) -> In q (ixs c rs) -> fst p < fst q -> forall f t1 t2, gpair_rule cx r (snd p) = [(f, t1)] -> gpair_rule cx r (snd q) = [(f, t2)] -> False) ->
+  NoDup (List.map fst (List.flat_map (gpair_rule cx r) rs)).
+Proof.
+  intros cx r rs. induction rs as [|ru t IH]; intros c H; simpl; [constructor|].
+  destruct (gp_shape cx r ru) as [E|[f [t1 [E _]]]].
+  - rewrite E. simpl. apply (IH (S c)). intros p q Hp Hq Hl f' t1' t2' E1' E2'. exact (H p q (or_intror Hp) (or_intror Hq) Hl f' t1' t2' E1' E2').
+  - rewrite E. simpl. constructor.
+    + intro Hin. apply in_map_iff in Hin. destruct Hin as [q' [Hq' Hin]]. apply in_flat_map in Hin. destruct Hin as [ru2 [Hru2 Hq]].
+      destruct (gp_shape cx r ru2) as [E2|[f2 [t2 [E2 _]]]]; [rewrite E2 in Hq; contradiction|]. rewrite E2 in Hq. destruct Hq as [<-|[]]. simpl in Hq'. subst f2.
+      destruct (ixs_of_in t ru2 (S c) Hru2) as [n2 Hn2]. pose proof (ixs_ge t (S c) _ Hn2) as Hge. simpl in Hge.
+      assert (Hlt : fst (Z.of_nat c, ru) < fst (n2, ru2)) by (simpl; lia).
+      exact (H (Z.of_nat c, ru) (n2, ru2) (or_introl eq_refl) (or_intror Hn2) Hlt _ _ _ E E2).
+    + apply (IH (S c)). intros p q Hp Hq Hl f' t1' t2' E1' E2'. exact (H p q (or_intror Hp) (or_intror Hq) Hl f' t1' t2' E1' E2').
+Qed.
+
+Lemma c_given_distinct : forall cx, Pts cx -> Hexcl cx -> forall r, NoDup (List.map fst (given_m cx r)).
+Proof.
+  intros cx [Hw Hi] Hx r. rewrite given_m_flat. apply (nodup_gen_g cx r (ctx_rules cx) 1).
+  intros [n1 ru1] [n2 ru2] H1 H2 Hlt f t1 t2 E1 E2. simpl in *.
+  destruct (gp_shape cx r ru1) as [E|[f1 [s1 [E [u1 [-> Hs1]]]]]]; [rewrite E1 in E; discriminate|].
+  rewrite E1 in E. injection E as <- _.
+  destruct (gp_shape cx r ru2) as [E'|[f2 [s2 [E' [u2 [-> Hs2]]]]]]; [rewrite E2 in E'; discriminate|].
+  rewrite E2 in E'. injection E' as <- _.
+  destruct (gsrc_info cx r f u1 n1 Hs1 H1) as [A1 [A2 [A3 [A4 [A5 A6]]]]].
+  destruct (gsrc_info cx r f u2 n2 Hs2 H2) as [B1 [B2 [B3 [B4 [B5 B6]]]]].
+  destruct (wp_giveval_pair _ _ _ _ Hw A1 B1 A2 A3 B2 B3 (ltac:(rewrite A6, B6; exact Hlt)) (eq_trans A4 (eq_sym B4)) (eq_trans A5 (eq_sym B5))) as [Hc He].
+  destruct (hex_apply cx Hx _ _ _ _ H1 H2 (gsrc_act cx _ _ _ Hs1) (gsrc_act cx _ _ _ Hs2) Hc He) as [F|F];
+  [rewrite (gsrc_holds cx r f u1 Hs1) in F; discriminate|rewrite (gsrc_holds cx r f u2 Hs2) in F; discriminate].
+Qed.
+
+Lemma c_given_key : forall cx, Pts cx -> forall r p, In p (given_m cx r) -> keyField cx r <> Some (fst p).
+Proof.
+  intros cx [Hw Hi] r p Hp Hk. destruct (given_pairs_src cx r p Hp) as [u [Hin Hs]]. destruct (ixs_of_rule cx u Hin) as [n Hn].
+  destruct (gsrc_info cx r (fst p) u n Hs Hn) as [H1 [H2 [H3 [H4 [H5 H6]]]]].
+  assert (Hkf : keyFld (ctx_decls cx) (rInfo_rec (runInfo (ctx_decls cx) n u)) = Some (fst p)) by (rewrite H4; exact Hk).
+  exact (id_giveval_key _ _ _ _ _ Hi H1 H2 H3 Hkf (eq_sym H5)).
+Qed.
+
 (* ------------------------------------------------------------------------------------------------ the tree-naming points *)
 (* refusal-off-line and record-undeclared: a refusal rule stands at a place of its action's refuses line, and a given record is declared *)
 Definition Pts_names (cx : Ctx) : Prop :=
@@ -543,12 +679,14 @@ Theorem writes_link : forall sp h st c cx, check sp = [] -> read_call sp h st c 
 Proof.
   intros sp h st c cx Hc Hr Hx. pose proof (pts_of_check sp h st c cx Hc Hr) as P. pose proof (names_of_check sp h st c cx Hc Hr) as N.
   split; [exact (c_refuse_on_line cx N)|].
-  unfold WfWrites. refine (conj _ (conj _ (conj _ (conj _ (conj _ _))))).
+  unfold WfWrites. refine (conj _ (conj _ (conj _ (conj _ (conj _ (conj _ (conj _ _))))))).
   - intros x r fld H Hg H0. exact (conj (c_give_declared cx N x r fld H Hg H0) (c_give_key cx P x r fld H Hg H0)).
   - intros r E. exact (c_distinct cx P Hx r E).
   - intros r p H. exact (c_replace_key cx P r p H).
   - intros x r fld H Hg H0. exact (c_give_and_name cx P x r fld H Hg H0).
   - intros x r H Ht H0 Hc0 E. exact (c_takeout_replace cx P Hx x r H Ht H0 Hc0 E).
   - intros ru H H0. exact (c_nowrite cx P Hx ru H H0).
+  - intros r p H. exact (c_given_key cx P r p H).
+  - intros r. exact (c_given_distinct cx P Hx r).
 Qed.
 Print Assumptions writes_link.

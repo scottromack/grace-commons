@@ -196,3 +196,44 @@ Proof. vm_compute. reflexivity. Qed.
 Example optional_blank_writes_line_broken_by_recording_it :
   line_o keeps_writes_named (after interp_o (with_writes [Write_Put (Build_Stored "rec_1" [Build_Cell "fld_1_1" "N1"; Build_Cell "fld_1_2" "x"; Build_Cell "fld_1_3" ""])])) (call MAKE ["x"; ""]) = false.
 Proof. vm_compute. reflexivity. Qed.
+
+(* A give of a value (unit `spec-first: every rule that sets a field is read as a list of fields set`, step 4; credential-meanings.md, 1): in List's Make, which makes the record, a rule
+   gives the new list its author the name. No page says this: it is a plant of the unit's. The new record's one put has the key, each field a rule of the action gives whose condition holds,
+   with its value, and each field no rule names, from the input of its name. *)
+Definition gives_author (cnd : Cnd) : Rule :=
+  Rule_PRun (Run_RDo (Build_RDoArgs "act_1" cnd (Eff_ESet (Build_ESetArgs (Verb_VGive tt) "rec_1" "fld_1_3" (Src_SVal (Val_VRef (Ref_RCarried "inp_1_1"))))))).
+Definition name_is_author : Cnd :=
+  Cnd_CIf (Cond_CCmp (Cmp_CmpOf (Build_CmpOfArgs (Val_VRef (Ref_RCarried "inp_1_1")) (Op_OEq tt) (Val_VRef (Ref_RCarried "inp_1_2"))))).
+Definition lst_gv (cnd : Cnd) : Spec := Build_Spec (spec_lines lst) (spec_entries lst) (spec_rules lst ++ [gives_author cnd]).
+Definition interp_gv (cnd : Cnd) : Build := fun h st c => interpret (lst_gv cnd) h c st.
+Definition form_gv (cnd : Cnd) (b : Build) (c : Call) : bool :=
+  match read_call (lst_gv cnd) host3 store1 c with Some cx => keeps_rule cx (gives_author cnd) (b host3 store1 c) | None => false end.
+Definition line_gv (cnd : Cnd) (f : Ctx -> Outcome -> bool) (b : Build) (c : Call) : bool :=
+  match read_call (lst_gv cnd) host3 store1 c with Some cx => f cx (b host3 store1 c) | None => false end.
+Definition nm (cells : list Cell) : Build := fun _ _ _ => made cells.
+Definition cell3 (a : string) : list Cell := [Build_Cell "fld_1_1" "N1"; Build_Cell "fld_1_2" "x"; Build_Cell "fld_1_3" a].
+
+(* the interpreter puts the new list with the author the rule gives (the name), not the author the call carries *)
+Example giveval_puts_the_value_not_the_input : at_call (interp_gv (Cnd_CNone tt)) (call MAKE ["x"; "y"]) = made (cell3 "x").
+Proof. vm_compute. reflexivity. Qed.
+Example giveval_kept : form_gv (Cnd_CNone tt) (interp_gv (Cnd_CNone tt)) (call MAKE ["x"; "y"]) = true.
+Proof. vm_compute. reflexivity. Qed.
+(* a build that leaves the field out, and one that writes the input where the rule gives another value, break the rule *)
+Example giveval_broken_by_leaving_the_field_out :
+  form_gv (Cnd_CNone tt) (nm [Build_Cell "fld_1_1" "N1"; Build_Cell "fld_1_2" "x"]) (call MAKE ["x"; "y"]) = false.
+Proof. vm_compute. reflexivity. Qed.
+Example giveval_broken_by_writing_the_input : form_gv (Cnd_CNone tt) (nm (cell3 "y")) (call MAKE ["x"; "y"]) = false.
+Proof. vm_compute. reflexivity. Qed.
+(* where the condition holds the field is given; where it fails the rule says nothing, and the writes line says the record has no such field *)
+Example giveval_if_kept_where_it_holds : form_gv name_is_author (interp_gv name_is_author) (call MAKE ["x"; "x"]) = true.
+Proof. vm_compute. reflexivity. Qed.
+Example giveval_if_leaves_the_field_out_where_it_fails : at_call (interp_gv name_is_author) (call MAKE ["x"; "y"]) = made [Build_Cell "fld_1_1" "N1"; Build_Cell "fld_1_2" "x"].
+Proof. vm_compute. reflexivity. Qed.
+Example giveval_if_kept_where_it_fails : form_gv name_is_author (interp_gv name_is_author) (call MAKE ["x"; "y"]) = true.
+Proof. vm_compute. reflexivity. Qed.
+Example giveval_if_writes_line_kept : line_gv name_is_author keeps_writes_named (interp_gv name_is_author) (call MAKE ["x"; "y"]) = true.
+Proof. vm_compute. reflexivity. Qed.
+Example giveval_if_broken_by_writing_the_field_where_it_fails : line_gv name_is_author keeps_writes_named (nm (cell3 "y")) (call MAKE ["x"; "y"]) = false.
+Proof. vm_compute. reflexivity. Qed.
+Example giveval_if_broken_by_leaving_the_field_out_where_it_holds : form_gv name_is_author (nm [Build_Cell "fld_1_1" "N1"; Build_Cell "fld_1_2" "x"]) (call MAKE ["x"; "x"]) = false.
+Proof. vm_compute. reflexivity. Qed.

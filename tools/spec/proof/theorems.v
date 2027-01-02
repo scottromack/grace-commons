@@ -225,7 +225,7 @@ Proof.
   intros cx ru w H. destruct ru as [[x]|c|h|h|l]; try (first [reflexivity | (unfold keeps_rule, keeps_unmeant; simpl; rewrite ?andb_false_r; reflexivity)]). unfold keeps_rule. cbv zeta. destruct (rDoArgs_eff x) as [v|p|y|r|v]; try (exfalso; exact H).
   - unfold keeps_answer. simpl. rewrite ?andb_false_r. reflexivity.
   - destruct (setsOf (Eff_ESet y)) as [|f l]; [unfold keeps_unmeant; simpl; rewrite ?andb_false_r; reflexivity|].
-    apply forallb_forall. intros g _. unfold keeps_set. destruct (fieldSet_becomes g); unfold keeps_give, keeps_replace; simpl; rewrite ?andb_false_r; reflexivity.
+    apply forallb_forall. intros g _. unfold keeps_set. destruct (fieldSet_becomes g); [|destruct (fieldSet_made g)]; unfold keeps_give, keeps_giveval, keeps_replace; simpl; rewrite ?andb_false_r; reflexivity.
   - unfold keeps_takeout. simpl. rewrite ?andb_false_r. reflexivity.
   - unfold keeps_nowrite. simpl. rewrite ?andb_false_r. reflexivity.
 Qed.
@@ -246,15 +246,21 @@ Proof.
     destruct (setsOf (Eff_ESet y)) as [|f [|g l]] eqn:Es; [| |destruct H1].
     + (* no meaning: a give of a value, or a replace with what the host allocates; the check has none of its action *) kr Ee. rewrite Es. unfold keeps_unmeant.
       rewrite ((proj1 Wm) x Hin (ltac:(rewrite Ee; unfold unmeant_eff; rewrite Es; reflexivity))). reflexivity.
-    + destruct f as [r fld b]. destruct b as [u|v]; destruct (refusalOf cx) as [w|] eqn:Ef.
+    + destruct f as [r fld mm b]. destruct b as [u|v]; destruct (refusalOf cx) as [w|] eqn:Ef.
       * refd Ef Ee.
       * (* give *) rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|];
           [|kr Ee; rewrite Es; simpl; unfold keeps_set; simpl; unfold keeps_give; simpl; rewrite ?andb_false_r; reflexivity].
-        kr Ee. rewrite Es. simpl. unfold keeps_set. simpl. rewrite andb_true_r. destruct u. apply give_kept; [assumption|exact Hin|]. unfold is_give. rewrite Ee. rewrite Es. left. reflexivity.
+        destruct u. assert (Hi : In (Build_FieldSet r fld mm (Becomes_Allocated tt)) (setsOf (rDoArgs_eff x))) by (rewrite Ee, Es; left; reflexivity).
+        pose proof (sets_allocated_made _ _ _ _ Hi) as Hm. subst mm.
+        kr Ee. rewrite Es. simpl. unfold keeps_set. simpl. rewrite andb_true_r. apply give_kept; [assumption|exact Hin|]. unfold is_give. rewrite Ee. rewrite Es. left. reflexivity.
       * refd Ef Ee.
-      * (* replace *) rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|];
-          [|kr Ee; rewrite Es; simpl; unfold keeps_set; simpl; unfold keeps_replace; simpl; rewrite ?andb_false_r; reflexivity].
-        kr Ee. rewrite Es. simpl. unfold keeps_set. simpl. rewrite andb_true_r. apply replace_kept; [assumption|exact Hin|]. rewrite Ee. rewrite Es. left. reflexivity.
+      * destruct mm.
+        -- (* give of a value *) rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|];
+             [|kr Ee; rewrite Es; simpl; unfold keeps_set; simpl; unfold keeps_giveval; simpl; rewrite ?andb_false_r; reflexivity].
+           kr Ee. rewrite Es. simpl. unfold keeps_set. simpl. rewrite andb_true_r. apply giveval_kept; [assumption|exact Hin|]. rewrite Ee. rewrite Es. left. reflexivity.
+        -- (* replace *) rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|];
+             [|kr Ee; rewrite Es; simpl; unfold keeps_set; simpl; unfold keeps_replace; simpl; rewrite ?andb_false_r; reflexivity].
+           kr Ee. rewrite Es. simpl. unfold keeps_set. simpl. rewrite andb_true_r. apply replace_kept; [assumption|exact Hin|]. rewrite Ee. rewrite Es. left. reflexivity.
   - (* take out *) destruct (refusalOf cx) as [w|] eqn:Ef.
     + refd Ef Ee.
     + rewrite (run_cx_none cx Ef). unfold oI. destruct (answerOf cx (writesOf cx)) as [ans|]; [|kr Ee; unfold keeps_takeout; simpl; rewrite ?andb_false_r; reflexivity].

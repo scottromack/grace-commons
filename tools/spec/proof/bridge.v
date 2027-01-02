@@ -157,8 +157,20 @@ Proof.
   - apply forallb_congr. intros j. rewrite refusal_holds_is. reflexivity.
 Qed.
 
+Lemma makes_rec_is : forall cx r, meaning.makes_rec cx r = meaning_i.makes_rec cx r.
+Proof.
+  intros cx r. unfold meaning.makes_rec, meaning_i.makes_rec. apply existsb_congr. intros ru. cases ru; try reflexivity.
+  rewrite holds_k_is, sets_of_is. reflexivity.
+Qed.
+
+Lemma keeps_giveval_is : forall cx a c r f v o, meaning.keeps_giveval cx a c r f v o = meaning_i.keeps_giveval cx a c r f v o.
+Proof. intros cx a c r f v o. unfold meaning.keeps_giveval, meaning_i.keeps_giveval. rewrite makes_rec_is. reflexivity. Qed.
+
 Lemma keeps_set_is : forall cx a c f o, meaning.keeps_set cx a c f o = meaning_i.keeps_set cx a c f o.
-Proof. intros cx a c f o. unfold meaning.keeps_set, meaning_i.keeps_set. destruct (fieldSet_becomes f); [apply keeps_give_is|reflexivity]. Qed.
+Proof.
+  intros cx a c f o. unfold meaning.keeps_set, meaning_i.keeps_set. destruct (fieldSet_becomes f) as [u|v]; [apply keeps_give_is|].
+  destruct (fieldSet_made f); [apply keeps_giveval_is|reflexivity].
+Qed.
 
 Lemma keeps_rule_is : forall cx ru o, meaning.keeps_rule cx ru o = meaning_i.keeps_rule cx ru o.
 Proof.

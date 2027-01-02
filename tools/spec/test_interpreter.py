@@ -133,7 +133,7 @@ class Plants(unittest.TestCase):
             differ = [i for i in range(3) if field(t, i) != field(self.term, i)]
             # one part; two where a plant gives an action an input and has one rule name it (the two EXISTS plants), or takes a word off a
             # refuses line and moves the refusals' places in the rules after it
-            self.assertEqual(len(differ), 2 if name.startswith(("EXISTS", "an action with an effect rule", "a read that refuses", "one action gives", "the host gives", "an answer reads a field no rule", "an action gives a record no Term", "a rule's condition leans on a name a line defines")) else 1, f"{name}: parts that differ {differ}")
+            self.assertEqual(len(differ), 2 if name.startswith(("EXISTS", "an action with an effect rule", "a read that refuses", "one action gives", "the host gives", "an answer reads a field no rule", "an action gives a record no Term", "a rule's condition leans on a name a line defines", "two rules give one field of the new record", "a value is given in an action that makes no such record")) else 1, f"{name}: parts that differ {differ}")
             self.assertTrue(expect, name)
 
     def test_each_plant_is_refused_for_a_point_of_its_own_unless_it_is_one_the_unit_before_named(self):
@@ -158,9 +158,11 @@ class Plants(unittest.TestCase):
                                                       "a field the record lacks is blank", "a field the record has is not blank",
                                                       "a record lacking the field a rule replaces", "an answer that carries a field the record lacks",
                                                       "a rename that answers the list's author", "a rename that answers the author of a list that has none", "a page's bounds are counted by the page",
+                                                      "a value given to a field of the new record", "a value given where its condition holds, and the field left out where it fails",
+                                                      "a value that is nothing gives no field", "two rules of one field, exclusive, each with its value",
                                                       "a name defined by another name's line, and no ring", "three answers that cover", "four answers of two atoms that cover", "a conjunction and its denial said as three rules",
                                                       "eight atoms that cover, each rule one more literal"])
-        self.assertEqual(sum(len(c["calls"]) for c in cases), 69)
+        self.assertEqual(sum(len(c["calls"]) for c in cases), 76)
 
     def test_lists_term_has_the_rules_the_grammar_read(self):
         n = len(planted.rules_of(self.term))

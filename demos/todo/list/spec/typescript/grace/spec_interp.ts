@@ -83,11 +83,12 @@ export type Becomes = { readonly tag: "allocated" } | { readonly tag: "value"; r
 
 
 /**
- * a field of a record a rule sets: which record (the one the call names, or the one the action makes), the field, and what it becomes
+ * a field of a record a rule sets: which record (the one the call names, or the one the action makes: made), the field, and what it becomes
  */
 export interface FieldSet {
   readonly rec: string;
   readonly fld: string;
+  readonly made: boolean;
   readonly becomes: Becomes;
 }
 
@@ -1083,7 +1084,7 @@ export function fieldWords (cx: Ctx, r: string, f: string) : any {
 }
 
 /**
- * the cells a new record carries: the key the host allocated and each input the signature spells as a field spells
+ * the cells a new record carries: the key the host allocated, each input the signature spells as a field that no rule of the action gives a value, and each value a rule of the action gives whose condition holds
  */
 export function givenCells (cx: Ctx, r: string, kf: string, k: string) : any {
   function _hoist_grace_spec_interp_givenCells_1 (cx: Ctx, g: FldDecl, v1: Input) : any {
@@ -1113,17 +1114,81 @@ export function givenCells (cx: Ctx, r: string, kf: string, k: string) : any {
   return $mod_core_lib_optionals.match (
     recDecl (cx, r),
     () => ([] as any),
-    (d: any) => $mod_core_lib_lists.concat2 (
-      [{
-        name : kf,
-        value : k}],
-      $mod_core_lib_optionals.givens ($mod_core_lib_lists.map (
-        (g: any) => $mod_core_lib_optionals.match (
-          inputByWords (cx, g.words),
-          () => ({
-            tag : "none"} as any),
-          (i: any) => _hoist_grace_spec_interp_givenCells_1 (cx, g, i)),
-        $mod_core_lib_lists.filter ((g: any) => $mod_core_lib_logic.not (eqStr (g.name, kf)), d.fields)))));
+    (d: any) => $mod_core_lib_lists.foldl (
+      (cs: any, p: any) => replaceCell (cs, p.fld, p.value),
+      $mod_core_lib_lists.concat2 (
+        [{
+          name : kf,
+          value : k}],
+        $mod_core_lib_optionals.givens ($mod_core_lib_lists.map (
+          (g: any) => $mod_core_lib_optionals.match (
+            inputByWords (cx, g.words),
+            () => ({
+              tag : "none"} as any),
+            (i: any) => _hoist_grace_spec_interp_givenCells_1 (cx, g, i)),
+          $mod_core_lib_lists.filter (
+            (g: any) => $mod_core_lib_logic.and ($mod_core_lib_logic.not (eqStr (g.name, kf)), $mod_core_lib_logic.not (givenNamed (cx, r, g.name))),
+            d.fields)))),
+      givenSteps (cx, r)));
+}
+
+/**
+ * a rule of the action, whatever its condition, gives this field of the new record a value
+ */
+export function givenNamed (cx: Ctx, r: string, g: string) : any {
+  function _hoist_grace_spec_interp_givenNamed_1 (v1: Becomes) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "value" :
+        return ((v: any) => true) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.foldl (
+    (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+    false,
+    $mod_core_lib_lists.map (
+      (f: any) => $mod_core_lib_logic.and (eqStr (f.fld, g), _hoist_grace_spec_interp_givenNamed_1 (f.becomes)),
+      $mod_core_lib_lists.bind (
+        actionRules (cx),
+        (x: any) => $mod_core_lib_lists.bind (
+          setsOf (x.eff),
+          (f: any) => $mod_core_lib_logic.ifElse ($mod_core_lib_logic.and (f.made, eqStr (f.rec, r)), () => [f], () => ([] as any))))));
+}
+
+/**
+ * each field of the new record a rule of the action gives a value, whose condition holds, with the text it becomes: a value that is nothing gives none
+ */
+export function givenSteps (cx: Ctx, r: string) : any {
+  function _hoist_grace_spec_interp_givenSteps_1 (cx: Ctx, f: FieldSet, r: string, v1: Becomes) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "value" :
+        return ((v: any) => $mod_core_lib_optionals.match (
+          operandText (operandOf (cx, v)),
+          () => ([] as any),
+          (t: any) => [{
+            rec : r,
+            fld : f.fld,
+            value : t}])) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.bind (
+    actionRules (cx),
+    (x: any) => $mod_core_lib_logic.ifElse (
+      cndHolds (cx, x.cnd),
+      () => $mod_core_lib_lists.bind (
+        setsOf (x.eff),
+        (f: any) => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_logic.and (f.made, eqStr (f.rec, r)),
+          () => _hoist_grace_spec_interp_givenSteps_1 (cx, f, r, f.becomes),
+          () => ([] as any))),
+      () => ([] as any)));
 }
 
 /**
@@ -2066,7 +2131,9 @@ export function replSteps (cx: Ctx) : any {
     actionRules (cx),
     (x: any) => $mod_core_lib_logic.ifElse (
       cndHolds (cx, x.cnd),
-      () => $mod_core_lib_lists.bind (setsOf (x.eff), (f: any) => _hoist_grace_spec_interp_replSteps_1 (cx, f, f.becomes)),
+      () => $mod_core_lib_lists.bind (
+        setsOf (x.eff),
+        (f: any) => $mod_core_lib_logic.ifElse (f.made, () => ([] as any), () => _hoist_grace_spec_interp_replSteps_1 (cx, f, f.becomes))),
       () => ([] as any)));
 }
 
@@ -2152,7 +2219,7 @@ export function sameOp (cx: Ctx, l: Operand, r: Operand) : any {
 }
 
 /**
- * a rule's effect read into its list of fields set: a give of what the host allocates is one, the new record's key; a replace is one, of the record the call names; any other effect gives none (a give of a value and a replace with what the host allocates are no form the interpreter runs)
+ * a rule's effect read into its list of fields set: a give of what the host allocates is one, the new record's key; a give of a value is one, of the new record; a replace is one, of the record the call names; any other effect gives none (a replace with what the host allocates is no form the interpreter runs)
  */
 export function setsOf (e: $type_spec_tree.Eff) : any {
   function _hoist_grace_spec_interp_setsOf_1 (y: $type_spec_tree.ESetArgs, v1: $type_spec_tree.Src) : any {
@@ -2162,8 +2229,17 @@ export function setsOf (e: $type_spec_tree.Eff) : any {
         return ((h: any) => [{
           rec : y.r,
           fld : y.fld,
+          made : true,
           becomes : ({
             tag : "allocated"} as any)}]) ((u as any).value);
+        case "SVal" :
+        return ((v: any) => [{
+          rec : y.r,
+          fld : y.fld,
+          made : true,
+          becomes : ({
+            tag : "value",
+            value : v} as any)}]) ((u as any).value);
         default:
         return ([] as any);
       }
@@ -2176,6 +2252,7 @@ export function setsOf (e: $type_spec_tree.Eff) : any {
         return ((v: any) => [{
           rec : y.r,
           fld : y.fld,
+          made : false,
           becomes : ({
             tag : "value",
             value : v} as any)}]) ((u as any).value);

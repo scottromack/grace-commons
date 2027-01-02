@@ -18,7 +18,7 @@ Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdl
 From Stdlib Require Import micromega.Lia.
 Require Import grace.spec_tree grace.spec_interp grace.spec_data meaning_i reading writes answers theorems.
 Require meaning bridge the_two_theorems.
-Require Import wf_link stores_kept answered_total.
+Require Import wf_link stores_kept answered_total judge_new.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 Definition lst : Spec := grace.spec_data.List.
 Definition rules := spec_rules lst.
@@ -65,7 +65,7 @@ Qed.
 Lemma step_set_off : forall cx l, existsb is_val l = false -> List.flat_map (step_set cx) l = [].
 Proof.
   intros cx l H. induction l as [|f l IH]; [reflexivity|]. simpl in H. apply orb_false_iff in H. destruct H as [H1 H2].
-  simpl. unfold step_set. unfold is_val in H1. destruct (fieldSet_becomes f); [|discriminate H1]. simpl. apply IH, H2.
+  simpl. unfold step_set. unfold is_val in H1. destruct (fieldSet_made f); simpl; [apply IH, H2|]. destruct (fieldSet_becomes f); [|discriminate H1]. simpl. apply IH, H2.
 Qed.
 Lemma pair_set_off : forall cx r l, existsb is_val l = false -> List.flat_map (pair_set cx r) l = [].
 Proof.
@@ -134,7 +134,7 @@ Proof. intros cx H. unfold replRecs. rewrite H. reflexivity. Qed.
 Lemma replRecs_one : forall cx p, replSteps cx = [p] -> replRecs cx = [repl_rec p].
 Proof. intros cx p H. unfold replRecs. rewrite H. reflexivity. Qed.
 
-Lemma sets_x_repl : setsOf (rDoArgs_eff x_repl) = [Build_FieldSet "rec_1" "fld_1_2" (Becomes_Value (Val_VRef (Ref_RCarried "inp_2_2")))].
+Lemma sets_x_repl : setsOf (rDoArgs_eff x_repl) = [Build_FieldSet "rec_1" "fld_1_2" false (Becomes_Value (Val_VRef (Ref_RCarried "inp_2_2")))].
 Proof. reflexivity. Qed.
 
 Lemma step_x_repl : forall cx, step_rule cx (Rule_PRun (Run_RDo x_repl)) =
@@ -178,12 +178,53 @@ Qed.
 Lemma keyField_lst : forall cx, ctx_decls cx = declsOf lst -> keyField cx "rec_1" = Some "fld_1_1".
 Proof. intros cx H. unfold keyField. rewrite H. vm_compute. reflexivity. Qed.
 
-Lemma givenCells_lst : forall cx k t1 t2, ctx_decls cx = declsOf lst -> actDecl_ins (ctx_act cx) = [["name"];["author"]] -> actDecl_opts (ctx_act cx) = [false; false] ->
+(* List gives no value: no rule of it is a give of a value, so no rule names a field of a new record and the new record's cells are the key and the inputs *)
+Definition no_gve (e : Eff) : bool :=
+  match e with
+  | Eff_ESet y => match eSetArgs_verb y, eSetArgs_src y with Verb_VGive _, Src_SVal _ => false | _, _ => true end
+  | _ => true
+  end.
+Definition no_gv (ru : Rule) : bool := match ru with Rule_PRun (Run_RDo x) => no_gve (rDoArgs_eff x) | _ => true end.
+Lemma rules_no_gv : forallb no_gv rules = true.
+Proof. vm_compute. reflexivity. Qed.
+Lemma gv_nil : forall e r, no_gve e = true -> gives_value e r = [].
+Proof. intros e r H. destruct e as [w|p|y|r0|w]; try reflexivity. destruct y as [vb r0 f0 sr]. destruct vb as [vb|vb], sr as [sr|sr]; simpl in H; try discriminate; reflexivity. Qed.
+Lemma lst_gv_nil : forall cx, ctx_rules cx = rules -> forall x r, In (Rule_PRun (Run_RDo x)) (ctx_rules cx) -> gives_value (rDoArgs_eff x) r = [].
+Proof.
+  intros cx Hr x r Hin. rewrite Hr in Hin. pose proof rules_no_gv as H. rewrite forallb_forall in H. specialize (H _ Hin). apply gv_nil. exact H.
+Qed.
+Lemma names_field_lst : forall cx, ctx_rules cx = rules -> forall r f, names_field cx r f = false.
+Proof.
+  intros cx Hr r f. unfold names_field. destruct (existsb _ (ctx_rules cx)) eqn:E; [|reflexivity]. exfalso. apply existsb_exists in E. destruct E as [ru [Hin Hb]].
+  destruct ru as [u|u|u|u|u]; try discriminate. destruct u as [x]. apply andb_prop in Hb. destruct Hb as [_ Hb]. rewrite (lst_gv_nil cx Hr x r Hin) in Hb. discriminate.
+Qed.
+Lemma given_m_lst : forall cx, ctx_rules cx = rules -> forall r, given_m cx r = [].
+Proof.
+  intros cx Hr r. unfold given_m. apply flat_map_nil_all. intros ru Hin. destruct ru as [u|u|u|u|u]; try reflexivity. destruct u as [x].
+  destruct (acts_on cx (rDoArgs_a x) && cnd_holds_m cx (rDoArgs_cnd x)); [|reflexivity]. rewrite (lst_gv_nil cx Hr x r Hin). reflexivity.
+Qed.
+
+(* the inputs recorded as they were before a rule could give a field: the same fixpoint without a name to leave out *)
+Fixpoint recorded0 (cx : Ctx) (kf : string) (fs : list FldDecl) : list Cell :=
+  match fs with
+  | [] => []
+  | g :: rest => if String.eqb (fldDecl_name g) kf then recorded0 cx kf rest
+                 else match kept_text cx g with Some t => Build_Cell (fldDecl_name g) t :: recorded0 cx kf rest | None => recorded0 cx kf rest end
+  end.
+Lemma recorded_0 : forall cx r kf fs, (forall f, names_field cx r f = false) -> recorded cx r kf fs = recorded0 cx kf fs.
+Proof.
+  intros cx r kf fs H. induction fs as [|g rest IH]; [reflexivity|]. simpl. rewrite (H (fldDecl_name g)). rewrite orb_false_r. destruct (String.eqb (fldDecl_name g) kf); [exact IH|].
+  destruct (kept_text cx g); [rewrite IH; reflexivity|exact IH].
+Qed.
+
+Lemma givenCells_lst : forall cx k t1 t2, ctx_rules cx = rules -> ctx_decls cx = declsOf lst -> actDecl_ins (ctx_act cx) = [["name"];["author"]] -> actDecl_opts (ctx_act cx) = [false; false] ->
   ctx_inputs cx = [Input_Text t1; Input_Text t2] ->
   givenCells cx "rec_1" "fld_1_1" k = [Build_Cell "fld_1_1" k; Build_Cell "fld_1_2" t1; Build_Cell "fld_1_3" t2].
 Proof.
-  intros cx k t1 t2 Hd Hi Ho Hs. unfold givenCells, recDecl, inputByWords, optionalByWords. rewrite Hd, Hi, Ho, Hs.
-  vm_compute. reflexivity.
+  intros cx k t1 t2 Hr Hd Hi Ho Hs. rewrite <- new_record_eq. unfold new_record_m. rewrite (given_m_lst cx Hr). simpl. 
+  destruct (recDecl cx "rec_1") as [d|] eqn:Edr; [|unfold recDecl in Edr; rewrite Hd in Edr; vm_compute in Edr; discriminate].
+  rewrite (recorded_0 cx "rec_1" "fld_1_1" _ (names_field_lst cx Hr "rec_1")).
+  unfold recDecl in Edr. rewrite Hd in Edr. vm_compute in Edr. injection Edr as <-. cbn [recDecl_fields recorded0]. unfold kept_text, inputByWords, optionalByWords. rewrite Hi, Ho, Hs. vm_compute. reflexivity.
 Qed.
 
 Definition dflt_act : ActDecl := Build_ActDecl "" "" [] [] [] [].
@@ -342,7 +383,7 @@ Proof.
       destruct (inputs_text2 h st c cx Er) as [t1 [t2 Hi]]; [| exact Ef | exact Hc |].
       { rewrite Hin, Ha. apply callInputs_two. right. left. exact Fi. }
       exists t1, t2. rewrite on_action_name, on_action_name, Ha, Fn. simpl. unfold put_of_give.
-      rewrite Hal. rewrite (givenCells_lst cx _ t1 t2 Hd); [reflexivity| | |exact Hi]. rewrite Ha. exact Fi. rewrite Ha. destruct A_opts as [O0 _]. exact O0.
+      rewrite Hal. rewrite (givenCells_lst cx _ t1 t2 Hr Hd); [reflexivity| | |exact Hi]. rewrite Ha. exact Fi. rewrite Ha. destruct A_opts as [O0 _]. exact O0.
     + (* Rename, no write *)
       destruct F1 as [Fn _]. right. left. split; [rewrite <- Hn; exact Fn|]. left. rewrite on_action_name, on_action_name, Ha, Fn. reflexivity.
     + (* Delete *)
