@@ -263,9 +263,9 @@ Lemma info_replace : forall ds n x r f sr, rDoArgs_eff x = Eff_ESet (Build_ESetA
 Proof.
   intros ds n x r f sr He. unfold runInfo. rewrite He. simpl. repeat split. unfold hydra.core.lib.lists.concat2, hydra.core.lib.lists.cons_. simpl. left. reflexivity.
 Qed.
-Lemma info_give : forall ds n x r f, rDoArgs_eff x = Eff_ESet (Build_ESetArgs (Verb_VGive tt) r f (Src_SHost tt)) ->
+Lemma info_give : forall ds n x r f, In (Build_FieldSet r f (Becomes_Allocated tt)) (setsOf (rDoArgs_eff x)) ->
   rInfo_kind (runInfo ds n (Run_RDo x)) = "give" /\ rInfo_rec (runInfo ds n (Run_RDo x)) = r /\ rInfo_fld (runInfo ds n (Run_RDo x)) = f.
-Proof. intros ds n x r f He. unfold runInfo. rewrite He. simpl. repeat split. Qed.
+Proof. intros ds n x r f Hs. pose proof (sets_allocated_eff _ _ _ Hs) as He. unfold runInfo. rewrite He. simpl. repeat split. Qed.
 Lemma info_takeout : forall ds n x r, rDoArgs_eff x = Eff_ETakeOut r ->
   rInfo_kind (runInfo ds n (Run_RDo x)) = "takeout" /\ rInfo_rec (runInfo ds n (Run_RDo x)) = r /\ In r (rInfo_addr (runInfo ds n (Run_RDo x))).
 Proof. intros ds n x r He. unfold runInfo. rewrite He. simpl. repeat split. left. reflexivity. Qed.
@@ -281,11 +281,12 @@ Definition repl_src (cx : Ctx) (r f : string) (u : Run) : Prop :=
 Lemma rp_shape : forall cx r ru, pair_rule cx r ru = [] \/ exists f t, pair_rule cx r ru = [(f, t)] /\ exists u, ru = Rule_PRun u /\ repl_src cx r f u.
 Proof.
   intros cx r ru. destruct ru as [[x]|c|c|c|c]; try (left; reflexivity). unfold pair_rule.
-  destruct (rDoArgs_eff x) as [w|p|y|r0|w] eqn:Ee; try (left; reflexivity). destruct y as [v r0 f sr]. destruct v as [v|v], sr as [sr|sr]; try (left; reflexivity). destruct v. simpl.
-  destruct (on_action cx (rDoArgs_a x) && String.eqb r0 r && cndHolds cx (rDoArgs_cnd x)) eqn:E; [|left; reflexivity].
-  apply andb_prop in E. destruct E as [E E3]. apply andb_prop in E. destruct E as [E1 E2]. apply String.eqb_eq in E2. subst r0.
-  destruct (operandText (operandOf cx sr)) as [t|]; [|left; reflexivity].
-  right. exists f, t. split; [reflexivity|]. exists (Run_RDo x). split; [reflexivity|]. exists x, sr. repeat split; assumption.
+  destruct (on_action cx (rDoArgs_a x) && cndHolds cx (rDoArgs_cnd x)) eqn:E; [|left; reflexivity]. apply andb_prop in E. destruct E as [E1 E3].
+  pose proof (sets_le1 (rDoArgs_eff x)) as H1. destruct (setsOf (rDoArgs_eff x)) as [|f0 [|g l]] eqn:Es; [left; reflexivity| |destruct H1].
+  destruct f0 as [r0 f b]. destruct b as [u|sr]; simpl; [left; reflexivity|]. unfold pair_set. simpl. destruct (String.eqb r0 r) eqn:E2; [|left; reflexivity].
+  apply String.eqb_eq in E2. subst r0. destruct (operandText (operandOf cx sr)) as [t|]; [|left; reflexivity]. simpl.
+  right. exists f, t. split; [reflexivity|]. exists (Run_RDo x). split; [reflexivity|]. exists x, sr. repeat split; try assumption.
+  apply (sets_value_eff (rDoArgs_eff x) r f sr). rewrite Es. left. reflexivity.
 Qed.
 
 Lemma repl_pairs_src : forall cx r p, In p (repl_pairs cx r) ->
@@ -348,7 +349,7 @@ Lemma names_record_src : forall cx r, names_record cx r = true ->
 Proof.
   intros cx r H. destruct (names_record_in cx r H) as [ru [Hin [[x [-> [Ha Ht]]]|[x [-> [Ha [f [v He]]]]]]]].
   - destruct (ixs_of_rule cx _ Hin) as [n Hn]. destruct (info_takeout (ctx_decls cx) n x r Ht) as [K [R A]]. exists x, n. repeat split; try assumption. right. exact K.
-  - destruct (ixs_of_rule cx _ Hin) as [n Hn]. destruct (info_replace (ctx_decls cx) n x r f (Src_SVal v) He) as [K [R [F A]]]. exists x, n. repeat split; try assumption. left. exact K.
+  - destruct (ixs_of_rule cx _ Hin) as [n Hn]. destruct (info_replace (ctx_decls cx) n x r f (Src_SVal v) (sets_value_eff _ _ _ _ He)) as [K [R [F A]]]. exists x, n. repeat split; try assumption. left. exact K.
 Qed.
 
 Lemma c_give_and_name : forall cx, Pts cx -> forall x r fld, In (Rule_PRun (Run_RDo x)) (ctx_rules cx) -> is_give x r fld -> on_action cx (rDoArgs_a x) = true ->
@@ -457,7 +458,7 @@ Proof.
     destruct (in_act_infos cx (Run_RDo x) m Hm Ha) as [B1 [B2 B3]]. destruct (info_give (ctx_decls cx) m x r fld Hg) as [G1 [G2 G3]].
     destruct (wp_nowrite_effect _ _ _ _ Hw N1 B1 N2 Hk0 B2 (or_intror (or_introl G1))) as [Hc' He].
     destruct (hex_apply cx Hx _ _ _ _ Hn0 Hm Ha0 Ha Hc' He) as [F|F]; [rewrite Hh0 in F; discriminate|].
-    unfold rule_holds in F. unfold is_give in Hg. rewrite Hg in F. simpl in F. rewrite Hc in F. discriminate.
+    unfold rule_holds in F. rewrite (sets_allocated_eff _ _ _ Hg) in F. simpl in F. rewrite Hc in F. discriminate.
   - intros x r Hin Ht Ha Hc. destruct (remove_of cx r) eqn:Er; [exfalso|reflexivity].
     assert (Hno : names_one cx r = true) by (apply remove_names; rewrite Er; discriminate).
     destruct (ixs_of_rule cx _ Hin) as [m Hm]. destruct (in_act_infos cx (Run_RDo x) m Hm Ha) as [B1 [B2 B3]]. destruct (info_takeout (ctx_decls cx) m x r Ht) as [T1 [T2 T3]].

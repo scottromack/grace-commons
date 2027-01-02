@@ -157,22 +157,35 @@ Definition key_text_of (cx : Ctx) (s : Stored) : option string :=
 (* The writes the rules of the action name, for an admitted call. *)
 Definition put_of_give (cx : Ctx) (r fld : string) : Write :=
   Write_Put (Build_Stored r (new_record_m cx r fld (ctx_allocated cx))).
+(* What a rule's effect sets, read once, in the contract's words (unit `spec-first: every rule that sets a field is read as a list of fields set`, step 2): a give of what the
+   host allocates is one field set, the new record's key; a replace with a value is one, of the record the call names; any other effect sets nothing (a give of a value and a
+   replace with what the host allocates are no form the interpreter runs). The interpreter says it again in `setsOf`; bridge.v shows the two agree (`sets_of_is`). *)
+Definition sets_of (e : Eff) : list FieldSet :=
+  match e with
+  | Eff_ESet y =>
+      match eSetArgs_verb y, eSetArgs_src y with
+      | Verb_VGive _, Src_SHost _ => [Build_FieldSet (eSetArgs_r y) (eSetArgs_fld y) (Becomes_Allocated tt)]
+      | Verb_VReplace _, Src_SVal v => [Build_FieldSet (eSetArgs_r y) (eSetArgs_fld y) (Becomes_Value v)]
+      | _, _ => []
+      end
+  | _ => []
+  end.
+
 (* the fields a rule of the action that holds replaces of record r, each with the text it becomes, in the order of the rules: a replacement of a blank or
    a bound is none *)
 Definition repl_pairs (cx : Ctx) (r : string) : list (string * string) :=
   List.flat_map (fun ru =>
       match ru with
       | Rule_PRun (Run_RDo x) =>
-          match rDoArgs_eff x with
-          | Eff_ESet y =>
-              match eSetArgs_verb y, eSetArgs_src y with
-              | Verb_VReplace _, Src_SVal v =>
-                  if on_action cx (rDoArgs_a x) && String.eqb (eSetArgs_r y) r && holds_k cx (rDoArgs_cnd x)
-                  then match operandText (operandOf cx v) with Some t => [(eSetArgs_fld y, t)] | None => [] end else []
-              | _, _ => []
-              end
-          | _ => []
-          end
+          if on_action cx (rDoArgs_a x) && holds_k cx (rDoArgs_cnd x)
+          then List.flat_map (fun f =>
+                   match fieldSet_becomes f with
+                   | Becomes_Value v =>
+                       if String.eqb (fieldSet_rec f) r
+                       then match operandText (operandOf cx v) with Some t => [(fieldSet_fld f, t)] | None => [] end else []
+                   | Becomes_Allocated _ => []
+                   end) (sets_of (rDoArgs_eff x))
+          else []
       | _ => []
       end) (ctx_rules cx).
 Definition replacement (cx : Ctx) (r f : string) : option string :=
@@ -214,6 +227,13 @@ Definition keeps_replace (cx : Ctx) (a : string) (r f : string) (v : Val) (c : b
    no such rule is of the call's action (WfMeant, theorems.v). *)
 Definition keeps_unmeant (cx : Ctx) (a : string) (c : bool) (o : Outcome) : bool :=
   if on_action cx a && c && answered o then false else true.
+(* a field set on a rule's list (step 2 of `spec-first: every rule that sets a field is read as a list of fields set`): what the host allocated is the put of the new record,
+   a value is the record as the call found it with the field changed. *)
+Definition keeps_set (cx : Ctx) (a : string) (c : bool) (f : FieldSet) (o : Outcome) : bool :=
+  match fieldSet_becomes f with
+  | Becomes_Allocated _ => keeps_give cx a c (fieldSet_rec f) (fieldSet_fld f) o
+  | Becomes_Value v => keeps_replace cx a (fieldSet_rec f) (fieldSet_fld f) v c o
+  end.
 (* MUST take out the record: the record the call names is among the writes taken out. *)
 Definition keeps_takeout (cx : Ctx) (a : string) (c : bool) (r : string) (o : Outcome) : bool :=
   if on_action cx a && c && answered o then has_opt_write cx o (remove_of cx r) else true.
@@ -225,16 +245,15 @@ Definition keeps_nowrite (cx : Ctx) (a : string) (c : bool) (o : Outcome) : bool
 Definition named_writes (cx : Ctx) : list Write :=
   List.flat_map (fun ru => match ru with
                            | Rule_PRun (Run_RDo x) =>
-                               match rDoArgs_eff x with
-                               | Eff_ESet y =>
-                                   match eSetArgs_verb y, eSetArgs_src y with
-                                   | Verb_VGive _, Src_SHost _ => if on_action cx (rDoArgs_a x) && holds_k cx (rDoArgs_cnd x) then [put_of_give cx (eSetArgs_r y) (eSetArgs_fld y)] else []
-                                   | Verb_VReplace _, Src_SVal _ => match put_of_replace cx (eSetArgs_r y) with Some w => if on_action cx (rDoArgs_a x) then [w] else [] | None => [] end
-                                   | _, _ => []
-                                   end
-                               | Eff_ETakeOut r => if on_action cx (rDoArgs_a x) && holds_k cx (rDoArgs_cnd x) then (match remove_of cx r with Some w => [w] | None => [] end) else []
-                               | _ => []
-                               end
+                               (List.flat_map (fun f =>
+                                   match fieldSet_becomes f with
+                                   | Becomes_Allocated _ => if on_action cx (rDoArgs_a x) && holds_k cx (rDoArgs_cnd x) then [put_of_give cx (fieldSet_rec f) (fieldSet_fld f)] else []
+                                   | Becomes_Value _ => match put_of_replace cx (fieldSet_rec f) with Some w => if on_action cx (rDoArgs_a x) then [w] else [] | None => [] end
+                                   end) (sets_of (rDoArgs_eff x))
+                                ++ match rDoArgs_eff x with
+                                   | Eff_ETakeOut r => if on_action cx (rDoArgs_a x) && holds_k cx (rDoArgs_cnd x) then (match remove_of cx r with Some w => [w] | None => [] end) else []
+                                   | _ => []
+                                   end)%list
                            | _ => []
                            end) (ctx_rules cx).
 Definition keeps_writes_named (cx : Ctx) (o : Outcome) : bool :=
@@ -290,11 +309,9 @@ Definition keeps_rule (cx : Ctx) (ru : Rule) (o : Outcome) : bool :=
       | Eff_ERefuse w => keeps_refuse cx a k w o
       | Eff_EAnswer p => keeps_answer cx a (holds_k cx k) p o
       | Eff_ESet y =>
-          match eSetArgs_verb y, eSetArgs_src y with
-          | Verb_VGive _, Src_SHost _ => keeps_give cx a (holds_k cx k) (eSetArgs_r y) (eSetArgs_fld y) o
-          | Verb_VReplace _, Src_SVal v => keeps_replace cx a (eSetArgs_r y) (eSetArgs_fld y) v (holds_k cx k) o
-          | Verb_VGive _, Src_SVal _ => keeps_unmeant cx a (holds_k cx k) o     (* a give of a value: no form of the interpreter runs it, and it is no write: false on an admitted call of its action, and the check refuses it (form-without-a-meaning) *)
-          | Verb_VReplace _, Src_SHost _ => keeps_unmeant cx a (holds_k cx k) o     (* a replace with what the host allocates: no form of the interpreter runs it: false on an admitted call of its action, and the check refuses it (form-without-a-meaning) *)
+          match sets_of (Eff_ESet y) with
+          | [] => keeps_unmeant cx a (holds_k cx k) o     (* a give of a value, or a replace with what the host allocates: no form of the interpreter runs it, and it is no write: false on an admitted call of its action, and the check refuses it (form-without-a-meaning) *)
+          | l => forallb (fun f => keeps_set cx a (holds_k cx k) f o) l
           end
       | Eff_ETakeOut r => keeps_takeout cx a (holds_k cx k) r o
       | Eff_ENoWrite _ => keeps_nowrite cx a (holds_k cx k) o

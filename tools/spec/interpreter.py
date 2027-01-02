@@ -143,6 +143,10 @@ def types() -> list[dict]:
         tdef("Cell", {"record": [fld("name", S), fld("value", S)]}, "a field of a stored record: the field's constant and its value"),
         tdef("Stored", {"record": [fld("rec", S), fld("cells", L(TY("Cell")))]}, "a record in the store: the record's constant and its cells"),
         tdef("Repl", {"record": [fld("rec", S), fld("fld", S), fld("value", S)]}, "a field of a record a rule replaces: the record, the field, the text it becomes"),
+        tdef("Becomes", {"union": [fld("allocated", UNIT), fld("value", TT("Val"))]},
+             "what a field set becomes: the id the host allocated, or the value a rule gives it"),
+        tdef("FieldSet", {"record": [fld("rec", S), fld("fld", S), fld("becomes", TY("Becomes"))]},
+             "a field of a record a rule sets: which record (the one the call names, or the one the action makes), the field, and what it becomes"),
         tdef("Removal", {"record": [fld("rec", S), fld("key", S)]}, "a record taken out: its constant and its key"),
         tdef("Write", {"union": [fld("put", TY("Stored")), fld("remove", TY("Removal"))]}, "what a call writes: put a record, take one out"),
         tdef("Found", {"record": [fld("member", S), fld("values", L(S))]}, "an answer that carries fields: the member and the values, in the signature's order"),
@@ -728,18 +732,28 @@ def run2_defs() -> list[dict]:
                  "a cell replaced: the record's own cell of that field changed, or the cell put at its end where the record has none"))
     step = lambda r_, f_, v_: match(call("operandText", call("operandOf", cx, v_)), lst(), "t", S,
                                     match(call("addressed", cx, r_), lst(), "s", TY("Stored"), lst(rec("Repl", rec=r_, fld=f_, value=V("t")))))
+    out.append(F("setsOf", [("e", TT("Eff"))], L(TY("FieldSet")),
+                 tcases("Eff", V("e"), [
+                     ("ESet", "y", TT("ESetArgs"), tcases("Verb", tget("ESetArgs", "verb", V("y")), [
+                         ("VGive", "u", UNIT, tcases("Src", tget("ESetArgs", "src", V("y")), [
+                             ("SHost", "h", UNIT, lst(rec("FieldSet", rec=tget("ESetArgs", "r", V("y")), fld=tget("ESetArgs", "fld", V("y")),
+                                                          becomes=inj("Becomes", "allocated"))))], default=lst())),
+                         ("VReplace", "u", UNIT, tcases("Src", tget("ESetArgs", "src", V("y")), [
+                             ("SVal", "v", TT("Val"), lst(rec("FieldSet", rec=tget("ESetArgs", "r", V("y")), fld=tget("ESetArgs", "fld", V("y")),
+                                                              becomes=inj("Becomes", "value", V("v")))))], default=lst()))],
+                                                  default=lst()))],
+                       default=lst()),
+                 "a rule's effect read into its list of fields set: a give of what the host allocates is one, the new record's key; a replace is one, of the record the call names; "
+                 "any other effect gives none (a give of a value and a replace with what the host allocates are no form the interpreter runs)"))
     out.append(F("replSteps", [("cx", TY("Ctx"))], L(TY("Repl")),
                  prim("lists.bind", call("actionRules", cx), lam("x", TT("RDoArgs"),
                      ite(call("cndHolds", cx, tget("RDoArgs", "cnd", V("x"))),
-                         tcases("Eff", tget("RDoArgs", "eff", V("x")), [
-                             ("ESet", "y", TT("ESetArgs"), tcases("Verb", tget("ESetArgs", "verb", V("y")), [
-                                 ("VReplace", "u", UNIT, tcases("Src", tget("ESetArgs", "src", V("y")), [
-                                     ("SVal", "v", TT("Val"), step(tget("ESetArgs", "r", V("y")), tget("ESetArgs", "fld", V("y")), V("v")))],
-                                                              default=lst()))],
-                                                                  default=lst()))],
-                                default=lst()),
+                         prim("lists.bind", call("setsOf", tget("RDoArgs", "eff", V("x"))), lam("f", TY("FieldSet"),
+                             cases(f"{NS}.Becomes", get("FieldSet", "becomes", V("f")), [
+                                 ("value", "v", TT("Val"), step(get("FieldSet", "rec", V("f")), get("FieldSet", "fld", V("f")), V("v")))],
+                                   default=lst()))),
                          lst()))),
-                 "each field a rule of the action replaces whose condition holds, with the text it becomes: every value and condition read from the record as the call found it"))
+                 "each field a rule of the action sets to a value whose condition holds, with the text it becomes: every value and condition read from the record as the call found it"))
     out.append(F("replRecs", [("cx", TY("Ctx"))], L(S),
                  prim("lists.foldl", lam("acc", L(S), lam("p", TY("Repl"),
                                                           ite(any_of(prim("lists.map", lam("y", S, eqs(V("y"), get("Repl", "rec", V("p")))), V("acc"))), V("acc"),
@@ -754,23 +768,23 @@ def run2_defs() -> list[dict]:
     out.append(F("writesOf", [("cx", TY("Ctx"))], L(TY("Write")),
                  prim("lists.concat2", prim("lists.bind", call("actionRules", cx), lam("x", TT("RDoArgs"),
                      ite(call("cndHolds", cx, tget("RDoArgs", "cnd", V("x"))),
-                         tcases("Eff", tget("RDoArgs", "eff", V("x")), [
-                             ("ESet", "y", TT("ESetArgs"), tcases("Verb", tget("ESetArgs", "verb", V("y")), [
-                                 ("VGive", "u", UNIT, tcases("Src", tget("ESetArgs", "src", V("y")), [
-                                     ("SHost", "h", UNIT,
-                                      lst(inj("Write", "put", rec("Stored", rec=tget("ESetArgs", "r", V("y")),
-                                                                   cells=call("givenCells", cx, tget("ESetArgs", "r", V("y")), tget("ESetArgs", "fld", V("y")),
-                                                                              get("Ctx", "allocated", cx))))))],
-                                                              default=lst()))],
-                                                                  default=lst())),
-                             ("ETakeOut", "rc", S,
-                              match(call("keyText", cx, V("rc")), lst(), "k", S,
-                                    match(call("storedFor", cx, V("rc"), V("k")), lst(), "s", TY("Stored"),
-                                          lst(inj("Write", "remove", rec("Removal", rec=V("rc"), key=V("k")))))))],
-                                default=lst()),
+                         prim("lists.concat2",
+                              prim("lists.bind", call("setsOf", tget("RDoArgs", "eff", V("x"))), lam("f", TY("FieldSet"),
+                                  cases(f"{NS}.Becomes", get("FieldSet", "becomes", V("f")), [
+                                      ("allocated", "u", UNIT,
+                                       lst(inj("Write", "put", rec("Stored", rec=get("FieldSet", "rec", V("f")),
+                                                                    cells=call("givenCells", cx, get("FieldSet", "rec", V("f")), get("FieldSet", "fld", V("f")),
+                                                                               get("Ctx", "allocated", cx))))))],
+                                        default=lst()))),
+                              tcases("Eff", tget("RDoArgs", "eff", V("x")), [
+                                  ("ETakeOut", "rc", S,
+                                   match(call("keyText", cx, V("rc")), lst(), "k", S,
+                                         match(call("storedFor", cx, V("rc"), V("k")), lst(), "s", TY("Stored"),
+                                               lst(inj("Write", "remove", rec("Removal", rec=V("rc"), key=V("k")))))))],
+                                     default=lst())),
                          lst()))),
                                   prim("lists.bind", call("replRecs", cx), lam("r", S, call("replacedPut", cx, V("r"))))),
-                 "every effect rule of the action whose condition holds, as a write: a record given or taken out as the rule says, a record replaced in is put once"))
+                 "every effect rule of the action whose condition holds, as a write: a record given as its list of fields set says, or taken out, a record replaced in is put once"))
     return out
 
 

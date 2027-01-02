@@ -235,7 +235,7 @@ Lemma give_put_in : forall cx x r fld, In (Rule_PRun (Run_RDo x)) (ctx_rules cx)
   In (put_of_give cx r fld) (writesOf cx).
 Proof.
   intros cx x r fld Hin Hg Ha Hc. rewrite writesOf_split. apply in_or_app. left. apply in_flat_map. exists (Rule_PRun (Run_RDo x)). split; [exact Hin|].
-  unfold eff_rule. rewrite Ha. unfold eff_do. rewrite Hc. unfold is_give in Hg. rewrite Hg. simpl. left. reflexivity.
+  unfold eff_rule. rewrite Ha. unfold eff_do. rewrite Hc. apply in_or_app. left. apply in_flat_map. exists (Build_FieldSet r fld (Becomes_Allocated tt)). split; [exact Hg|]. simpl. left. reflexivity.
 Qed.
 
 Theorem answered_of_readable : forall cx, WfWrites cx -> WfCover cx -> Carrying cx -> GivesCarry cx -> GivesText cx -> InCount cx -> Readable cx ->
@@ -1018,7 +1018,7 @@ Proof.
   intros ds rs g H Hk. destruct (infos_inv ds rs g H) as [n [u [Hn Hg]]]. subst g. apply ixs_snd in Hn. simpl in Hn.
   destruct u as [x]. unfold runInfo in Hk. destruct (rDoArgs_eff x) as [w|p|y|r|w] eqn:Ee; simpl in Hk; try discriminate Hk.
   destruct y as [v r f sr]. destruct v as [v|v], sr as [sr|sr]; simpl in Hk; try discriminate Hk.
-  exists x, r, f. split; [exact Hn|]. split; [unfold is_give; rewrite Ee; destruct v, sr; reflexivity|]. unfold runInfo. rewrite Ee. simpl. split; [reflexivity|]. split; [reflexivity|].
+  exists x, r, f. split; [exact Hn|]. split; [unfold is_give; rewrite Ee; destruct v, sr; simpl; left; reflexivity|]. unfold runInfo. rewrite Ee. simpl. split; [reflexivity|]. split; [reflexivity|].
   split; [|reflexivity]. rewrite <- cndLits_srcs. destruct v, sr. simpl. unfold hydra.core.lib.lists.concat2. rewrite app_nil_r. reflexivity.
 Qed.
 

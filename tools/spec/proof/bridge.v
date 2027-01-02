@@ -64,11 +64,16 @@ Ltac eff x := destruct (rDoArgs_eff x) as [w|p|y|r|w]; try (destruct y as [v r f
 Lemma put_of_give_is : forall cx r fld, meaning.put_of_give cx r fld = meaning_i.put_of_give cx r fld.
 Proof. intros cx r fld. unfold meaning.put_of_give, meaning_i.put_of_give. rewrite new_record_eq. reflexivity. Qed.
 
+(* what a rule's effect sets is the same list in the contract's words and in the interpreter's `setsOf` (step 2 of `spec-first: every rule that sets a field is read as a list of fields set`) *)
+Lemma sets_of_is : forall e, meaning.sets_of e = setsOf e.
+Proof.
+  intros e. unfold meaning.sets_of, setsOf. destruct e as [w|p|y|r|w]; try reflexivity.
+Qed.
+
 Lemma repl_pairs_is : forall cx r, meaning.repl_pairs cx r = meaning_i.repl_pairs cx r.
 Proof.
   intros cx r. unfold meaning.repl_pairs, meaning_i.repl_pairs. apply flat_map_ext. intros ru. cases ru; try reflexivity.
-  destruct (rDoArgs_eff x) as [w|p|y|r0|w]; try reflexivity. destruct y as [v r0 f sr]. destruct v as [v|v], sr as [sr|sr]; try reflexivity.
-  simpl. rewrite holds_k_is. reflexivity.
+  rewrite holds_k_is, sets_of_is. reflexivity.
 Qed.
 
 Lemma replacement_is : forall cx r f, meaning.replacement cx r f = meaning_i.replacement cx r f.
@@ -91,11 +96,8 @@ Qed.
 Lemma named_writes_is : forall cx, meaning.named_writes cx = meaning_i.named_writes cx.
 Proof.
   intros cx. unfold meaning.named_writes, meaning_i.named_writes. apply flat_map_ext. intros ru. cases ru; try reflexivity.
-  destruct (rDoArgs_eff x) as [w|p|y|r|w]; try reflexivity.
-  - destruct y as [v r f sr]. destruct v as [v|v], sr as [sr|sr]; try reflexivity.
-    + cbn. rewrite holds_k_is, put_of_give_is. reflexivity.
-    + cbn. rewrite put_of_replace_is. reflexivity.
-  - cbn. rewrite holds_k_is. reflexivity.
+  rewrite sets_of_is, holds_k_is. f_equal.
+  apply flat_map_ext. intros f. destruct (fieldSet_becomes f) as [u|v]; [rewrite put_of_give_is|rewrite put_of_replace_is]; reflexivity.
 Qed.
 
 Lemma keeps_writes_named_is : forall cx o, meaning.keeps_writes_named cx o = meaning_i.keeps_writes_named cx o.
@@ -155,17 +157,17 @@ Proof.
   - apply forallb_congr. intros j. rewrite refusal_holds_is. reflexivity.
 Qed.
 
+Lemma keeps_set_is : forall cx a c f o, meaning.keeps_set cx a c f o = meaning_i.keeps_set cx a c f o.
+Proof. intros cx a c f o. unfold meaning.keeps_set, meaning_i.keeps_set. destruct (fieldSet_becomes f); [apply keeps_give_is|reflexivity]. Qed.
+
 Lemma keeps_rule_is : forall cx ru o, meaning.keeps_rule cx ru o = meaning_i.keeps_rule cx ru o.
 Proof.
   intros cx ru o. unfold meaning.keeps_rule, meaning_i.keeps_rule. cases ru; try reflexivity.
   destruct (rDoArgs_eff x) as [w|p|y|r|w]; cbn zeta.
   - apply keeps_refuse_is.
   - rewrite holds_k_is. apply keeps_answer_is.
-  - destruct y as [v r f sr]. destruct v as [v|v], sr as [sr|sr]; try reflexivity.
-    + rewrite holds_k_is. apply keeps_give_is.
-    + rewrite holds_k_is. reflexivity.
-    + rewrite holds_k_is. reflexivity.
-    + rewrite holds_k_is. reflexivity.
+  - rewrite sets_of_is, holds_k_is. destruct (setsOf (Eff_ESet y)) as [|f l]; [reflexivity|].
+    apply forallb_congr. intros g. apply keeps_set_is.
   - rewrite holds_k_is. reflexivity.
   - rewrite holds_k_is. reflexivity.
 Qed.

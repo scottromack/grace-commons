@@ -77,6 +77,22 @@ export interface Repl {
 
 
 /**
+ * what a field set becomes: the id the host allocated, or the value a rule gives it
+ */
+export type Becomes = { readonly tag: "allocated" } | { readonly tag: "value"; readonly value: $type_spec_tree.Val };
+
+
+/**
+ * a field of a record a rule sets: which record (the one the call names, or the one the action makes), the field, and what it becomes
+ */
+export interface FieldSet {
+  readonly rec: string;
+  readonly fld: string;
+  readonly becomes: Becomes;
+}
+
+
+/**
  * a record taken out: its constant and its key
  */
 export interface Removal {
@@ -2024,43 +2040,23 @@ export function replRecs (cx: Ctx) : any {
 }
 
 /**
- * each field a rule of the action replaces whose condition holds, with the text it becomes: every value and condition read from the record as the call found it
+ * each field a rule of the action sets to a value whose condition holds, with the text it becomes: every value and condition read from the record as the call found it
  */
 export function replSteps (cx: Ctx) : any {
-  function _hoist_grace_spec_interp_replSteps_1 (cx: Ctx, y: $type_spec_tree.ESetArgs, v1: $type_spec_tree.Src) : any {
+  function _hoist_grace_spec_interp_replSteps_1 (cx: Ctx, f: FieldSet, v1: Becomes) : any {
     return ((u) => {
       switch ((u as any).tag) {
-        case "SVal" :
+        case "value" :
         return ((v: any) => $mod_core_lib_optionals.match (
           operandText (operandOf (cx, v)),
           () => ([] as any),
           (t: any) => $mod_core_lib_optionals.match (
-            addressed (cx, y.r),
+            addressed (cx, f.rec),
             () => ([] as any),
             (s: any) => [{
-              rec : y.r,
-              fld : y.fld,
+              rec : f.rec,
+              fld : f.fld,
               value : t}]))) ((u as any).value);
-        default:
-        return ([] as any);
-      }
-    }) (v1);
-  }
-  function _hoist_grace_spec_interp_replSteps_2 (cx: Ctx, y: $type_spec_tree.ESetArgs, v1: $type_spec_tree.Verb) : any {
-    return ((u) => {
-      switch ((u as any).tag) {
-        case "VReplace" :
-        return ((u: any) => _hoist_grace_spec_interp_replSteps_1 (cx, y, y.src)) ((u as any).value);
-        default:
-        return ([] as any);
-      }
-    }) (v1);
-  }
-  function _hoist_grace_spec_interp_replSteps_3 (cx: Ctx, v1: $type_spec_tree.Eff) : any {
-    return ((u) => {
-      switch ((u as any).tag) {
-        case "ESet" :
-        return ((y: any) => _hoist_grace_spec_interp_replSteps_2 (cx, y, y.verb)) ((u as any).value);
         default:
         return ([] as any);
       }
@@ -2068,7 +2064,10 @@ export function replSteps (cx: Ctx) : any {
   }
   return $mod_core_lib_lists.bind (
     actionRules (cx),
-    (x: any) => $mod_core_lib_logic.ifElse (cndHolds (cx, x.cnd), () => _hoist_grace_spec_interp_replSteps_3 (cx, x.eff), () => ([] as any)));
+    (x: any) => $mod_core_lib_logic.ifElse (
+      cndHolds (cx, x.cnd),
+      () => $mod_core_lib_lists.bind (setsOf (x.eff), (f: any) => _hoist_grace_spec_interp_replSteps_1 (cx, f, f.becomes)),
+      () => ([] as any)));
 }
 
 /**
@@ -2150,6 +2149,61 @@ export function sameOp (cx: Ctx, l: Operand, r: Operand) : any {
       return false;
     }
   }) (r);
+}
+
+/**
+ * a rule's effect read into its list of fields set: a give of what the host allocates is one, the new record's key; a replace is one, of the record the call names; any other effect gives none (a give of a value and a replace with what the host allocates are no form the interpreter runs)
+ */
+export function setsOf (e: $type_spec_tree.Eff) : any {
+  function _hoist_grace_spec_interp_setsOf_1 (y: $type_spec_tree.ESetArgs, v1: $type_spec_tree.Src) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "SHost" :
+        return ((h: any) => [{
+          rec : y.r,
+          fld : y.fld,
+          becomes : ({
+            tag : "allocated"} as any)}]) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_setsOf_2 (y: $type_spec_tree.ESetArgs, v1: $type_spec_tree.Src) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "SVal" :
+        return ((v: any) => [{
+          rec : y.r,
+          fld : y.fld,
+          becomes : ({
+            tag : "value",
+            value : v} as any)}]) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_setsOf_3 (y: $type_spec_tree.ESetArgs, v1: $type_spec_tree.Verb) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VGive" :
+        return ((u: any) => _hoist_grace_spec_interp_setsOf_1 (y, y.src)) ((u as any).value);
+        case "VReplace" :
+        return ((u: any) => _hoist_grace_spec_interp_setsOf_2 (y, y.src)) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "ESet" :
+      return ((y: any) => _hoist_grace_spec_interp_setsOf_3 (y, y.verb)) ((u as any).value);
+      default:
+      return ([] as any);
+    }
+  }) (e);
 }
 
 /**
@@ -2372,38 +2426,26 @@ export function unreadForms (sp: Spec) : any {
 }
 
 /**
- * every effect rule of the action whose condition holds, as a write: a record given or taken out as the rule says, a record replaced in is put once
+ * every effect rule of the action whose condition holds, as a write: a record given as its list of fields set says, or taken out, a record replaced in is put once
  */
 export function writesOf (cx: Ctx) : any {
-  function _hoist_grace_spec_interp_writesOf_1 (cx: Ctx, y: $type_spec_tree.ESetArgs, v1: $type_spec_tree.Src) : any {
+  function _hoist_grace_spec_interp_writesOf_1 (cx: Ctx, f: FieldSet, v1: Becomes) : any {
     return ((u) => {
       switch ((u as any).tag) {
-        case "SHost" :
-        return ((h: any) => [({
+        case "allocated" :
+        return ((u: any) => [({
           tag : "put",
           value : {
-            rec : y.r,
-            cells : givenCells (cx, y.r, y.fld, cx.allocated)}} as any)]) ((u as any).value);
+            rec : f.rec,
+            cells : givenCells (cx, f.rec, f.fld, cx.allocated)}} as any)]) ((u as any).value);
         default:
         return ([] as any);
       }
     }) (v1);
   }
-  function _hoist_grace_spec_interp_writesOf_2 (cx: Ctx, y: $type_spec_tree.ESetArgs, v1: $type_spec_tree.Verb) : any {
+  function _hoist_grace_spec_interp_writesOf_2 (cx: Ctx, v1: $type_spec_tree.Eff) : any {
     return ((u) => {
       switch ((u as any).tag) {
-        case "VGive" :
-        return ((u: any) => _hoist_grace_spec_interp_writesOf_1 (cx, y, y.src)) ((u as any).value);
-        default:
-        return ([] as any);
-      }
-    }) (v1);
-  }
-  function _hoist_grace_spec_interp_writesOf_3 (cx: Ctx, v1: $type_spec_tree.Eff) : any {
-    return ((u) => {
-      switch ((u as any).tag) {
-        case "ESet" :
-        return ((y: any) => _hoist_grace_spec_interp_writesOf_2 (cx, y, y.verb)) ((u as any).value);
         case "ETakeOut" :
         return ((rc: any) => $mod_core_lib_optionals.match (
           keyText (cx, rc),
@@ -2424,6 +2466,11 @@ export function writesOf (cx: Ctx) : any {
   return $mod_core_lib_lists.concat2 (
     $mod_core_lib_lists.bind (
       actionRules (cx),
-      (x: any) => $mod_core_lib_logic.ifElse (cndHolds (cx, x.cnd), () => _hoist_grace_spec_interp_writesOf_3 (cx, x.eff), () => ([] as any))),
+      (x: any) => $mod_core_lib_logic.ifElse (
+        cndHolds (cx, x.cnd),
+        () => $mod_core_lib_lists.concat2 (
+          $mod_core_lib_lists.bind (setsOf (x.eff), (f: any) => _hoist_grace_spec_interp_writesOf_1 (cx, f, f.becomes)),
+          _hoist_grace_spec_interp_writesOf_2 (cx, x.eff)),
+        () => ([] as any))),
     $mod_core_lib_lists.bind (replRecs (cx), (r: any) => replacedPut (cx, r)));
 }
