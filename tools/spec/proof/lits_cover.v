@@ -1,8 +1,8 @@
 (* lits_cover.v: the other half of lits.v (unit `spec-first: what each rule form means, the two theorems, and List checked, in Rocq`, step 4a/5).
-   lits.v says that two literals of one atom with opposite signs are not both true. Here: they are not both false. Where the check finds two
-   canonical rules of an action whose literal lists are each one literal and denials of one another (its `complement`), one of the two rules is
-   in force on every call. A refusal is left out: a refusal's condition is held only where no input it reads is bad (`condHeld`), so two
-   refusals that are each other's complement are both silent on a bad input. Written by hand, once. *)
+   lits.v says that two literals of one atom with opposite signs are not both true. Here: they are not both false (src_cover), and what a rule of one
+   literal, or of a condition whose literals are all true, says of a call. answers_cases.v builds on them: where an action's answer rules cover every way
+   of giving their atoms yes or no, one of them is in force. (Until the unit `spec-first: an action with three answers or more is shown covered, case by
+   case` this file held `lits_cover`, the rule for two answer rules that are each other's denial; the cover by cases takes it in.) Written by hand, once. *)
 Require Import Stdlib.Strings.String Stdlib.Strings.Ascii Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool hydra.lib.base.
 From Stdlib Require Import micromega.Lia.
 Require Import grace.spec_tree grace.spec_interp grace.spec_check grace.spec_data meaning_i reading iface lits.
@@ -81,35 +81,3 @@ Proof.
   - simpl in Hs, Hc. rewrite Ea in Hs. exact (Hrep (rDoArgs_cnd x) r Hs Hc).
   - simpl in Hs, Hc. rewrite app_nil_r in Hs. apply cnd_single. exact Hs.
 Qed.
-
-Lemma complement_single : forall a b, complement a b = true ->
-  exists x y, a = [x] /\ b = [y] /\ exclusive a b = true.
-Proof.
-  intros a b H. unfold complement in H. unfold hydra.core.lib.logic.and in H. apply andb_prop in H. destruct H as [H Hx].
-  apply andb_prop in H. destruct H as [Ha Hb]. rewrite eqZ_spec in Ha, Hb. apply Z.eqb_eq in Ha, Hb.
-  unfold hydra.core.lib.lists.length in Ha, Hb.
-  destruct a as [|x [|x' a']]; simpl in Ha; try lia. destruct b as [|y [|y' b']]; simpl in Hb; try lia.
-  exists x, y. auto.
-Qed.
-
-(* THE LITERALS' OTHER HALF: of two canonical rules of the call's action, neither a refusal, whose literals are one each and each other's denial,
-   one is in force *)
-Theorem lits_cover : forall sp h st c cx, read_call sp h st c = Some cx ->
-  forall n1 u1 n2 u2, In (Rule_PRun u1) (ctx_rules cx) -> In (Rule_PRun u2) (ctx_rules cx) ->
-    on_action cx (run_act u1) = true -> on_action cx (run_act u2) = true -> is_refuse u1 = false -> is_refuse u2 = false ->
-    rInfo_canon (info_of cx n1 u1) = true -> rInfo_canon (info_of cx n2 u2) = true ->
-    complement (rInfo_lits (info_of cx n1 u1)) (rInfo_lits (info_of cx n2 u2)) = true ->
-    rule_holds cx u1 = true \/ rule_holds cx u2 = true.
-Proof.
-  intros sp h st c cx Hr n1 u1 n2 u2 In1 In2 A1 A2 R1 R2 C1 C2 Cm.
-  destruct (read_call_facts sp h st c cx Hr) as [Hd [Hru _]].
-  unfold info_of in Cm. rewrite !info_lits in Cm.
-  destruct (complement_single _ _ Cm) as [x [y [Ex [Ey Hx]]]].
-  destruct (run_srcs (ctx_decls cx) u1) as [|s1 [|s1' r1]] eqn:Es1; simpl in Ex; try discriminate.
-  destruct (run_srcs (ctx_decls cx) u2) as [|s2 [|s2' r2]] eqn:Es2; simpl in Ey; try discriminate.
-  injection Ex as <-. injection Ey as <-.
-  destruct (exclusive_find _ _ Hx) as [x [y [Hx' [Hy' [Ea Ep]]]]]. simpl in Hx', Hy'. destruct Hx' as [<-|[]]. destruct Hy' as [<-|[]].
-  rewrite (rule_holds_single sp h st c cx n1 u1 s1 Hr A1 R1 C1 Es1), (rule_holds_single sp h st c cx n2 u2 s2 Hr A2 R2 C2 Es2).
-  exact (src_cover cx s1 s2 Ea Ep).
-Qed.
-Print Assumptions lits_cover.

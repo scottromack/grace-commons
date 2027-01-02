@@ -284,16 +284,16 @@ Definition arm_find (d : ActDecl) (pay : string) : option Arm :=
 
 Definition arm_chk (ds : Decls) (act : string) (n : Z) (d : ActDecl) (pay : string) : list Problem :=
   optionals.match_ (arm_find d pay)
-    (lists.cons_ {| problem_point := "arm-missing"; problem_action := act; problem_at_ := lists.cons_ n [] |} [])
+    (lists.cons_ {| problem_point := "arm-missing"; problem_action := act; problem_at_ := lists.cons_ n []; problem_missing := [] |} [])
     (fun m : Arm =>
      match m with
      | Arm_ArmMem v_1 =>
          logic.ifElse (lists.foldl (fun a b : bool => logic.or a b) false (lists.map (fun d2 : MemDecl => eqStr (memDecl_name d2) v_1) (decls_mems ds))) []
-           (lists.cons_ {| problem_point := "member-undeclared"; problem_action := act; problem_at_ := lists.cons_ n [] |} [])
+           (lists.cons_ {| problem_point := "member-undeclared"; problem_action := act; problem_at_ := lists.cons_ n []; problem_missing := [] |} [])
      | Arm_ArmFld _ => []
      | Arm_ArmCall v_1 =>
          logic.ifElse (lists.foldl (fun a b : bool => logic.or a b) false (lists.map (fun d2 : MemDecl => eqStr (memDecl_name d2) (armCallArgs_mem v_1)) (decls_mems ds))) []
-           (lists.cons_ {| problem_point := "member-undeclared"; problem_action := act; problem_at_ := lists.cons_ n [] |} [])
+           (lists.cons_ {| problem_point := "member-undeclared"; problem_action := act; problem_at_ := lists.cons_ n []; problem_missing := [] |} [])
      | Arm_ArmSet _ | Arm_ArmRec _ | Arm_ArmRecCall _ | Arm_ArmEveryRec _ | Arm_ArmEveryFld _ | Arm_ArmEveryCall _ | Arm_ArmCite _ | Arm_ArmCiteCall _ | Arm_ArmTrm _ => []
      end).
 
@@ -466,7 +466,7 @@ Definition uc_ident (rs : list Rule) (x2 : Ident) : bool :=
                 | _ => false end) rs).
 
 Definition uc_arm (rs : list Rule) (act : string) (n : Z) (m : Arm) : list Problem :=
-  flat_map (fun x2 : Ident => logic.ifElse (uc_ident rs x2) [] (lists.cons_ {| problem_point := "read-uncarried"; problem_action := act; problem_at_ := lists.cons_ n [] |} []))
+  flat_map (fun x2 : Ident => logic.ifElse (uc_ident rs x2) [] (lists.cons_ {| problem_point := "read-uncarried"; problem_action := act; problem_at_ := lists.cons_ n []; problem_missing := [] |} []))
     match m with
     | Arm_ArmMem _ => []
     | Arm_ArmFld v_1 => lists.cons_ {| ident_at_ := 0; ident_rec := armFldArgs_r v_1; ident_fld := armFldArgs_fld v_1 |} []

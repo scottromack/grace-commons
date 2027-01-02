@@ -254,6 +254,14 @@
             }
            }
           }
+         },
+         {
+          "name": "missing",
+          "type": {
+           "list": {
+            "variable": "grace.spec_check.Lit"
+           }
+          }
          }
         ]
        },
@@ -265,7 +273,7 @@
           },
           "value": {
            "literal": {
-            "string": "a problem: the point, the action and the places of the rules"
+            "string": "a problem: the point, the action, the places of the rules and, for an answer no rule covers, the case missed: each atom of the answer rules with its sign"
            }
           }
          }
@@ -6660,6 +6668,1308 @@
   },
   {
    "term": {
+    "name": "grace.spec_check.answerLits",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "ans",
+       "type": {
+        "list": {
+         "variable": "grace.spec_check.RInfo"
+        }
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "list": {
+        "variable": "grace.spec_check.Lit"
+       }
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "ans",
+        "domain": {
+         "list": {
+          "variable": "grace.spec_check.RInfo"
+         }
+        },
+        "body": {
+         "application": {
+          "function": {
+           "application": {
+            "function": {
+             "variable": "hydra.core.lib.lists.bind"
+            },
+            "argument": {
+             "variable": "ans"
+            }
+           }
+          },
+          "argument": {
+           "lambda": {
+            "parameter": "r",
+            "domain": {
+             "variable": "grace.spec_check.RInfo"
+            },
+            "body": {
+             "application": {
+              "function": {
+               "project": {
+                "typeName": "grace.spec_check.RInfo",
+                "fieldName": "lits"
+               }
+              },
+              "argument": {
+               "variable": "r"
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "the literals of the answer rules, rule by rule"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "term": {
+    "name": "grace.spec_check.atomsOf",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "lits",
+       "type": {
+        "list": {
+         "variable": "grace.spec_check.Lit"
+        }
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "list": {
+        "list": {
+         "literal": "string"
+        }
+       }
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "lits",
+        "domain": {
+         "list": {
+          "variable": "grace.spec_check.Lit"
+         }
+        },
+        "body": {
+         "application": {
+          "function": {
+           "application": {
+            "function": {
+             "application": {
+              "function": {
+               "variable": "hydra.core.lib.lists.foldl"
+              },
+              "argument": {
+               "lambda": {
+                "parameter": "acc",
+                "domain": {
+                 "list": {
+                  "list": {
+                   "literal": "string"
+                  }
+                 }
+                },
+                "body": {
+                 "lambda": {
+                  "parameter": "l",
+                  "domain": {
+                   "variable": "grace.spec_check.Lit"
+                  },
+                  "body": {
+                   "application": {
+                    "function": {
+                     "application": {
+                      "function": {
+                       "application": {
+                        "function": {
+                         "variable": "hydra.core.lib.logic.ifElse"
+                        },
+                        "argument": {
+                         "application": {
+                          "function": {
+                           "application": {
+                            "function": {
+                             "application": {
+                              "function": {
+                               "variable": "hydra.core.lib.lists.foldl"
+                              },
+                              "argument": {
+                               "lambda": {
+                                "parameter": "a",
+                                "domain": {
+                                 "literal": "boolean"
+                                },
+                                "body": {
+                                 "lambda": {
+                                  "parameter": "b",
+                                  "domain": {
+                                   "literal": "boolean"
+                                  },
+                                  "body": {
+                                   "application": {
+                                    "function": {
+                                     "application": {
+                                      "function": {
+                                       "variable": "hydra.core.lib.logic.or"
+                                      },
+                                      "argument": {
+                                       "variable": "a"
+                                      }
+                                     }
+                                    },
+                                    "argument": {
+                                     "variable": "b"
+                                    }
+                                   }
+                                  }
+                                 }
+                                }
+                               }
+                              }
+                             }
+                            },
+                            "argument": {
+                             "literal": {
+                              "boolean": false
+                             }
+                            }
+                           }
+                          },
+                          "argument": {
+                           "application": {
+                            "function": {
+                             "application": {
+                              "function": {
+                               "variable": "hydra.core.lib.lists.map"
+                              },
+                              "argument": {
+                               "lambda": {
+                                "parameter": "a",
+                                "domain": {
+                                 "list": {
+                                  "literal": "string"
+                                 }
+                                },
+                                "body": {
+                                 "application": {
+                                  "function": {
+                                   "application": {
+                                    "function": {
+                                     "variable": "grace.spec_interp.eqWords"
+                                    },
+                                    "argument": {
+                                     "variable": "a"
+                                    }
+                                   }
+                                  },
+                                  "argument": {
+                                   "application": {
+                                    "function": {
+                                     "project": {
+                                      "typeName": "grace.spec_check.Lit",
+                                      "fieldName": "atom"
+                                     }
+                                    },
+                                    "argument": {
+                                     "variable": "l"
+                                    }
+                                   }
+                                  }
+                                 }
+                                }
+                               }
+                              }
+                             }
+                            },
+                            "argument": {
+                             "variable": "acc"
+                            }
+                           }
+                          }
+                         }
+                        }
+                       }
+                      },
+                      "argument": {
+                       "variable": "acc"
+                      }
+                     }
+                    },
+                    "argument": {
+                     "application": {
+                      "function": {
+                       "application": {
+                        "function": {
+                         "variable": "hydra.core.lib.lists.concat2"
+                        },
+                        "argument": {
+                         "variable": "acc"
+                        }
+                       }
+                      },
+                      "argument": {
+                       "list": [
+                        {
+                         "application": {
+                          "function": {
+                           "project": {
+                            "typeName": "grace.spec_check.Lit",
+                            "fieldName": "atom"
+                           }
+                          },
+                          "argument": {
+                           "variable": "l"
+                          }
+                         }
+                        }
+                       ]
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             }
+            },
+            "argument": {
+             "list": []
+            }
+           }
+          },
+          "argument": {
+           "variable": "lits"
+          }
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "the atoms of some literals, each once, in the order they are first said"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "term": {
+    "name": "grace.spec_check.casesOf",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "atoms",
+       "type": {
+        "list": {
+         "list": {
+          "literal": "string"
+         }
+        }
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "list": {
+        "list": {
+         "variable": "grace.spec_check.Lit"
+        }
+       }
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "atoms",
+        "domain": {
+         "list": {
+          "list": {
+           "literal": "string"
+          }
+         }
+        },
+        "body": {
+         "application": {
+          "function": {
+           "application": {
+            "function": {
+             "application": {
+              "function": {
+               "variable": "hydra.core.lib.lists.foldl"
+              },
+              "argument": {
+               "lambda": {
+                "parameter": "acc",
+                "domain": {
+                 "list": {
+                  "list": {
+                   "variable": "grace.spec_check.Lit"
+                  }
+                 }
+                },
+                "body": {
+                 "lambda": {
+                  "parameter": "a",
+                  "domain": {
+                   "list": {
+                    "literal": "string"
+                   }
+                  },
+                  "body": {
+                   "application": {
+                    "function": {
+                     "application": {
+                      "function": {
+                       "variable": "hydra.core.lib.lists.bind"
+                      },
+                      "argument": {
+                       "variable": "acc"
+                      }
+                     }
+                    },
+                    "argument": {
+                     "lambda": {
+                      "parameter": "c",
+                      "domain": {
+                       "list": {
+                        "variable": "grace.spec_check.Lit"
+                       }
+                      },
+                      "body": {
+                       "list": [
+                        {
+                         "application": {
+                          "function": {
+                           "application": {
+                            "function": {
+                             "variable": "hydra.core.lib.lists.concat2"
+                            },
+                            "argument": {
+                             "variable": "c"
+                            }
+                           }
+                          },
+                          "argument": {
+                           "list": [
+                            {
+                             "record": {
+                              "typeName": "grace.spec_check.Lit",
+                              "fields": [
+                               {
+                                "name": "atom",
+                                "term": {
+                                 "variable": "a"
+                                }
+                               },
+                               {
+                                "name": "positive",
+                                "term": {
+                                 "literal": {
+                                  "boolean": true
+                                 }
+                                }
+                               }
+                              ]
+                             }
+                            }
+                           ]
+                          }
+                         }
+                        },
+                        {
+                         "application": {
+                          "function": {
+                           "application": {
+                            "function": {
+                             "variable": "hydra.core.lib.lists.concat2"
+                            },
+                            "argument": {
+                             "variable": "c"
+                            }
+                           }
+                          },
+                          "argument": {
+                           "list": [
+                            {
+                             "record": {
+                              "typeName": "grace.spec_check.Lit",
+                              "fields": [
+                               {
+                                "name": "atom",
+                                "term": {
+                                 "variable": "a"
+                                }
+                               },
+                               {
+                                "name": "positive",
+                                "term": {
+                                 "literal": {
+                                  "boolean": false
+                                 }
+                                }
+                               }
+                              ]
+                             }
+                            }
+                           ]
+                          }
+                         }
+                        }
+                       ]
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             }
+            },
+            "argument": {
+             "list": [
+              {
+               "list": []
+              }
+             ]
+            }
+           }
+          },
+          "argument": {
+           "variable": "atoms"
+          }
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "every way of giving each atom yes or no: a case is one literal of each atom"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "term": {
+    "name": "grace.spec_check.inCase",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "case",
+       "type": {
+        "list": {
+         "variable": "grace.spec_check.Lit"
+        }
+       },
+       "isLazy": false
+      },
+      {
+       "name": "l",
+       "type": {
+        "variable": "grace.spec_check.Lit"
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "literal": "boolean"
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "case",
+        "domain": {
+         "list": {
+          "variable": "grace.spec_check.Lit"
+         }
+        },
+        "body": {
+         "lambda": {
+          "parameter": "l",
+          "domain": {
+           "variable": "grace.spec_check.Lit"
+          },
+          "body": {
+           "application": {
+            "function": {
+             "application": {
+              "function": {
+               "application": {
+                "function": {
+                 "variable": "hydra.core.lib.lists.foldl"
+                },
+                "argument": {
+                 "lambda": {
+                  "parameter": "a",
+                  "domain": {
+                   "literal": "boolean"
+                  },
+                  "body": {
+                   "lambda": {
+                    "parameter": "b",
+                    "domain": {
+                     "literal": "boolean"
+                    },
+                    "body": {
+                     "application": {
+                      "function": {
+                       "application": {
+                        "function": {
+                         "variable": "hydra.core.lib.logic.or"
+                        },
+                        "argument": {
+                         "variable": "a"
+                        }
+                       }
+                      },
+                      "argument": {
+                       "variable": "b"
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              },
+              "argument": {
+               "literal": {
+                "boolean": false
+               }
+              }
+             }
+            },
+            "argument": {
+             "application": {
+              "function": {
+               "application": {
+                "function": {
+                 "variable": "hydra.core.lib.lists.map"
+                },
+                "argument": {
+                 "lambda": {
+                  "parameter": "x",
+                  "domain": {
+                   "variable": "grace.spec_check.Lit"
+                  },
+                  "body": {
+                   "application": {
+                    "function": {
+                     "application": {
+                      "function": {
+                       "variable": "hydra.core.lib.logic.and"
+                      },
+                      "argument": {
+                       "application": {
+                        "function": {
+                         "application": {
+                          "function": {
+                           "variable": "grace.spec_interp.eqWords"
+                          },
+                          "argument": {
+                           "application": {
+                            "function": {
+                             "project": {
+                              "typeName": "grace.spec_check.Lit",
+                              "fieldName": "atom"
+                             }
+                            },
+                            "argument": {
+                             "variable": "x"
+                            }
+                           }
+                          }
+                         }
+                        },
+                        "argument": {
+                         "application": {
+                          "function": {
+                           "project": {
+                            "typeName": "grace.spec_check.Lit",
+                            "fieldName": "atom"
+                           }
+                          },
+                          "argument": {
+                           "variable": "l"
+                          }
+                         }
+                        }
+                       }
+                      }
+                     }
+                    },
+                    "argument": {
+                     "application": {
+                      "function": {
+                       "application": {
+                        "function": {
+                         "variable": "hydra.core.lib.logic.or"
+                        },
+                        "argument": {
+                         "application": {
+                          "function": {
+                           "application": {
+                            "function": {
+                             "variable": "hydra.core.lib.logic.and"
+                            },
+                            "argument": {
+                             "application": {
+                              "function": {
+                               "project": {
+                                "typeName": "grace.spec_check.Lit",
+                                "fieldName": "positive"
+                               }
+                              },
+                              "argument": {
+                               "variable": "x"
+                              }
+                             }
+                            }
+                           }
+                          },
+                          "argument": {
+                           "application": {
+                            "function": {
+                             "project": {
+                              "typeName": "grace.spec_check.Lit",
+                              "fieldName": "positive"
+                             }
+                            },
+                            "argument": {
+                             "variable": "l"
+                            }
+                           }
+                          }
+                         }
+                        }
+                       }
+                      },
+                      "argument": {
+                       "application": {
+                        "function": {
+                         "application": {
+                          "function": {
+                           "variable": "hydra.core.lib.logic.and"
+                          },
+                          "argument": {
+                           "application": {
+                            "function": {
+                             "variable": "hydra.core.lib.logic.not"
+                            },
+                            "argument": {
+                             "application": {
+                              "function": {
+                               "project": {
+                                "typeName": "grace.spec_check.Lit",
+                                "fieldName": "positive"
+                               }
+                              },
+                              "argument": {
+                               "variable": "x"
+                              }
+                             }
+                            }
+                           }
+                          }
+                         }
+                        },
+                        "argument": {
+                         "application": {
+                          "function": {
+                           "variable": "hydra.core.lib.logic.not"
+                          },
+                          "argument": {
+                           "application": {
+                            "function": {
+                             "project": {
+                              "typeName": "grace.spec_check.Lit",
+                              "fieldName": "positive"
+                             }
+                            },
+                            "argument": {
+                             "variable": "l"
+                            }
+                           }
+                          }
+                         }
+                        }
+                       }
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              },
+              "argument": {
+               "variable": "case"
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "a literal is one of a case's"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "term": {
+    "name": "grace.spec_check.holdsIn",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "case",
+       "type": {
+        "list": {
+         "variable": "grace.spec_check.Lit"
+        }
+       },
+       "isLazy": false
+      },
+      {
+       "name": "lits",
+       "type": {
+        "list": {
+         "variable": "grace.spec_check.Lit"
+        }
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "literal": "boolean"
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "case",
+        "domain": {
+         "list": {
+          "variable": "grace.spec_check.Lit"
+         }
+        },
+        "body": {
+         "lambda": {
+          "parameter": "lits",
+          "domain": {
+           "list": {
+            "variable": "grace.spec_check.Lit"
+           }
+          },
+          "body": {
+           "application": {
+            "function": {
+             "application": {
+              "function": {
+               "application": {
+                "function": {
+                 "variable": "hydra.core.lib.lists.foldl"
+                },
+                "argument": {
+                 "lambda": {
+                  "parameter": "a",
+                  "domain": {
+                   "literal": "boolean"
+                  },
+                  "body": {
+                   "lambda": {
+                    "parameter": "b",
+                    "domain": {
+                     "literal": "boolean"
+                    },
+                    "body": {
+                     "application": {
+                      "function": {
+                       "application": {
+                        "function": {
+                         "variable": "hydra.core.lib.logic.and"
+                        },
+                        "argument": {
+                         "variable": "a"
+                        }
+                       }
+                      },
+                      "argument": {
+                       "variable": "b"
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              },
+              "argument": {
+               "literal": {
+                "boolean": true
+               }
+              }
+             }
+            },
+            "argument": {
+             "application": {
+              "function": {
+               "application": {
+                "function": {
+                 "variable": "hydra.core.lib.lists.map"
+                },
+                "argument": {
+                 "lambda": {
+                  "parameter": "l",
+                  "domain": {
+                   "variable": "grace.spec_check.Lit"
+                  },
+                  "body": {
+                   "application": {
+                    "function": {
+                     "application": {
+                      "function": {
+                       "variable": "grace.spec_check.inCase"
+                      },
+                      "argument": {
+                       "variable": "case"
+                      }
+                     }
+                    },
+                    "argument": {
+                     "variable": "l"
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              },
+              "argument": {
+               "variable": "lits"
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "a rule with these literals holds in the case: each of its literals is the case's"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "term": {
+    "name": "grace.spec_check.coveredBy",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "ans",
+       "type": {
+        "list": {
+         "variable": "grace.spec_check.RInfo"
+        }
+       },
+       "isLazy": false
+      },
+      {
+       "name": "case",
+       "type": {
+        "list": {
+         "variable": "grace.spec_check.Lit"
+        }
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "literal": "boolean"
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "ans",
+        "domain": {
+         "list": {
+          "variable": "grace.spec_check.RInfo"
+         }
+        },
+        "body": {
+         "lambda": {
+          "parameter": "case",
+          "domain": {
+           "list": {
+            "variable": "grace.spec_check.Lit"
+           }
+          },
+          "body": {
+           "application": {
+            "function": {
+             "application": {
+              "function": {
+               "application": {
+                "function": {
+                 "variable": "hydra.core.lib.lists.foldl"
+                },
+                "argument": {
+                 "lambda": {
+                  "parameter": "a",
+                  "domain": {
+                   "literal": "boolean"
+                  },
+                  "body": {
+                   "lambda": {
+                    "parameter": "b",
+                    "domain": {
+                     "literal": "boolean"
+                    },
+                    "body": {
+                     "application": {
+                      "function": {
+                       "application": {
+                        "function": {
+                         "variable": "hydra.core.lib.logic.or"
+                        },
+                        "argument": {
+                         "variable": "a"
+                        }
+                       }
+                      },
+                      "argument": {
+                       "variable": "b"
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              },
+              "argument": {
+               "literal": {
+                "boolean": false
+               }
+              }
+             }
+            },
+            "argument": {
+             "application": {
+              "function": {
+               "application": {
+                "function": {
+                 "variable": "hydra.core.lib.lists.map"
+                },
+                "argument": {
+                 "lambda": {
+                  "parameter": "r",
+                  "domain": {
+                   "variable": "grace.spec_check.RInfo"
+                  },
+                  "body": {
+                   "application": {
+                    "function": {
+                     "application": {
+                      "function": {
+                       "variable": "grace.spec_check.holdsIn"
+                      },
+                      "argument": {
+                       "variable": "case"
+                      }
+                     }
+                    },
+                    "argument": {
+                     "application": {
+                      "function": {
+                       "project": {
+                        "typeName": "grace.spec_check.RInfo",
+                        "fieldName": "lits"
+                       }
+                      },
+                      "argument": {
+                       "variable": "r"
+                      }
+                     }
+                    }
+                   }
+                  }
+                 }
+                }
+               }
+              },
+              "argument": {
+               "variable": "ans"
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "one of the answer rules holds in the case"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "term": {
+    "name": "grace.spec_check.uncovered",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "ans",
+       "type": {
+        "list": {
+         "variable": "grace.spec_check.RInfo"
+        }
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "list": {
+        "list": {
+         "variable": "grace.spec_check.Lit"
+        }
+       }
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "ans",
+        "domain": {
+         "list": {
+          "variable": "grace.spec_check.RInfo"
+         }
+        },
+        "body": {
+         "application": {
+          "function": {
+           "application": {
+            "function": {
+             "variable": "hydra.core.lib.lists.filter"
+            },
+            "argument": {
+             "lambda": {
+              "parameter": "c",
+              "domain": {
+               "list": {
+                "variable": "grace.spec_check.Lit"
+               }
+              },
+              "body": {
+               "application": {
+                "function": {
+                 "variable": "hydra.core.lib.logic.not"
+                },
+                "argument": {
+                 "application": {
+                  "function": {
+                   "application": {
+                    "function": {
+                     "variable": "grace.spec_check.coveredBy"
+                    },
+                    "argument": {
+                     "variable": "ans"
+                    }
+                   }
+                  },
+                  "argument": {
+                   "variable": "c"
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          },
+          "argument": {
+           "application": {
+            "function": {
+             "variable": "grace.spec_check.casesOf"
+            },
+            "argument": {
+             "application": {
+              "function": {
+               "variable": "grace.spec_check.atomsOf"
+              },
+              "argument": {
+               "application": {
+                "function": {
+                 "variable": "grace.spec_check.answerLits"
+                },
+                "argument": {
+                 "variable": "ans"
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "the cases of the answer rules' atoms that no answer rule holds in"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "term": {
     "name": "grace.spec_check.exclusive",
     "signature": {
      "typeParameters": [],
@@ -7028,172 +8338,6 @@
   },
   {
    "term": {
-    "name": "grace.spec_check.complement",
-    "signature": {
-     "typeParameters": [],
-     "parameters": [
-      {
-       "name": "a",
-       "type": {
-        "list": {
-         "variable": "grace.spec_check.Lit"
-        }
-       },
-       "isLazy": false
-      },
-      {
-       "name": "b",
-       "type": {
-        "list": {
-         "variable": "grace.spec_check.Lit"
-        }
-       },
-       "isLazy": false
-      }
-     ],
-     "result": {
-      "type": {
-       "literal": "boolean"
-      }
-     }
-    },
-    "body": {
-     "annotated": {
-      "body": {
-       "lambda": {
-        "parameter": "a",
-        "domain": {
-         "list": {
-          "variable": "grace.spec_check.Lit"
-         }
-        },
-        "body": {
-         "lambda": {
-          "parameter": "b",
-          "domain": {
-           "list": {
-            "variable": "grace.spec_check.Lit"
-           }
-          },
-          "body": {
-           "application": {
-            "function": {
-             "application": {
-              "function": {
-               "variable": "hydra.core.lib.logic.and"
-              },
-              "argument": {
-               "application": {
-                "function": {
-                 "application": {
-                  "function": {
-                   "variable": "hydra.core.lib.logic.and"
-                  },
-                  "argument": {
-                   "application": {
-                    "function": {
-                     "application": {
-                      "function": {
-                       "variable": "grace.spec_interp.eqZ"
-                      },
-                      "argument": {
-                       "application": {
-                        "function": {
-                         "variable": "hydra.core.lib.lists.length"
-                        },
-                        "argument": {
-                         "variable": "a"
-                        }
-                       }
-                      }
-                     }
-                    },
-                    "argument": {
-                     "literal": {
-                      "integer": {
-                       "int32": 1
-                      }
-                     }
-                    }
-                   }
-                  }
-                 }
-                },
-                "argument": {
-                 "application": {
-                  "function": {
-                   "application": {
-                    "function": {
-                     "variable": "grace.spec_interp.eqZ"
-                    },
-                    "argument": {
-                     "application": {
-                      "function": {
-                       "variable": "hydra.core.lib.lists.length"
-                      },
-                      "argument": {
-                       "variable": "b"
-                      }
-                     }
-                    }
-                   }
-                  },
-                  "argument": {
-                   "literal": {
-                    "integer": {
-                     "int32": 1
-                    }
-                   }
-                  }
-                 }
-                }
-               }
-              }
-             }
-            },
-            "argument": {
-             "application": {
-              "function": {
-               "application": {
-                "function": {
-                 "variable": "grace.spec_check.exclusive"
-                },
-                "argument": {
-                 "variable": "a"
-                }
-               }
-              },
-              "argument": {
-               "variable": "b"
-              }
-             }
-            }
-           }
-          }
-         }
-        }
-       }
-      },
-      "annotation": {
-       "map": [
-        {
-         "key": {
-          "variable": "description"
-         },
-         "value": {
-          "literal": {
-           "string": "one condition is exactly the denial of the other"
-          }
-         }
-        }
-       ]
-      }
-     }
-    }
-   }
-  },
-  {
-   "term": {
     "name": "grace.spec_check.answerPoints",
     "signature": {
      "typeParameters": [],
@@ -7418,6 +8562,12 @@
                             "term": {
                              "list": []
                             }
+                           },
+                           {
+                            "name": "missing",
+                            "term": {
+                             "list": []
+                            }
                            }
                           ]
                          }
@@ -7623,6 +8773,12 @@
                                     }
                                    ]
                                   }
+                                 },
+                                 {
+                                  "name": "missing",
+                                  "term": {
+                                   "list": []
+                                  }
                                  }
                                 ]
                                }
@@ -7732,6 +8888,12 @@
                                        }
                                       }
                                      ]
+                                    }
+                                   },
+                                   {
+                                    "name": "missing",
+                                    "term": {
+                                     "list": []
                                     }
                                    }
                                   ]
@@ -8000,6 +9162,12 @@
                                           }
                                          ]
                                         }
+                                       },
+                                       {
+                                        "name": "missing",
+                                        "term": {
+                                         "list": []
+                                        }
                                        }
                                       ]
                                      }
@@ -8228,6 +9396,12 @@
                                             }
                                            ]
                                           }
+                                         },
+                                         {
+                                          "name": "missing",
+                                          "term": {
+                                           "list": []
+                                          }
                                          }
                                         ]
                                        }
@@ -8442,27 +9616,48 @@
                                   "function": {
                                    "application": {
                                     "function": {
-                                     "variable": "hydra.core.lib.logic.and"
-                                    },
-                                    "argument": {
                                      "application": {
                                       "function": {
-                                       "application": {
-                                        "function": {
-                                         "variable": "grace.spec_interp.eqZ"
-                                        },
-                                        "argument": {
-                                         "variable": "n"
-                                        }
-                                       }
+                                       "variable": "hydra.core.lib.lists.foldl"
                                       },
                                       "argument": {
-                                       "literal": {
-                                        "integer": {
-                                         "int32": 2
+                                       "lambda": {
+                                        "parameter": "a",
+                                        "domain": {
+                                         "literal": "boolean"
+                                        },
+                                        "body": {
+                                         "lambda": {
+                                          "parameter": "b",
+                                          "domain": {
+                                           "literal": "boolean"
+                                          },
+                                          "body": {
+                                           "application": {
+                                            "function": {
+                                             "application": {
+                                              "function": {
+                                               "variable": "hydra.core.lib.logic.and"
+                                              },
+                                              "argument": {
+                                               "variable": "a"
+                                              }
+                                             }
+                                            },
+                                            "argument": {
+                                             "variable": "b"
+                                            }
+                                           }
+                                          }
+                                         }
                                         }
                                        }
                                       }
+                                     }
+                                    },
+                                    "argument": {
+                                     "literal": {
+                                      "boolean": true
                                      }
                                     }
                                    }
@@ -8472,111 +9667,45 @@
                                     "function": {
                                      "application": {
                                       "function": {
+                                       "variable": "hydra.core.lib.lists.bind"
+                                      },
+                                      "argument": {
+                                       "variable": "ans"
+                                      }
+                                     }
+                                    },
+                                    "argument": {
+                                     "lambda": {
+                                      "parameter": "r0",
+                                      "domain": {
+                                       "variable": "grace.spec_check.RInfo"
+                                      },
+                                      "body": {
                                        "application": {
                                         "function": {
-                                         "variable": "hydra.core.lib.lists.foldl"
-                                        },
-                                        "argument": {
-                                         "lambda": {
-                                          "parameter": "a",
-                                          "domain": {
-                                           "literal": "boolean"
+                                         "application": {
+                                          "function": {
+                                           "variable": "hydra.core.lib.lists.map"
                                           },
-                                          "body": {
+                                          "argument": {
                                            "lambda": {
-                                            "parameter": "b",
+                                            "parameter": "r1",
                                             "domain": {
-                                             "literal": "boolean"
+                                             "variable": "grace.spec_check.RInfo"
                                             },
                                             "body": {
                                              "application": {
                                               "function": {
                                                "application": {
                                                 "function": {
-                                                 "variable": "hydra.core.lib.logic.and"
+                                                 "variable": "hydra.core.lib.logic.or"
                                                 },
                                                 "argument": {
-                                                 "variable": "a"
-                                                }
-                                               }
-                                              },
-                                              "argument": {
-                                               "variable": "b"
-                                              }
-                                             }
-                                            }
-                                           }
-                                          }
-                                         }
-                                        }
-                                       }
-                                      },
-                                      "argument": {
-                                       "literal": {
-                                        "boolean": true
-                                       }
-                                      }
-                                     }
-                                    },
-                                    "argument": {
-                                     "application": {
-                                      "function": {
-                                       "application": {
-                                        "function": {
-                                         "variable": "hydra.core.lib.lists.bind"
-                                        },
-                                        "argument": {
-                                         "variable": "ans"
-                                        }
-                                       }
-                                      },
-                                      "argument": {
-                                       "lambda": {
-                                        "parameter": "r0",
-                                        "domain": {
-                                         "variable": "grace.spec_check.RInfo"
-                                        },
-                                        "body": {
-                                         "application": {
-                                          "function": {
-                                           "application": {
-                                            "function": {
-                                             "variable": "hydra.core.lib.lists.map"
-                                            },
-                                            "argument": {
-                                             "lambda": {
-                                              "parameter": "r1",
-                                              "domain": {
-                                               "variable": "grace.spec_check.RInfo"
-                                              },
-                                              "body": {
-                                               "application": {
-                                                "function": {
                                                  "application": {
                                                   "function": {
-                                                   "variable": "hydra.core.lib.logic.or"
-                                                  },
-                                                  "argument": {
                                                    "application": {
                                                     "function": {
-                                                     "application": {
-                                                      "function": {
-                                                       "variable": "grace.spec_interp.eqZ"
-                                                      },
-                                                      "argument": {
-                                                       "application": {
-                                                        "function": {
-                                                         "project": {
-                                                          "typeName": "grace.spec_check.RInfo",
-                                                          "fieldName": "at"
-                                                         }
-                                                        },
-                                                        "argument": {
-                                                         "variable": "r0"
-                                                        }
-                                                       }
-                                                      }
-                                                     }
+                                                     "variable": "grace.spec_interp.eqZ"
                                                     },
                                                     "argument": {
                                                      "application": {
@@ -8584,30 +9713,6 @@
                                                        "project": {
                                                         "typeName": "grace.spec_check.RInfo",
                                                         "fieldName": "at"
-                                                       }
-                                                      },
-                                                      "argument": {
-                                                       "variable": "r1"
-                                                      }
-                                                     }
-                                                    }
-                                                   }
-                                                  }
-                                                 }
-                                                },
-                                                "argument": {
-                                                 "application": {
-                                                  "function": {
-                                                   "application": {
-                                                    "function": {
-                                                     "variable": "grace.spec_check.complement"
-                                                    },
-                                                    "argument": {
-                                                     "application": {
-                                                      "function": {
-                                                       "project": {
-                                                        "typeName": "grace.spec_check.RInfo",
-                                                        "fieldName": "lits"
                                                        }
                                                       },
                                                       "argument": {
@@ -8622,7 +9727,7 @@
                                                     "function": {
                                                      "project": {
                                                       "typeName": "grace.spec_check.RInfo",
-                                                      "fieldName": "lits"
+                                                      "fieldName": "at"
                                                      }
                                                     },
                                                     "argument": {
@@ -8633,15 +9738,52 @@
                                                  }
                                                 }
                                                }
+                                              },
+                                              "argument": {
+                                               "application": {
+                                                "function": {
+                                                 "application": {
+                                                  "function": {
+                                                   "variable": "grace.spec_check.exclusive"
+                                                  },
+                                                  "argument": {
+                                                   "application": {
+                                                    "function": {
+                                                     "project": {
+                                                      "typeName": "grace.spec_check.RInfo",
+                                                      "fieldName": "lits"
+                                                     }
+                                                    },
+                                                    "argument": {
+                                                     "variable": "r0"
+                                                    }
+                                                   }
+                                                  }
+                                                 }
+                                                },
+                                                "argument": {
+                                                 "application": {
+                                                  "function": {
+                                                   "project": {
+                                                    "typeName": "grace.spec_check.RInfo",
+                                                    "fieldName": "lits"
+                                                   }
+                                                  },
+                                                  "argument": {
+                                                   "variable": "r1"
+                                                  }
+                                                 }
+                                                }
+                                               }
                                               }
                                              }
                                             }
                                            }
-                                          },
-                                          "argument": {
-                                           "variable": "ans"
                                           }
                                          }
+                                        },
+                                        "argument": {
+                                         "variable": "ans"
                                         }
                                        }
                                       }
@@ -8654,54 +9796,38 @@
                                }
                               },
                               "argument": {
-                               "list": []
-                              }
-                             }
-                            },
-                            "argument": {
-                             "application": {
-                              "function": {
                                "application": {
                                 "function": {
                                  "application": {
                                   "function": {
-                                   "variable": "hydra.core.lib.logic.ifElse"
-                                  },
-                                  "argument": {
                                    "application": {
                                     "function": {
+                                     "variable": "hydra.core.lib.logic.ifElse"
+                                    },
+                                    "argument": {
                                      "application": {
                                       "function": {
                                        "application": {
                                         "function": {
-                                         "variable": "hydra.core.lib.lists.foldl"
+                                         "variable": "grace.spec_interp.gtZ"
                                         },
                                         "argument": {
-                                         "lambda": {
-                                          "parameter": "a",
-                                          "domain": {
-                                           "literal": "boolean"
+                                         "application": {
+                                          "function": {
+                                           "variable": "hydra.core.lib.lists.length"
                                           },
-                                          "body": {
-                                           "lambda": {
-                                            "parameter": "b",
-                                            "domain": {
-                                             "literal": "boolean"
+                                          "argument": {
+                                           "application": {
+                                            "function": {
+                                             "variable": "grace.spec_check.atomsOf"
                                             },
-                                            "body": {
+                                            "argument": {
                                              "application": {
                                               "function": {
-                                               "application": {
-                                                "function": {
-                                                 "variable": "hydra.core.lib.logic.and"
-                                                },
-                                                "argument": {
-                                                 "variable": "a"
-                                                }
-                                               }
+                                               "variable": "grace.spec_check.answerLits"
                                               },
                                               "argument": {
-                                               "variable": "b"
+                                               "variable": "ans"
                                               }
                                              }
                                             }
@@ -8713,30 +9839,38 @@
                                       },
                                       "argument": {
                                        "literal": {
-                                        "boolean": true
+                                        "integer": {
+                                         "int32": 8
+                                        }
                                        }
                                       }
                                      }
-                                    },
-                                    "argument": {
-                                     "application": {
-                                      "function": {
-                                       "application": {
-                                        "function": {
-                                         "variable": "hydra.core.lib.lists.bind"
-                                        },
-                                        "argument": {
-                                         "variable": "ans"
+                                    }
+                                   }
+                                  },
+                                  "argument": {
+                                   "list": [
+                                    {
+                                     "record": {
+                                      "typeName": "grace.spec_check.Problem",
+                                      "fields": [
+                                       {
+                                        "name": "point",
+                                        "term": {
+                                         "literal": {
+                                          "string": "answer-atoms-over-cap"
+                                         }
                                         }
-                                       }
-                                      },
-                                      "argument": {
-                                       "lambda": {
-                                        "parameter": "r0",
-                                        "domain": {
-                                         "variable": "grace.spec_check.RInfo"
-                                        },
-                                        "body": {
+                                       },
+                                       {
+                                        "name": "action",
+                                        "term": {
+                                         "variable": "act"
+                                        }
+                                       },
+                                       {
+                                        "name": "at",
+                                        "term": {
                                          "application": {
                                           "function": {
                                            "application": {
@@ -8745,92 +9879,20 @@
                                             },
                                             "argument": {
                                              "lambda": {
-                                              "parameter": "r1",
+                                              "parameter": "r",
                                               "domain": {
                                                "variable": "grace.spec_check.RInfo"
                                               },
                                               "body": {
                                                "application": {
                                                 "function": {
-                                                 "application": {
-                                                  "function": {
-                                                   "variable": "hydra.core.lib.logic.or"
-                                                  },
-                                                  "argument": {
-                                                   "application": {
-                                                    "function": {
-                                                     "application": {
-                                                      "function": {
-                                                       "variable": "grace.spec_interp.eqZ"
-                                                      },
-                                                      "argument": {
-                                                       "application": {
-                                                        "function": {
-                                                         "project": {
-                                                          "typeName": "grace.spec_check.RInfo",
-                                                          "fieldName": "at"
-                                                         }
-                                                        },
-                                                        "argument": {
-                                                         "variable": "r0"
-                                                        }
-                                                       }
-                                                      }
-                                                     }
-                                                    },
-                                                    "argument": {
-                                                     "application": {
-                                                      "function": {
-                                                       "project": {
-                                                        "typeName": "grace.spec_check.RInfo",
-                                                        "fieldName": "at"
-                                                       }
-                                                      },
-                                                      "argument": {
-                                                       "variable": "r1"
-                                                      }
-                                                     }
-                                                    }
-                                                   }
-                                                  }
+                                                 "project": {
+                                                  "typeName": "grace.spec_check.RInfo",
+                                                  "fieldName": "at"
                                                  }
                                                 },
                                                 "argument": {
-                                                 "application": {
-                                                  "function": {
-                                                   "application": {
-                                                    "function": {
-                                                     "variable": "grace.spec_check.exclusive"
-                                                    },
-                                                    "argument": {
-                                                     "application": {
-                                                      "function": {
-                                                       "project": {
-                                                        "typeName": "grace.spec_check.RInfo",
-                                                        "fieldName": "lits"
-                                                       }
-                                                      },
-                                                      "argument": {
-                                                       "variable": "r0"
-                                                      }
-                                                     }
-                                                    }
-                                                   }
-                                                  },
-                                                  "argument": {
-                                                   "application": {
-                                                    "function": {
-                                                     "project": {
-                                                      "typeName": "grace.spec_check.RInfo",
-                                                      "fieldName": "lits"
-                                                     }
-                                                    },
-                                                    "argument": {
-                                                     "variable": "r1"
-                                                    }
-                                                   }
-                                                  }
-                                                 }
+                                                 "variable": "r"
                                                 }
                                                }
                                               }
@@ -8843,11 +9905,17 @@
                                           }
                                          }
                                         }
+                                       },
+                                       {
+                                        "name": "missing",
+                                        "term": {
+                                         "list": []
+                                        }
                                        }
-                                      }
+                                      ]
                                      }
                                     }
-                                   }
+                                   ]
                                   }
                                  }
                                 },
@@ -8860,9 +9928,11 @@
                                     },
                                     "argument": {
                                      "lambda": {
-                                      "parameter": "r",
+                                      "parameter": "c",
                                       "domain": {
-                                       "variable": "grace.spec_check.RInfo"
+                                       "list": {
+                                        "variable": "grace.spec_check.Lit"
+                                       }
                                       },
                                       "body": {
                                        "record": {
@@ -8885,21 +9955,45 @@
                                          {
                                           "name": "at",
                                           "term": {
-                                           "list": [
-                                            {
+                                           "application": {
+                                            "function": {
                                              "application": {
                                               "function": {
-                                               "project": {
-                                                "typeName": "grace.spec_check.RInfo",
-                                                "fieldName": "at"
-                                               }
+                                               "variable": "hydra.core.lib.lists.map"
                                               },
                                               "argument": {
-                                               "variable": "r"
+                                               "lambda": {
+                                                "parameter": "r",
+                                                "domain": {
+                                                 "variable": "grace.spec_check.RInfo"
+                                                },
+                                                "body": {
+                                                 "application": {
+                                                  "function": {
+                                                   "project": {
+                                                    "typeName": "grace.spec_check.RInfo",
+                                                    "fieldName": "at"
+                                                   }
+                                                  },
+                                                  "argument": {
+                                                   "variable": "r"
+                                                  }
+                                                 }
+                                                }
+                                               }
                                               }
                                              }
+                                            },
+                                            "argument": {
+                                             "variable": "ans"
                                             }
-                                           ]
+                                           }
+                                          }
+                                         },
+                                         {
+                                          "name": "missing",
+                                          "term": {
+                                           "variable": "c"
                                           }
                                          }
                                         ]
@@ -8910,16 +10004,23 @@
                                    }
                                   },
                                   "argument": {
-                                   "variable": "ans"
+                                   "application": {
+                                    "function": {
+                                     "variable": "grace.spec_check.uncovered"
+                                    },
+                                    "argument": {
+                                     "variable": "ans"
+                                    }
+                                   }
                                   }
                                  }
                                 }
                                }
-                              },
-                              "argument": {
-                               "list": []
                               }
                              }
+                            },
+                            "argument": {
+                             "list": []
                             }
                            }
                           }
@@ -9809,6 +10910,12 @@
                                     }
                                    ]
                                   }
+                                 },
+                                 {
+                                  "name": "missing",
+                                  "term": {
+                                   "list": []
+                                  }
                                  }
                                 ]
                                }
@@ -10126,6 +11233,12 @@
                                       }
                                      ]
                                     }
+                                   },
+                                   {
+                                    "name": "missing",
+                                    "term": {
+                                     "list": []
+                                    }
                                    }
                                   ]
                                  }
@@ -10395,6 +11508,12 @@
                                         }
                                        ]
                                       }
+                                     },
+                                     {
+                                      "name": "missing",
+                                      "term": {
+                                       "list": []
+                                      }
                                      }
                                     ]
                                    }
@@ -10616,6 +11735,12 @@
                                           }
                                          ]
                                         }
+                                       },
+                                       {
+                                        "name": "missing",
+                                        "term": {
+                                         "list": []
+                                        }
                                        }
                                       ]
                                      }
@@ -10731,6 +11856,12 @@
                                        }
                                       }
                                      ]
+                                    }
+                                   },
+                                   {
+                                    "name": "missing",
+                                    "term": {
+                                     "list": []
                                     }
                                    }
                                   ]
@@ -10937,6 +12068,12 @@
                                           }
                                          ]
                                         }
+                                       },
+                                       {
+                                        "name": "missing",
+                                        "term": {
+                                         "list": []
+                                        }
                                        }
                                       ]
                                      }
@@ -11058,6 +12195,12 @@
                                              }
                                             }
                                            ]
+                                          }
+                                         },
+                                         {
+                                          "name": "missing",
+                                          "term": {
+                                           "list": []
                                           }
                                          }
                                         ]
@@ -12654,6 +13797,12 @@
                                }
                               }
                              ]
+                            }
+                           },
+                           {
+                            "name": "missing",
+                            "term": {
+                             "list": []
                             }
                            }
                           ]
@@ -14359,6 +15508,12 @@
                                   "term": {
                                    "list": []
                                   }
+                                 },
+                                 {
+                                  "name": "missing",
+                                  "term": {
+                                   "list": []
+                                  }
                                  }
                                 ]
                                }
@@ -14418,6 +15573,12 @@
                                  }
                                 }
                                ]
+                              }
+                             },
+                             {
+                              "name": "missing",
+                              "term": {
+                               "list": []
                               }
                              }
                             ]
@@ -14792,6 +15953,12 @@
                                                            "variable": "n"
                                                           }
                                                          ]
+                                                        }
+                                                       },
+                                                       {
+                                                        "name": "missing",
+                                                        "term": {
+                                                         "list": []
                                                         }
                                                        }
                                                       ]
@@ -15563,6 +16730,12 @@
                                   }
                                  ]
                                 }
+                               },
+                               {
+                                "name": "missing",
+                                "term": {
+                                 "list": []
+                                }
                                }
                               ]
                              }
@@ -16075,6 +17248,12 @@
                               }
                              ]
                             }
+                           },
+                           {
+                            "name": "missing",
+                            "term": {
+                             "list": []
+                            }
                            }
                           ]
                          }
@@ -16415,6 +17594,12 @@
                                     }
                                    ]
                                   }
+                                 },
+                                 {
+                                  "name": "missing",
+                                  "term": {
+                                   "list": []
+                                  }
                                  }
                                 ]
                                }
@@ -16626,6 +17811,12 @@
                                   }
                                  ]
                                 }
+                               },
+                               {
+                                "name": "missing",
+                                "term": {
+                                 "list": []
+                                }
                                }
                               ]
                              }
@@ -16721,6 +17912,12 @@
                                      }
                                     }
                                    ]
+                                  }
+                                 },
+                                 {
+                                  "name": "missing",
+                                  "term": {
+                                   "list": []
                                   }
                                  }
                                 ]
@@ -17189,6 +18386,12 @@
                                      }
                                     }
                                    ]
+                                  }
+                                 },
+                                 {
+                                  "name": "missing",
+                                  "term": {
+                                   "list": []
                                   }
                                  }
                                 ]
@@ -18397,6 +19600,12 @@
                                                                             }
                                                                            ]
                                                                           }
+                                                                         },
+                                                                         {
+                                                                          "name": "missing",
+                                                                          "term": {
+                                                                           "list": []
+                                                                          }
                                                                          }
                                                                         ]
                                                                        }
@@ -19087,6 +20296,12 @@
                          },
                          {
                           "name": "at",
+                          "term": {
+                           "list": []
+                          }
+                         },
+                         {
+                          "name": "missing",
                           "term": {
                            "list": []
                           }
@@ -20156,6 +21371,12 @@
                                           }
                                          ]
                                         }
+                                       },
+                                       {
+                                        "name": "missing",
+                                        "term": {
+                                         "list": []
+                                        }
                                        }
                                       ]
                                      }
@@ -20673,6 +21894,12 @@
                                                                          "variable": "n"
                                                                         }
                                                                        ]
+                                                                      }
+                                                                     },
+                                                                     {
+                                                                      "name": "missing",
+                                                                      "term": {
+                                                                       "list": []
                                                                       }
                                                                      }
                                                                     ]
@@ -21262,6 +22489,12 @@
                                                                       }
                                                                      ]
                                                                     }
+                                                                   },
+                                                                   {
+                                                                    "name": "missing",
+                                                                    "term": {
+                                                                     "list": []
+                                                                    }
                                                                    }
                                                                   ]
                                                                  }
@@ -21447,6 +22680,12 @@
                                                                                  "variable": "n"
                                                                                 }
                                                                                ]
+                                                                              }
+                                                                             },
+                                                                             {
+                                                                              "name": "missing",
+                                                                              "term": {
+                                                                               "list": []
                                                                               }
                                                                              }
                                                                             ]
@@ -21647,6 +22886,12 @@
                                                                                  "variable": "n"
                                                                                 }
                                                                                ]
+                                                                              }
+                                                                             },
+                                                                             {
+                                                                              "name": "missing",
+                                                                              "term": {
+                                                                               "list": []
                                                                               }
                                                                              }
                                                                             ]
@@ -22072,6 +23317,12 @@
                           "term": {
                            "list": []
                           }
+                         },
+                         {
+                          "name": "missing",
+                          "term": {
+                           "list": []
+                          }
                          }
                         ]
                        }
@@ -22121,6 +23372,12 @@
                          },
                          {
                           "name": "at",
+                          "term": {
+                           "list": []
+                          }
+                         },
+                         {
+                          "name": "missing",
                           "term": {
                            "list": []
                           }
@@ -22176,6 +23433,12 @@
                           "term": {
                            "list": []
                           }
+                         },
+                         {
+                          "name": "missing",
+                          "term": {
+                           "list": []
+                          }
                          }
                         ]
                        }
@@ -22225,6 +23488,12 @@
                          },
                          {
                           "name": "at",
+                          "term": {
+                           "list": []
+                          }
+                         },
+                         {
+                          "name": "missing",
                           "term": {
                            "list": []
                           }
@@ -22280,6 +23549,12 @@
                           "term": {
                            "list": []
                           }
+                         },
+                         {
+                          "name": "missing",
+                          "term": {
+                           "list": []
+                          }
                          }
                         ]
                        }
@@ -22329,6 +23604,12 @@
                          },
                          {
                           "name": "at",
+                          "term": {
+                           "list": []
+                          }
+                         },
+                         {
+                          "name": "missing",
                           "term": {
                            "list": []
                           }
@@ -22384,6 +23665,12 @@
                           "term": {
                            "list": []
                           }
+                         },
+                         {
+                          "name": "missing",
+                          "term": {
+                           "list": []
+                          }
                          }
                         ]
                        }
@@ -22436,6 +23723,12 @@
                           "term": {
                            "list": []
                           }
+                         },
+                         {
+                          "name": "missing",
+                          "term": {
+                           "list": []
+                          }
                          }
                         ]
                        }
@@ -22485,6 +23778,12 @@
                          },
                          {
                           "name": "at",
+                          "term": {
+                           "list": []
+                          }
+                         },
+                         {
+                          "name": "missing",
                           "term": {
                            "list": []
                           }
@@ -22682,6 +23981,12 @@
                                                   }
                                                  ]
                                                 }
+                                               },
+                                               {
+                                                "name": "missing",
+                                                "term": {
+                                                 "list": []
+                                                }
                                                }
                                               ]
                                              }
@@ -22776,6 +24081,12 @@
                                                "variable": "n"
                                               }
                                              ]
+                                            }
+                                           },
+                                           {
+                                            "name": "missing",
+                                            "term": {
+                                             "list": []
                                             }
                                            }
                                           ]
@@ -24533,6 +25844,12 @@
                                                       }
                                                      ]
                                                     }
+                                                   },
+                                                   {
+                                                    "name": "missing",
+                                                    "term": {
+                                                     "list": []
+                                                    }
                                                    }
                                                   ]
                                                  }
@@ -24898,6 +26215,12 @@
                                                                "variable": "n"
                                                               }
                                                              ]
+                                                            }
+                                                           },
+                                                           {
+                                                            "name": "missing",
+                                                            "term": {
+                                                             "list": []
                                                             }
                                                            }
                                                           ]
@@ -25655,6 +26978,12 @@
                                                                            "variable": "n"
                                                                           }
                                                                          ]
+                                                                        }
+                                                                       },
+                                                                       {
+                                                                        "name": "missing",
+                                                                        "term": {
+                                                                         "list": []
                                                                         }
                                                                        }
                                                                       ]
@@ -26476,6 +27805,12 @@
                                                                           }
                                                                          ]
                                                                         }
+                                                                       },
+                                                                       {
+                                                                        "name": "missing",
+                                                                        "term": {
+                                                                         "list": []
+                                                                        }
                                                                        }
                                                                       ]
                                                                      }
@@ -27011,6 +28346,12 @@
                                                }
                                               }
                                              ]
+                                            }
+                                           },
+                                           {
+                                            "name": "missing",
+                                            "term": {
+                                             "list": []
                                             }
                                            }
                                           ]
@@ -28086,6 +29427,12 @@
                               }
                              ]
                             }
+                           },
+                           {
+                            "name": "missing",
+                            "term": {
+                             "list": []
+                            }
                            }
                           ]
                          }
@@ -28584,6 +29931,12 @@
                         "term": {
                          "list": []
                         }
+                       },
+                       {
+                        "name": "missing",
+                        "term": {
+                         "list": []
+                        }
                        }
                       ]
                      }
@@ -29018,6 +30371,12 @@
                         }
                        ]
                       }
+                     },
+                     {
+                      "name": "missing",
+                      "term": {
+                       "list": []
+                      }
                      }
                     ]
                    }
@@ -29413,6 +30772,12 @@
                           }
                          ]
                         }
+                       },
+                       {
+                        "name": "missing",
+                        "term": {
+                         "list": []
+                        }
                        }
                       ]
                      }
@@ -29512,6 +30877,12 @@
                  },
                  {
                   "name": "at",
+                  "term": {
+                   "list": []
+                  }
+                 },
+                 {
+                  "name": "missing",
                   "term": {
                    "list": []
                   }

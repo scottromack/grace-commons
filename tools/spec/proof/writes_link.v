@@ -104,11 +104,11 @@ Proof.
   intros act infos i0 i1 Hn H0 H1 Ha0 Hk0 Ha1 Hk1 Hlt Hr Hf.
   destruct (rInfo_canon i0 && rInfo_canon i1) eqn:Ec; [|exfalso].
   - destruct (exclusive (rInfo_lits i0) (rInfo_lits i1)) eqn:Ex; [split; reflexivity|exfalso].
-    assert (Hin : In (Build_Problem "two-writes-one-field" act [rInfo_at_ i0; rInfo_at_ i1]) (writePoints act infos)).
+    assert (Hin : In (Build_Problem "two-writes-one-field" act [rInfo_at_ i0; rInfo_at_ i1] []) (writePoints act infos)).
     { wpp. apply in_or_app. left. apply in_flat_map. exists i0. split; [apply in_filter_ak; assumption|]. apply in_flat_map. exists i1. split; [apply in_filter_ak; assumption|].
       lg. rewrite (gt_of_lt _ _ Hlt), Hr, Hf, !eqb_reflx_str. rewrite Ec, Ex. cbn. left. reflexivity. }
     rewrite Hn in Hin. contradiction.
-  - assert (Hin : In (Build_Problem "not-canonical" act [rInfo_at_ i0; rInfo_at_ i1]) (writePoints act infos)).
+  - assert (Hin : In (Build_Problem "not-canonical" act [rInfo_at_ i0; rInfo_at_ i1] []) (writePoints act infos)).
     { wpp. apply in_or_app. right. apply in_or_app. left. apply in_flat_map. exists i0. split; [apply in_filter_ak; assumption|]. apply in_flat_map. exists i1. split; [apply in_filter_ak; assumption|].
       lg. rewrite (gt_of_lt _ _ Hlt), Hr, Hf, !eqb_reflx_str. rewrite Ec. cbn. left. reflexivity. }
     rewrite Hn in Hin. contradiction.
@@ -124,11 +124,11 @@ Proof.
   intros act infos i0 i1 Hn H0 H1 Ha0 Hk0 Ha1 Hk1 Hr.
   destruct (rInfo_canon i0 && rInfo_canon i1) eqn:Ec; [|exfalso].
   - destruct (exclusive (rInfo_lits i0) (rInfo_lits i1)) eqn:Ex; [split; reflexivity|exfalso].
-    assert (Hin : In (Build_Problem "takeout-and-replace" act [rInfo_at_ i0; rInfo_at_ i1]) (writePoints act infos)).
+    assert (Hin : In (Build_Problem "takeout-and-replace" act [rInfo_at_ i0; rInfo_at_ i1] []) (writePoints act infos)).
     { wpp. apply in_or_app. right. apply in_or_app. right. apply in_or_app. left. apply in_flat_map. exists i0. split; [apply in_filter_ak; assumption|]. apply in_flat_map. exists i1. split; [apply in_filter_ak; assumption|].
       lg. rewrite Hr, !eqb_reflx_str. rewrite Ec, Ex. cbn. left. reflexivity. }
     rewrite Hn in Hin. contradiction.
-  - assert (Hin : In (Build_Problem "not-canonical" act [rInfo_at_ i0; rInfo_at_ i1]) (writePoints act infos)).
+  - assert (Hin : In (Build_Problem "not-canonical" act [rInfo_at_ i0; rInfo_at_ i1] []) (writePoints act infos)).
     { wpp. apply in_or_app. right. apply in_or_app. right. apply in_or_app. right. apply in_or_app. left. apply in_flat_map. exists i0. split; [apply in_filter_ak; assumption|]. apply in_flat_map. exists i1. split; [apply in_filter_ak; assumption|].
       lg. rewrite Hr, !eqb_reflx_str. rewrite Ec. cbn. left. reflexivity. }
     rewrite Hn in Hin. contradiction.
@@ -152,11 +152,11 @@ Proof.
   intros act infos i0 i1 Hn H0 H1 Ha0 Hk0 Ha1 Hk1.
   destruct (rInfo_canon i0 && rInfo_canon i1) eqn:Ec; [|exfalso].
   - destruct (exclusive (rInfo_lits i0) (rInfo_lits i1)) eqn:Ex; [split; reflexivity|exfalso].
-    assert (Hin : In (Build_Problem "nowrite-over-effect" act [rInfo_at_ i0; rInfo_at_ i1]) (writePoints act infos)).
+    assert (Hin : In (Build_Problem "nowrite-over-effect" act [rInfo_at_ i0; rInfo_at_ i1] []) (writePoints act infos)).
     { wpp. do 5 (apply in_or_app; right). apply in_flat_map. exists i0. split; [apply in_filter_ak; assumption|]. apply in_flat_map. exists i1. split; [apply in_effs; assumption|].
       lg. rewrite Ec, Ex. cbn. left. reflexivity. }
     rewrite Hn in Hin. contradiction.
-  - assert (Hin : In (Build_Problem "not-canonical" act [rInfo_at_ i0; rInfo_at_ i1]) (writePoints act infos)).
+  - assert (Hin : In (Build_Problem "not-canonical" act [rInfo_at_ i0; rInfo_at_ i1] []) (writePoints act infos)).
     { wpp. do 5 (apply in_or_app; right). apply in_flat_map. exists i0. split; [apply in_filter_ak; assumption|]. apply in_flat_map. exists i1. split; [apply in_effs; assumption|].
       lg. rewrite Ec. cbn. rewrite (negc _ _ Ec). left. reflexivity. }
     rewrite Hn in Hin. contradiction.
@@ -176,7 +176,7 @@ Lemma id_replace_key : forall ds act infos i k, identityPoints ds act infos = []
   keyFld ds (rInfo_rec i) = Some k -> k <> rInfo_fld i.
 Proof.
   intros ds act infos i k Hn Hi Ha Hk Hkf Heq. subst k.
-  assert (Hin : In (Build_Problem "replace-key" act [rInfo_at_ i]) (identityPoints ds act infos)).
+  assert (Hin : In (Build_Problem "replace-key" act [rInfo_at_ i] []) (identityPoints ds act infos)).
   { idp. apply in_or_app. left. apply in_flat_map. exists i. split; [apply in_filter_ak; assumption|].
     rewrite Hkf. unfold hydra.core.lib.optionals.match_. lg. rewrite eqb_reflx_str. left. reflexivity. }
   rewrite Hn in Hin. contradiction.
@@ -188,12 +188,12 @@ Proof.
   intros ds act infos g Hn Hg Ha Hk.
   destruct (keyFld ds (rInfo_rec g)) as [k|] eqn:Hkf.
   - destruct (String.eqb k (rInfo_fld g)) eqn:Ee; [apply String.eqb_eq in Ee; subst; reflexivity|exfalso].
-    assert (Hin : In (Build_Problem "host-gives-nonkey" act [rInfo_at_ g]) (identityPoints ds act infos)).
+    assert (Hin : In (Build_Problem "host-gives-nonkey" act [rInfo_at_ g] []) (identityPoints ds act infos)).
     { idp. apply in_or_app. right. apply in_or_app. left. apply in_flat_map. exists g. split; [apply in_filter_ak; assumption|].
       rewrite Hkf. unfold hydra.core.lib.optionals.match_. lg. rewrite Ee. left. reflexivity. }
     rewrite Hn in Hin. contradiction.
   - exfalso.
-    assert (Hin : In (Build_Problem "host-gives-nonkey" act [rInfo_at_ g]) (identityPoints ds act infos)).
+    assert (Hin : In (Build_Problem "host-gives-nonkey" act [rInfo_at_ g] []) (identityPoints ds act infos)).
     { idp. apply in_or_app. right. apply in_or_app. left. apply in_flat_map. exists g. split; [apply in_filter_ak; assumption|].
       rewrite Hkf. unfold hydra.core.lib.optionals.match_. left. reflexivity. }
     rewrite Hn in Hin. contradiction.
@@ -204,7 +204,7 @@ Lemma id_give_and_name : forall ds act infos g r, identityPoints ds act infos = 
   In (rInfo_rec g) (rInfo_addr r) -> False.
 Proof.
   intros ds act infos g r Hn Hg Ha Hk Hr Hra Hrk Hadr.
-  assert (Hin : In (Build_Problem "give-and-name" act [rInfo_at_ r]) (identityPoints ds act infos)).
+  assert (Hin : In (Build_Problem "give-and-name" act [rInfo_at_ r] []) (identityPoints ds act infos)).
   { idp. apply in_or_app. right. apply in_or_app. right. apply in_flat_map. exists g. split; [apply in_filter_ak; assumption|].
     apply in_flat_map. exists r. split.
     - unfold hydra.core.lib.lists.filter. apply filter_In. split; [exact Hr|]. unfold hydra.core.lib.logic.and, hydra.core.lib.logic.or. rewrite !eqStr_spec, Hra, eqb_reflx_str.
@@ -498,7 +498,7 @@ Proof.
                     (indices (hydra.core.lib.lists.length (actDecl_refuses a)))) eqn:E.
   - apply existsb_exists in E. destruct E as [j [Hj Ej]]. exists j. split; [exact Hj|]. rewrite eqStr_spec in Ej. apply String.eqb_eq in Ej.
     rewrite concat4_w in Ej. symmetry. exact Ej.
-  - exfalso. assert (Hin : In (Build_Problem "refusal-off-line" (actDecl_name a) [rInfo_at_ i]) (offLinePoints a infos)).
+  - exfalso. assert (Hin : In (Build_Problem "refusal-off-line" (actDecl_name a) [rInfo_at_ i] []) (offLinePoints a infos)).
     { unfold offLinePoints. unfold hydra.core.lib.lists.bind. apply in_flat_map. exists i. split; [apply in_filter_ak; assumption|].
       unfold hydra.core.lib.logic.ifElse. rewrite any_of_gen. unfold hydra.core.lib.lists.cons_. rewrite E. left. reflexivity. }
     rewrite Hn in Hin. contradiction.
@@ -509,7 +509,7 @@ Lemma undeclared_ok : forall ds a infos g, undeclaredPoints ds a infos = [] -> I
 Proof.
   intros ds a infos g Hn Hg Ha Hk.
   destruct (List.find (fun d => eqStr (recDecl_name d) (rInfo_rec g)) (decls_recs ds)) as [d|] eqn:E; [exists d; reflexivity|exfalso].
-  assert (Hin : In (Build_Problem "record-undeclared" (actDecl_name a) [rInfo_at_ g]) (undeclaredPoints ds a infos)).
+  assert (Hin : In (Build_Problem "record-undeclared" (actDecl_name a) [rInfo_at_ g] []) (undeclaredPoints ds a infos)).
   { unfold undeclaredPoints. unfold hydra.core.lib.lists.bind. apply in_flat_map. exists g. split; [apply in_filter_ak; assumption|].
     unfold hydra.core.lib.logic.ifElse. unfold hydra.core.lib.lists.map. 
     assert (Hx : hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.or a b) false (hydra.core.lib.lists.map (fun d : RecDecl => eqStr (recDecl_name d) (rInfo_rec g)) (decls_recs ds)) = false).

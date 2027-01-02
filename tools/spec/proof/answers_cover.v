@@ -1,12 +1,12 @@
 (* answers_cover.v: the check gives an answer that holds (unit `spec-first: what each rule form means, the two theorems, and List checked, in
    Rocq`, step 4a/5). answers_link.v said two answer rules that both hold give one answer. Here: where the check finds no problem of an action,
    at least one of its answer rules holds on every call to it. The check's points leave, of the action's answer rules, one with no condition at
-   all (answer-missing, answer-not-total, not-canonical), or two canonical ones that are each other's complement (answer-twice, answer-uncovered),
-   and lits_cover.v says one of two complements is in force. That makes `keeps_answers_only` a lemma and not a premise (answers_complete_cover).
+   all (answer-missing, answer-not-total, not-canonical), or two or more canonical ones that no two of can both hold (answer-twice) and that cover
+   every way of giving their atoms yes or no (answer-uncovered, answer-atoms-over-cap); answers_cases.v says one of them is in force. That makes `keeps_answers_only` a lemma and not a premise (answers_complete_cover).
    Written by hand, once. *)
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool hydra.lib.base.
 From Stdlib Require Import micromega.Lia Sorting.Sorted.
-Require Import grace.spec_tree grace.spec_interp grace.spec_check grace.spec_data meaning_i reading answers iface lits lits_cover answers_link.
+Require Import grace.spec_tree grace.spec_interp grace.spec_check grace.spec_data meaning_i reading answers iface lits lits_cover answers_link answers_cases.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 
 (* ------------------------------------------------------------------------------------------------ the check's rules are in the order of their places *)
@@ -110,7 +110,7 @@ Definition ans_of (act : string) (infos : list RInfo) : list RInfo :=
    denial of the other *)
 Lemma answers_shape : forall act infos, answerPoints act infos = [] -> StronglySorted at_lt infos ->
   (exists r, ans_of act infos = [r] /\ rInfo_canon r = true /\ rInfo_lits r = []) \/
-  (exists r0 r1, ans_of act infos = [r0; r1] /\ rInfo_canon r0 = true /\ rInfo_canon r1 = true /\ complement (rInfo_lits r0) (rInfo_lits r1) = true).
+  (exists r0 r1 rest, ans_of act infos = r0 :: r1 :: rest /\ (forall x, In x (ans_of act infos) -> rInfo_canon x = true) /\ uncovered (ans_of act infos) = []).
 Proof.
   intros act infos H Hs.
   assert (Hs' : StronglySorted at_lt (ans_of act infos)) by (unfold ans_of, hydra.core.lib.lists.filter; apply sorted_filter; exact Hs).
@@ -161,23 +161,15 @@ Proof.
         rewrite E1, E0; cbn [negb andb]; apply forallb_forall; exact Hcan
       | rewrite HC1 in Hfin ] end.
     cbv iota in Hfin. unfold hydra.core.lib.logic.ifElse in Hfin.
-    match type of Hfin with (if ?c2 then _ else (if ?c3 then _ else _)) = _ =>
-      destruct c2 eqn:HC2;
-      [ idtac
-      | exfalso;
-        assert (HC3 : c3 = true);
-        [ rewrite (forallb_bind (fun a b => hydra.core.lib.logic.or (eqZ (rInfo_at_ a) (rInfo_at_ b)) (exclusive (rInfo_lits a) (rInfo_lits b)))); apply forallb_forall;
-          intros a Ha; apply forallb_forall; intros b Hb; exact (Hexc a b Ha Hb)
-        | rewrite HC3 in Hfin; cbv iota in Hfin; unfold hydra.core.lib.lists.map, ans in Hfin; simpl in Hfin; discriminate Hfin ] ]
-    end.
-    unfold hydra.core.lib.logic.and in HC2. apply andb_prop in HC2. destruct HC2 as [H2n H2p].
-    rewrite eqZ_spec in H2n. apply Z.eqb_eq in H2n. rewrite Hlen in H2n.
-    destruct rest as [|r2 rest']; [|cbn [List.length] in H2n; rewrite Nat2Z.inj_succ in H2n; lia].
-    rewrite (forallb_bind (fun a b => hydra.core.lib.logic.or (eqZ (rInfo_at_ a) (rInfo_at_ b)) (complement (rInfo_lits a) (rInfo_lits b)))) in H2p.
-    rewrite forallb_forall in H2p. specialize (H2p r0 (or_introl eq_refl)). rewrite forallb_forall in H2p. specialize (H2p r1 (or_intror (or_introl eq_refl))).
-    exists r0, r1. split; [reflexivity|]. split; [apply Hcan; left; reflexivity|]. split; [apply Hcan; right; left; reflexivity|].
-    unfold hydra.core.lib.logic.or in H2p. apply orb_prop in H2p. destruct H2p as [H2e|H2c]; [|exact H2c].
-    rewrite eqZ_spec in H2e. apply Z.eqb_eq in H2e. pose proof (Hf r1 (or_introl eq_refl)) as Hlt. unfold at_lt in Hlt. lia.
+    match type of Hfin with (if ?c2 then _ else _) = _ =>
+      assert (HC2 : c2 = true);
+      [ rewrite (forallb_bind (fun a b => hydra.core.lib.logic.or (eqZ (rInfo_at_ a) (rInfo_at_ b)) (exclusive (rInfo_lits a) (rInfo_lits b)))); apply forallb_forall;
+        intros a Ha; apply forallb_forall; intros b Hb; exact (Hexc a b Ha Hb)
+      | rewrite HC2 in Hfin ] end.
+    cbv iota in Hfin. unfold hydra.core.lib.logic.ifElse in Hfin.
+    match type of Hfin with (if ?c4 then _ else _) = _ => destruct c4 eqn:Hg; [discriminate Hfin|] end.
+    unfold hydra.core.lib.lists.map in Hfin. apply map_eq_nil in Hfin.
+    exists r0, r1, rest. split; [reflexivity|]. split; [exact Hcan|]. exact Hfin.
 Qed.
 Print Assumptions answers_shape.
 
@@ -236,21 +228,23 @@ Proof.
   assert (Hr : ctx_rules cx = spec_rules sp) by reflexivity. assert (Hd : ctx_decls cx = declsOf sp) by reflexivity.
   assert (Hact : In (ctx_act cx) (decls_acts (declsOf sp))) by exact Ha.
   pose proof (check_answerPoints sp _ Hc Hact) as Hp.
-  destruct (answers_shape _ _ Hp (infos_sorted _ _)) as [[r [Hans [Hcan Hl]]]|[r0 [r1 [Hans [Hc0 [Hc1 Hcomp]]]]]].
+  destruct (answers_shape _ _ Hp (infos_sorted _ _)) as [[r [Hans [Hcan Hl]]]|[r0 [r1 [rest [Hans [Hcan Hunc]]]]]].
   - assert (Hin : In r (ans_of (actDecl_name (ctx_act cx)) (infosOf (declsOf sp) (spec_rules sp)))) by (rewrite Hans; left; reflexivity).
     destruct (ans_origin sp cx r Hr Hd Hin) as [n [u [Hu [Er [Hk Ho]]]]]. subst r.
     destruct (lits_answer _ _ _ Hk Hcan Hl) as [x [p [-> [Ee [Hs Hcn]]]]]. pose proof (answer_rule_in cx (Rule_PRun (Run_RDo x)) Hu) as Hq. simpl in Ho, Hq. rewrite Ee in Hq.
     exists (cndHolds cx (rDoArgs_cnd x), p). split; [exact (Hq Ho)|]. simpl. exact (cnd_empty cx _ Hs Hcn).
-  - assert (Hin0 : In r0 (ans_of (actDecl_name (ctx_act cx)) (infosOf (declsOf sp) (spec_rules sp)))) by (rewrite Hans; left; reflexivity).
-    assert (Hin1 : In r1 (ans_of (actDecl_name (ctx_act cx)) (infosOf (declsOf sp) (spec_rules sp)))) by (rewrite Hans; right; left; reflexivity).
-    destruct (ans_origin sp cx r0 Hr Hd Hin0) as [n0 [u0 [Hu0 [Er0 [Hk0 Ho0]]]]]. destruct (ans_origin sp cx r1 Hr Hd Hin1) as [n1 [u1 [Hu1 [Er1 [Hk1 Ho1]]]]].
-    subst r0 r1.
-    destruct (answer_form u0 Hk0) as [x0 [p0 [-> Ee0]]]. destruct (answer_form u1 Hk1) as [x1 [p1 [-> Ee1]]].
-    pose proof (answer_rule_in cx _ Hu0) as Hq0. pose proof (answer_rule_in cx _ Hu1) as Hq1. simpl in Ho0, Ho1, Hq0, Hq1. rewrite Ee0 in Hq0. rewrite Ee1 in Hq1.
-    pose proof (lits_cover sp h st c cx Hrc0 n0 (Run_RDo x0) n1 (Run_RDo x1) Hu0 Hu1 Ho0 Ho1 (ltac:(unfold is_refuse; rewrite Ee0; reflexivity)) (ltac:(unfold is_refuse; rewrite Ee1; reflexivity)) Hc0 Hc1 Hcomp) as Hcv.
-    unfold rule_holds in Hcv. rewrite Ee0, Ee1 in Hcv. destruct Hcv as [Hh|Hh].
-    + exists (cndHolds cx (rDoArgs_cnd x0), p0). split; [exact (Hq0 Ho0)|exact Hh].
-    + exists (cndHolds cx (rDoArgs_cnd x1), p1). split; [exact (Hq1 Ho1)|exact Hh].
+  - (* the answer rules of the action, each of the form the check decides, and no way of giving their atoms is left: one holds *)
+    set (ans := ans_of (actDecl_name (ctx_act cx)) (infosOf (declsOf sp) (spec_rules sp))) in *.
+    assert (Horig : forall r, In r ans -> exists (n : Z) (u : Run), In (Rule_PRun u) (ctx_rules cx) /\ r = info_of cx n u /\ (is_ans u = true /\ on_action cx (run_act u) = true /\ rInfo_canon (info_of cx n u) = true)).
+    { intros r Hr'. destruct (ans_origin sp cx r Hr Hd Hr') as [n [u [Hu [Er [Hk Ho]]]]]. exists n, u. split; [exact Hu|]. split; [exact Er|]. split; [exact Hk|].
+      split; [exact Ho|]. exact (eq_ind r (fun z => rInfo_canon z = true) (Hcan r Hr') (info_of cx n u) Er). }
+    destruct (answers_cases cx ans (fun n u => is_ans u = true /\ on_action cx (run_act u) = true /\ rInfo_canon (info_of cx n u) = true) Horig Hunc) as [n [u [Hu [[Hk [Ho Hcn]] Hs]]]].
+    destruct (answer_form u Hk) as [x [p [-> Ee]]]. pose proof (answer_rule_in cx _ Hu) as Hq. simpl in Ho, Hq. rewrite Ee in Hq.
+    assert (Hhold : cndHolds cx (rDoArgs_cnd x) = true).
+    { apply cnd_holds_of_srcs.
+      - unfold info_of, runInfo in Hcn. rewrite Ee in Hcn. exact Hcn.
+      - intros s Hs'. apply Hs. unfold run_srcs. rewrite Ee. rewrite app_nil_r. exact Hs'. }
+    exists (cndHolds cx (rDoArgs_cnd x), p). split; [exact (Hq Ho)|exact Hhold].
 Qed.
 Print Assumptions answers_cover.
 

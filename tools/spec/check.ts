@@ -11,7 +11,7 @@ const out: any = {};
 const t0 = Date.now();
 for (const [name, term] of Object.entries(plants)) {
   const problems: any[] = (C as any).check(decode(term));
-  out[name] = problems.map((p) => ({ point: p.point, action: p.action, at: p.at }));
+  out[name] = problems.map((p) => ({ point: p.point, action: p.action, at: p.at, missing: p.missing }));
 }
 const checkMs = Date.now() - t0;
 

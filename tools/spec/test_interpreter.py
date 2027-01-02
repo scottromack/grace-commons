@@ -95,7 +95,7 @@ class Modules(unittest.TestCase):
         """The strings in the terms are the places a declaration is counted by, the contract's own words and the check's own: no word of List."""
         allowed_prefix = ("act_", "inp_", "rfs_", "pay_", "rec_", "fld_", "mem_", "bnd_", "_", "E ", "in:", "st:", "bnd:", "eq ", "exc ", ".", " ")
         words = {"", "ok", "mem_ok", "blank", "in", "st", "bnd", "mem", "?", "E", "eq", "exc", "invalid-request", "storage-failure", "answer", "refuse", "give", "replace", "takeout", "nowrite", "giveval", "act_", "term-records-untied", "kind-parameter", "member-projection-several", "field-no-projection"}
-        points = {"answer-missing", "answer-not-total", "answer-twice", "answer-uncovered", "two-writes-one-field", "nowrite-over-effect", "read-unguarded",
+        points = {"answer-missing", "answer-not-total", "answer-twice", "answer-uncovered", "answer-atoms-over-cap", "two-writes-one-field", "nowrite-over-effect", "read-unguarded",
                   "refusal-no-rule", "no-key-input", "not-canonical", "takeout-and-replace", "replace-not-text", "no-invalid-request", "carry-broken",
                   "take-from-caller", "identify-twice", "bound-unnamed", "replace-key", "give-and-name", "host-gives-nonkey", "read-uncarried",
                   "input-unrecorded", "answer-of-taken-out", "refusal-off-line", "record-undeclared", "arm-missing", "member-undeclared", "bound-undeclared", "unread-form", "refusal-no-condition", "replace-new-record", "give-held-field", "form-without-a-meaning"}
@@ -146,7 +146,8 @@ class Plants(unittest.TestCase):
         self.assertEqual(got, {"two-writes-one-field", "nowrite-over-effect", "read-unguarded", "answer-twice", "answer-missing", "refusal-no-rule", "not-canonical", "no-key-input",
                                "takeout-and-replace", "replace-not-text", "no-invalid-request", "carry-broken", "take-from-caller", "identify-twice", "bound-unnamed",
                                "replace-key", "give-and-name", "host-gives-nonkey", "read-uncarried", "input-unrecorded", "answer-of-taken-out", "refusal-off-line", "record-undeclared",
-                               "arm-missing", "member-undeclared", "bound-undeclared", "unread-form", "refusal-no-condition", "replace-new-record", "give-held-field", "form-without-a-meaning"})
+                               "arm-missing", "member-undeclared", "bound-undeclared", "unread-form", "refusal-no-condition", "replace-new-record", "give-held-field", "form-without-a-meaning",
+                               "answer-uncovered", "answer-atoms-over-cap"})
 
     def test_the_answers_are_calls_on_specs_that_differ_from_list_in_one_part(self):
         cases = planted.answers(self.term)
@@ -156,8 +157,10 @@ class Plants(unittest.TestCase):
                                                       "an input left out is blank and one that is no string is not", "an input marked optional",
                                                       "a field the record lacks is blank", "a field the record has is not blank",
                                                       "a record lacking the field a rule replaces", "an answer that carries a field the record lacks",
-                                                      "a rename that answers the list's author", "a rename that answers the author of a list that has none", "a page's bounds are counted by the page"])
-        self.assertEqual(sum(len(c["calls"]) for c in cases), 59)
+                                                      "a rename that answers the list's author", "a rename that answers the author of a list that has none", "a page's bounds are counted by the page",
+                                                      "three answers that cover", "four answers of two atoms that cover", "a conjunction and its denial said as three rules",
+                                                      "eight atoms that cover, each rule one more literal"])
+        self.assertEqual(sum(len(c["calls"]) for c in cases), 67)
 
     def test_lists_term_has_the_rules_the_grammar_read(self):
         n = len(planted.rules_of(self.term))
@@ -184,6 +187,24 @@ class TypeScriptPrint(unittest.TestCase):
         for name, expect in out["expect"].items():
             got = sorted({(p["point"], p["action"]) for p in out["problems"][name]})
             self.assertEqual(got, sorted(map(tuple, expect)), name)
+
+    def test_an_answer_no_rule_covers_names_its_case_and_nine_atoms_are_over_the_cap(self):
+        """The cover by cases: each case the answer rules leave is one literal of each atom (the atoms in the order the rules first say them); over eight atoms the
+        action is refused under a name of its own and names no case."""
+        out = harness.checks(Path(RUN))
+        word = lambda l: (" ".join(l["atom"]), l["positive"])
+        id_blank, name_blank, id_stored = "eq in inp_2_1 blank", "eq in inp_2_2 blank", "eq in inp_2_1 st rec_1 fld_1_1"
+        got = lambda n: sorted(tuple(map(word, p["missing"])) for p in out["problems"][n] if p["point"] == "answer-uncovered")
+        self.assertEqual(got("three answers, the third with one literal more: a case is left"),
+                         [((id_blank, False), (name_blank, False), (id_stored, False))])
+        self.assertEqual(got("four answers of two atoms, one of the four missing"), [((id_blank, False), (name_blank, False))])
+        self.assertEqual(got("a conjunction and its denial said as two rules"), sorted([((id_blank, True), (name_blank, False)), ((id_blank, False), (name_blank, True))]))
+        nine = out["problems"]["nine atoms in the answers of one action: over the cap"]
+        self.assertEqual([(p["point"], p["missing"]) for p in nine], [("answer-atoms-over-cap", [])])
+        self.assertEqual(len(nine[0]["at"]), 9)
+        for n in ("answers: three answers that cover", "answers: four answers of two atoms that cover", "answers: a conjunction and its denial said as three rules",
+                  "answers: eight atoms that cover, each rule one more literal"):
+            self.assertEqual(out["problems"][n], [], n)
 
     def test_the_interpreters_print_answers_the_calls_on_the_specs_the_check_passes_as_the_page_says(self):
         """Two rules replacing two fields of one record put it once, with both; a refusal is answered at its own place on the refuses line;
