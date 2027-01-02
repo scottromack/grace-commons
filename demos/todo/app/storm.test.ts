@@ -3,7 +3,7 @@
 
 /** The actions a caller of the app makes with a session, and each one's inputs: the kind says what its name holds. */
 const ACTIONS: { action: string; inputs: { name: string; optional: boolean; kind: string }[] }[] = [
- {"action": "make list", "inputs": [{"name": "name", "optional": false, "kind": "text"}]},
+ {"action": "make list", "inputs": [{"name": "name", "optional": false, "kind": "text"}, {"name": "request key", "optional": true, "kind": "key"}]},
  {"action": "rename list", "inputs": [{"name": "list id", "optional": false, "kind": "id"}, {"name": "name", "optional": false, "kind": "text"}]},
  {"action": "delete list", "inputs": [{"name": "list id", "optional": false, "kind": "id"}]},
  {"action": "add task", "inputs": [{"name": "list id", "optional": false, "kind": "id"}, {"name": "description", "optional": false, "kind": "text"}, {"name": "note", "optional": true, "kind": "text"}]},
@@ -24,7 +24,7 @@ const ACTIONS: { action: string; inputs: { name: string; optional: boolean; kind
  {"action": "reassign", "inputs": [{"name": "list id", "optional": false, "kind": "id"}, {"name": "task id", "optional": false, "kind": "id"}, {"name": "new assignee", "optional": false, "kind": "person"}]},
  {"action": "complete", "inputs": [{"name": "list id", "optional": false, "kind": "id"}, {"name": "task id", "optional": false, "kind": "id"}]},
  {"action": "reopen task", "inputs": [{"name": "list id", "optional": false, "kind": "id"}, {"name": "task id", "optional": false, "kind": "id"}]},
- {"action": "invite", "inputs": [{"name": "list id", "optional": false, "kind": "id"}, {"name": "email", "optional": false, "kind": "email"}]},
+ {"action": "invite", "inputs": [{"name": "list id", "optional": false, "kind": "id"}, {"name": "email", "optional": false, "kind": "email"}, {"name": "request key", "optional": true, "kind": "key"}]},
  {"action": "cancel invitation", "inputs": [{"name": "list id", "optional": false, "kind": "id"}, {"name": "invitation id", "optional": false, "kind": "id"}]},
  {"action": "sign out", "inputs": []},
  {"action": "set user name", "inputs": [{"name": "user name", "optional": false, "kind": "text"}]},
@@ -36,12 +36,13 @@ const ACTIONS: { action: string; inputs: { name: string; optional: boolean; kind
  {"action": "who I act for", "inputs": []},
  {"action": "read list", "inputs": [{"name": "list id", "optional": false, "kind": "id"}]},
  {"action": "read invitations", "inputs": [{"name": "list id", "optional": false, "kind": "id"}]},
- {"action": "make agent", "inputs": [{"name": "user name", "optional": false, "kind": "text"}]},
+ {"action": "make agent", "inputs": [{"name": "user name", "optional": false, "kind": "text"}, {"name": "request key", "optional": true, "kind": "key"}]},
  {"action": "issue agent key", "inputs": [{"name": "agent", "optional": false, "kind": "word"}]},
  {"action": "revoke agent key", "inputs": [{"name": "agent", "optional": false, "kind": "word"}]},
  {"action": "add agent", "inputs": [{"name": "list id", "optional": false, "kind": "id"}, {"name": "agent", "optional": false, "kind": "word"}]},
  {"action": "remove agent", "inputs": [{"name": "list id", "optional": false, "kind": "id"}, {"name": "agent", "optional": false, "kind": "word"}]},
- {"action": "leave list", "inputs": [{"name": "list id", "optional": false, "kind": "id"}]}
+ {"action": "leave list", "inputs": [{"name": "list id", "optional": false, "kind": "id"}]},
+ {"action": "remove person", "inputs": [{"name": "list id", "optional": false, "kind": "id"}, {"name": "person", "optional": false, "kind": "word"}]}
 ];
 /** The actions the storm leaves out, and why. */
 const LEFT_OUT: string[] = [
@@ -62,9 +63,9 @@ const BONDS: { atom: string; word: string; sets: string[]; parents: string[] }[]
  {"atom": "Task", "word": "actor id", "sets": ["completers"], "parents": ["actors"]},
  {"atom": "List", "word": "actor id", "sets": ["lists"], "parents": ["actors"]},
  {"atom": "task Ordering", "word": "item", "sets": ["entries"], "parents": ["lists", "tasks"]},
- {"atom": "task Ordering", "word": "opaque", "sets": ["sequences"], "parents": ["actors", "assignments", "attestations", "capabilities", "clients", "credentials", "delegations", "events", "grants", "invitations", "lists", "notifications", "places", "sessions", "tasks"]},
+ {"atom": "task Ordering", "word": "opaque", "sets": ["sequences"], "parents": ["actors", "assignments", "attestations", "capabilities", "clients", "credentials", "delegations", "events", "grants", "invitations", "lists", "memos", "notifications", "places", "sessions", "tasks"]},
  {"atom": "list Ordering", "word": "item", "sets": ["entries"], "parents": ["lists", "tasks"]},
- {"atom": "list Ordering", "word": "opaque", "sets": ["sequences"], "parents": ["actors", "assignments", "attestations", "capabilities", "clients", "credentials", "delegations", "events", "grants", "invitations", "lists", "notifications", "places", "sessions", "tasks"]},
+ {"atom": "list Ordering", "word": "opaque", "sets": ["sequences"], "parents": ["actors", "assignments", "attestations", "capabilities", "clients", "credentials", "delegations", "events", "grants", "invitations", "lists", "memos", "notifications", "places", "sessions", "tasks"]},
  {"atom": "Assignment", "word": "item", "sets": ["assignments"], "parents": ["lists", "tasks"]},
  {"atom": "Assignment", "word": "actor id", "sets": ["assignees"], "parents": ["actors"]},
  {"atom": "Permissions", "word": "actor id", "sets": ["grants"], "parents": ["actors"]},
@@ -135,6 +136,7 @@ export function draw(seed: number, callers: number, waves: number, width: number
     if (kind === "id") { const f = r(); return f < 0.7 ? { id: Math.floor(r() * 3) } : f < 0.9 ? { id: Math.floor(r() * 1e6), any: true } : pick(["no-such-id", "", "c1-1"]); }
     if (kind === "person") return r() < 0.9 ? { person: Math.floor(r() * callers) } : "no-such-actor";
     if (kind === "int") return pick([0, 1, 2, 3, 99]);
+    if (kind === "key") return pick(["k1", "k2", "k3", "k4", "", " "]);   // a few codes, so that two calls of one caller meet on one; a blank one is no key
     if (kind === "day") return pick(DAYS);
     if (kind === "email") return pick(EMAILS);
     if (kind === "text") return pick(WORDS);
@@ -383,10 +385,13 @@ export async function shrink(p: Play, make: () => Promise<Store>, limit = 160): 
 /** Event Log's tables: the events a repeat appends again are not another record of the call's (a journal's records, as the stand-in's were not). */
 const LOG = [ATOMS["Event Log"].table.name, ...Object.values(ATOMS["Event Log"].tables ?? {}).map((t) => t.name)];
 const repeats = new Map<string, { n: number; again: number; second: number; refused: Map<string, number> }>();
+/** A call carries a request key where its input has one that is not blank (Idempotency Result Memo; the three rows that take one). */
+const keyed = (e: Entry) => typeof e.input["request key"] === "string" && (e.input["request key"] as string).trim() !== "";
 function tallyRepeats(ran: Ran) {
   for (const again of ran.log.filter((e) => e.repeatOf !== undefined)) {
     const first = ran.log.find((e) => e.i === again.repeatOf)!;
-    const t = repeats.get(again.call.action) ?? repeats.set(again.call.action, { n: 0, again: 0, second: 0, refused: new Map() }).get(again.call.action)!;
+    const name = again.call.action + (ACTIONS.find((a) => a.action === again.call.action)?.inputs.some((i) => i.name === "request key") ? (keyed(first) ? ", with a request key" : ", with no request key") : "");
+    const t = repeats.get(name) ?? repeats.set(name, { n: 0, again: 0, second: 0, refused: new Map() }).get(name)!;
     const keys = (e: Entry) => new Set(e.writes.map((w: any) => `${w.table?.name ?? w.journal}:${w.key ?? (w.record ? keyOf(w.table, w.record) : w.id)}`));
     const was = keys(first); t.n++;
     if (again.outcome?.tag !== "right") t.refused.set(again.outcome?.value?.tag ?? again.outcome?.tag ?? "threw", (t.refused.get(again.outcome?.value?.tag ?? again.outcome?.tag ?? "threw") ?? 0) + 1);
@@ -419,6 +424,13 @@ for (const seed of seeds) {
 
 test("storm: what a repeat of a call whose answer was lost leaves, by action", () => {
   for (const [a, t] of [...repeats].sort()) console.log(`storm repeat after a lost answer: ${a}: ${t.n} repeats, ${t.again} answered ok writing no record the first call did not, ${t.second} answered ok writing another record, refused ${[...t.refused].map(([k, v]) => `${k} ${v}`).join(", ") || "none"}`);
+});
+
+test("storm: a call that carries a request key, made again after its answer was lost, makes no second list, agent or invitation", () => {
+  // Idempotency Result Memo Composition note 1: the repeat is answered from the memo the first call's commit kept. Without a key it is a call like any other (App answer 40)
+  const kept = ["make list", "make agent", "invite"].map((a) => repeats.get(`${a}, with a request key`));
+  console.log(`storm: repeats with a request key, of make list, make agent, invite: ${kept.map((t) => `${t?.n ?? 0} made ${t?.second ?? 0} second`).join("; ")}`);
+  for (const t of kept) assert.equal(t?.second ?? 0, 0);
 });
 
 test("storm: the bonds it looks for an orphan of, and the actions it leaves out", () => {

@@ -229,7 +229,7 @@ class ConnectorTest(unittest.TestCase):
         row = re.search(r"^\| take \| list id, task id \|.*\n", sec, re.M).group(0)
         self.assertEqual(self.stop(head + "\n## Connector\n" + sec.replace(row, "", 1)),
                          "stop: 'take' is no human action, and no row of the Connector table is its")
-        self.assertEqual(self.stop(self.in_table(row, row + "| invite | list id, email | the invitation | Invite a person. |\n")),
+        self.assertEqual(self.stop(self.in_table(row, row + "| invite | list id, email, request key (optional) | the invitation | Invite a person. |\n")),
                          "stop: the Connector row 'invite' names an action Term human actions names")
 
     def test_a_row_whose_inputs_are_not_its_actions_stops(self):

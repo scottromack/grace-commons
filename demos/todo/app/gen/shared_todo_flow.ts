@@ -7,11 +7,19 @@ export const flows = {
    {
     "name": "name",
     "optional": false
+   },
+   {
+    "name": "request key",
+    "optional": true
    }
   ],
   "gate": null,
   "checks": [],
   "calls": [
+   {
+    "atom": "Idempotency Result Memo",
+    "action": "Read Result"
+   },
    {
     "atom": "List",
     "action": "Make List"
@@ -24,7 +32,7 @@ export const flows = {
     "atom": "Permissions",
     "action": "Read",
     "when": {
-     "call": 1,
+     "call": 2,
      "answers": "of the actor type ai"
     }
    },
@@ -40,7 +48,7 @@ export const flows = {
     "atom": "Permissions",
     "action": "Grant",
     "when": {
-     "call": 2,
+     "call": 3,
      "answers": "holds a list of one or more grants"
     }
    },
@@ -48,7 +56,7 @@ export const flows = {
     "atom": "Permissions",
     "action": "Grant",
     "when": {
-     "call": 2,
+     "call": 3,
      "answers": "holds a list of one or more grants"
     }
    },
@@ -61,14 +69,18 @@ export const flows = {
     "atom": "list Ordering",
     "action": "Place Item",
     "when": {
-     "call": 2,
+     "call": 3,
      "answers": "holds a list of one or more grants"
     },
     "of": "Ordering"
+   },
+   {
+    "atom": "Idempotency Result Memo",
+    "action": "Keep Result"
    }
   ],
-  "answer": 0,
-  "answer rule": "App answer 3"
+  "answer": 1,
+  "answer rule": "the make list row"
  },
  "rename list": {
   "session": true,
@@ -2018,6 +2030,10 @@ export const flows = {
    {
     "name": "email",
     "optional": false
+   },
+   {
+    "name": "request key",
+    "optional": true
    }
   ],
   "gate": {
@@ -2032,6 +2048,10 @@ export const flows = {
   "checks": [],
   "calls": [
    {
+    "atom": "Idempotency Result Memo",
+    "action": "Read Result"
+   },
+   {
     "atom": "Profile",
     "action": "Find By Email"
    },
@@ -2039,7 +2059,7 @@ export const flows = {
     "atom": "Actor Identity",
     "action": "Mint Actor Id",
     "when": {
-     "call": 0,
+     "call": 1,
      "answers": "none"
     }
    },
@@ -2055,6 +2075,10 @@ export const flows = {
     "atom": "list Ordering",
     "action": "Place Item",
     "of": "Ordering"
+   },
+   {
+    "atom": "Idempotency Result Memo",
+    "action": "Keep Result"
    }
   ],
   "answer": null,
@@ -3113,11 +3137,19 @@ export const flows = {
    {
     "name": "user name",
     "optional": false
+   },
+   {
+    "name": "request key",
+    "optional": true
    }
   ],
   "gate": null,
   "checks": [],
   "calls": [
+   {
+    "atom": "Idempotency Result Memo",
+    "action": "Read Result"
+   },
    {
     "atom": "Actor Identity",
     "action": "Mint Actor Id"
@@ -3129,9 +3161,13 @@ export const flows = {
    {
     "atom": "Permissions",
     "action": "Grant"
+   },
+   {
+    "atom": "Idempotency Result Memo",
+    "action": "Keep Result"
    }
   ],
-  "answer": 0,
+  "answer": 1,
   "answer rule": "the make agent row"
  },
  "issue agent key": {

@@ -333,7 +333,7 @@ class DeriveTest(unittest.TestCase):
         # as task Ordering and list Ordering, so eighteen atom instances;
         # Capability and Delegation joined (unit `app: Shared Todo's design session`, 2026-12-21), so twenty; Registered
         # Client joined (unit `atom: the assistant's sign-in is an atom`, 2026-12-23), so twenty-one
-        self.assertEqual(len(d["atoms"]), 21)
+        self.assertEqual(len(d["atoms"]), 22)   # the Idempotency Result Memo joined (unit `app: a repeat after a lost answer makes no second list, agent or invitation`)
         self.assertEqual([n for n, _ in d["atoms"]].count("task Ordering"), 1)
         self.assertEqual([n for n, _ in d["atoms"]].count("list Ordering"), 1)
         c = db.compare(d, page)

@@ -638,6 +638,16 @@ def value_of(words: str, name: str, inputs: list[str], prior: list[dict], R, lx=
         return ("caller",)
     if w == "the call's session":
         return ("session",)
+    if lx is not None and (m := re.fullmatch(r"the (caller's [a-z ]+)", w)) and (tm := re.match(
+            r"of a call that carries an? ([a-z ]+), the caller's actor id, a colon \(U\+003A\), then the \1[.,;]", lx.terms.get(m.group(1), ""))) \
+            and tm.group(1) in inputs:
+        # `the caller's request key` (Term caller's request key): the caller's actor id, a colon, then the key the call carries
+        return ("join", [("caller",), ("text", ":"), ("input", tm.group(1))])
+    if lx is not None and w == "the request digest" and re.match(
+            r"of a call that carries an? [a-z ]+, the host's digest of the action, the caller and every input the call carries but the ",
+            lx.terms.get("request digest", "")):
+        # `the request digest` (Term request digest): the host's, worked out at the seam of the call, no value it draws
+        return ("injected", "request digest")
     if (m := re.fullmatch(r"`([^`]*)`", w)):
         return ("text", m.group(1))
     if (m := re.fullmatch(r"the ([a-z ]+?)(?: the call (?:carries|names))?", w)) and m.group(1) in inputs:
@@ -1605,15 +1615,17 @@ def row_key_checks(sl: dict, name: str, row_moves: list[dict]) -> tuple[list[dic
         if m["kind"] == "let":
             m["value"] = re_p(m["value"])
             continue
-        if m["kind"] == "refuse":
+        if m["kind"] in ("refuse", "answer if"):
             m["if"] = (m["if"][0], remap[m["if"][1]]) + tuple(re_p(x) for x in m["if"][2:])
+            if m["kind"] == "answer if":
+                m["value"] = re_p(m["value"])
             if m.get("carry"):
                 m["carry"] = re_p(m["carry"])
             continue
         m["place"] = remap[m["place"]]
         if m["kind"] == "followed":
             m["after"] = remap[m["after"]]
-        elif m.get("when"):
+        elif m.get("when") and m["when"][0] is not None:
             m["when"] = (remap[m["when"][0]], m["when"][1])
         if m.get("each"):
             o = m["each"]["over"]
@@ -1667,7 +1679,8 @@ def answer_refusals(sl: dict, name: str) -> tuple[list[dict], dict]:
         m = re.match(rf"IF (?P<conds>{_CALL_ANSWERS}(?: OR {_CALL_ANSWERS})*) THEN (?P<acts>.+?) MUST "
                      r"(?:answer (?P<code>[a-z-]+) carrying (?P<carry>material-mismatch|the (?:[a-z]+ )?failure (?P<from>[A-Z][A-Za-z ]*?'s "
                      r"[A-Z][A-Za-z ]+?) answers, unchanged)(?:, after the refusal a malformed input of the call answers)?"
-                     r"|(?P<none>commit nothing|call no [A-Z][a-z]+ action))(?: \(|\.|$)", t)
+                     r"|(?P<none>commit nothing|call no [A-Z][a-z]+ action)"
+                     r"|answer (?P<bare>[a-z-]+) ahead of every later call the row names)(?: \(|\.|$)", t)
         acts = m["acts"] if m else ""
         for n in longer:
             acts = acts.replace(n, "")
@@ -1675,7 +1688,9 @@ def answer_refusals(sl: dict, name: str) -> tuple[list[dict], dict]:
             continue
         conds = [re.fullmatch(r"([A-Z][A-Za-z ]*?)'s ([A-Z][A-Za-z ]+?) answers ([a-z-]+)", c).groups()
                  for c in m["conds"].split(" OR ")]
-        if m["none"]:
+        if m["bare"]:      # the arm itself, as a refusal that carries nothing (Idempotency Result Memo's mismatch)
+            refs.append({"rule": lab, "conds": conds, "code": m["bare"], "carry": None, "from": None, "text": m["conds"]})
+        elif m["none"]:
             held[lab] = m["conds"]
         else:
             if m["from"] and m["from"] not in [f"{a}'s {b}" for a, b, _ in conds]:
@@ -1688,6 +1703,26 @@ def answer_refusals(sl: dict, name: str) -> tuple[list[dict], dict]:
             raise Unprinted(f"{lab}: it holds {name} to commit nothing or call no atom where {c}, and no rule of the "
                             "page answers a refusal there")
     return refs, held
+
+
+def repeat_answers(sl: dict, name: str) -> list[dict]:
+    """The rule of the form `IF <Atom>'s <Action> answers <arm> THEN <actions> MUST answer the <field> <Action> answers ahead
+    of every later call the row names` (a call made again after its answer was lost: Idempotency Result Memo Composition
+    note 1), read from its words for every action it names."""
+    out = []
+    longer = [n for n in sl["lx"].actions if n != name and name in n]
+    for lab, t in sl["rules"].items():
+        m = re.match(r"IF ([A-Z][A-Za-z ]*?)'s ([A-Z][A-Za-z ]+?) answers ([a-z-]+) THEN (.+?) MUST answer the ([a-z ]+?) \2 answers "
+                     r"ahead of every later call the row names(?: \(|\.|$)", t)
+        acts = m.group(4) if m else ""
+        for n in longer:
+            acts = acts.replace(n, "")
+        if m and re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", acts):
+            atom, action, arm, _, field = m.groups()
+            if f"{arm}({field.replace(' ', '_')})" not in [x.replace(" ", "") for x in sl["lx"].atoms[atom].actions[action].answers]:
+                raise Unprinted(f"{lab}: {atom}'s {action} answers no `{arm}` that carries a {field} alone")
+            out.append({"rule": lab, "atom": atom, "action": action, "arm": arm, "field": field})
+    return out
 
 
 def input_refusals(sl: dict, name: str, app_inputs: list[str]) -> list[dict]:
@@ -2383,6 +2418,7 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
     gates = second_gates(sl, name)
     denials = permitted_denials(sl, name)
     ans_refs, ans_held = answer_refusals(sl, name)
+    repeats = repeat_answers(sl, name)
     app_in = [i["name"] for i in flow["inputs"]]
     inrefs = input_refusals(sl, name, app_in)
     guards = call_guards(sl, name)
@@ -2392,7 +2428,7 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
         if lab in {k["rule"] for k in keeps} or lab in {k["rule"] for k in keepers} or (rj and lab == rj["rule"]):
             continue
         if lab in printed or lab in drawn or lab in {g["rule"] for g in gates} or lab in {d["rule"] for d in denials} \
-                or lab in {r["rule"] for r in ans_refs} or lab in ans_held \
+                or lab in {r["rule"] for r in ans_refs} or lab in ans_held or lab in {r["rule"] for r in repeats} \
                 or lab in {r["rule"] for r in inrefs} or lab in {g_["rule"] for g_ in guards} or lab.startswith("Bond instance") \
                 or (sl["verdicts"].get(lab) == "resolved" and sl["forms"].get(lab) in ("gate", "ungated")):
             continue
@@ -2538,6 +2574,12 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
                         and (o.group(2) or c.atom) == c.atom and o.group(3) == c.action:
                     when = (q["place"], ("holds one",))
                     break
+            if gm := re.search(r"(?:^|; )where the call carries an? ([a-z ]+), $", re.sub(r" +", " ", a.row[:c.at].lstrip("| "))):
+                # `where the call carries a request key, <call>`: made only where that input is there and not blank
+                if gm.group(1) not in optional or when is not None:
+                    raise Unprinted(f"the {name} row: `where the call carries a {gm.group(1)},`: no optional input of the "
+                                    "row, or a call that stands under another branch too")
+                when = (None, ("carries", gm.group(1)))
             mv = {"kind": "call", "place": len(prior), "atom": c.atom, "action": c.action, "args": args,
                   "see": fi in seen, "each": each or None,
                   "key filter": bool(re.search(r"\bKey 24\b", raw)),     # `(Bonds Key 21, Key 24)` said of the call's filter
@@ -2753,11 +2795,20 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
                 raise Unprinted(f"{r_['rule']}: the {name} row makes no call of {atom}'s {action}")
             for mv in hits:
                 carry = ("value", ("answer", mv["place"])) if r_["from"] and r_["from"] == f"{atom}'s {action}" \
-                    else ("arm", r_["carry"]) if not r_["from"] else None
-                if carry is None:
+                    else ("arm", r_["carry"]) if r_["carry"] and not r_["from"] else None
+                if carry is None and r_["carry"]:
                     continue
-                row_moves.insert(row_moves.index(mv) + 1, {"kind": "refuse", "code": r_["code"], "carry": carry,
+                row_moves.insert(row_moves.index(mv) + 1, {"kind": "refuse", "code": r_["code"], **({"carry": carry} if carry else {}),
                                                            "if": ("tag is", mv["place"], arm), "rule": r_["rule"]})
+    for r_ in repeats:       # the answer of a call made again, ahead of every later call
+        hits = [mv for mv in row_moves if mv["kind"] == "call" and (mv["atom"], mv["action"]) == (r_["atom"], r_["action"])]
+        if len(hits) != 1:
+            raise Unprinted(f"{r_['rule']}: the {name} row makes {len(hits)} calls of {r_['atom']}'s {r_['action']}")
+        mv = hits[0]
+        # an action whose every answer is one arm answers that arm; any other, the text the memo kept, which is the id it answers
+        row_moves.insert(row_moves.index(mv) + 1, {"kind": "answer if", "if": ("tag is", mv["place"], r_["arm"]), "rule": r_["rule"],
+                                                   "value": ("arm", flow["success"]) if flow.get("success")
+                                                   else ("field", camel(r_["field"]), ("value", ("answer", mv["place"])))})
     for mv in row_moves:     # a follow-up is certain where every other arm of the call it follows is refused above it
         if mv["kind"] != "followed":
             continue
@@ -2784,9 +2835,11 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
             mv["value"] = shift(mv["value"])
             moves.append(mv)
             continue
-        if mv["kind"] == "refuse":
+        if mv["kind"] in ("refuse", "answer if"):
             c = mv["if"]
             mv["if"] = (c[0], c[1] + first_row) + tuple(shift(x) for x in c[2:])
+            if mv["kind"] == "answer if":
+                mv["value"] = shift(mv["value"])
             if mv.get("carry"):
                 mv["carry"] = shift(mv["carry"])
             moves.append(mv)
@@ -2795,7 +2848,7 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
         place += 1
         if mv["kind"] == "followed":
             mv["after"] += first_row
-        elif mv["when"]:
+        elif mv["when"] and mv["when"][0] is not None:
             mv["when"] = (mv["when"][0] + first_row, mv["when"][1])
         if mv.get("each"):
             o = mv["each"]["over"]
@@ -3412,6 +3465,8 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
         mv = moves[i]
         if mv["kind"] == "answer":
             return nxt("answer", expr(mv["value"], env))
+        if mv["kind"] == "answer if" and env["places"].get(mv["if"][1]) is None:
+            return gen(moves, i + 1, k, env)      # the answer of a call this path does not make
         if mv["kind"] == "answer if":     # the form `answer none where`: that answer where the call answers the arm
             return LA.if_else(cond(mv["if"], env), nxt("answer", expr(mv["value"], env)), gen(moves, i + 1, k, env))
         if mv["kind"] == "let":      # a list worked out from the answers so far, bound once (list_read)
@@ -3450,9 +3505,11 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
                               gen(moves, i + 1, k + 1, dict(env, places={**env["places"], mv["place"]: k})),
                               gen(moves, i + 1, k, skip))
         # a call: made where its branch is taken (`where it answers <arm>,`), its answer the next of the answers
-        if mv.get("when") and (mv["when"] in env.get("false", ()) or env["places"].get(mv["when"][0]) is None):
+        given = bool(mv.get("when")) and mv["when"][0] is None      # a branch on an input of the call, and on no answer
+        if mv.get("when") and (mv["when"] in env.get("false", ()) or (not given and env["places"].get(mv["when"][0]) is None)):
             return gen(moves, i + 1, k, env)      # a branch an earlier test found not taken, or on a call not made
-        made = dict(env, places={**env["places"], mv["place"]: ("each", k) if ent["on"] and mv.get("each") else k})
+        made = dict(env, places={**env["places"], mv["place"]: ("each", k) if ent["on"] and mv.get("each") else k},
+                    **({"true": env.get("true", ()) + (mv["when"],)} if given else {}))
         if mv["atom"] == "Session" and mv["action"] == "Validate" and mv["see"]:
             made["validate"] = mv["place"]
         if mv.get("each"):
@@ -3506,9 +3563,13 @@ def print_step(page: Path, hydra: Path | None, out: Path, rocq: Path | None = No
         if not mv["when"]:
             return take
         q, arm = mv["when"]
-        if env["places"].get(q) is None:
+        if given and mv["when"] in env.get("true", ()):      # an earlier call found the input there
+            return take
+        if not given and env["places"].get(q) is None:
             return gen(moves, i + 1, k, env)
-        if arm == ("holds one",):
+        if given:
+            test = LA.prim("logic.not", r("isBlank", r("field", lit(arm[1]), V("input"))))
+        elif arm == ("holds one",):
             test = LA.prim("ordering.gt", LA.prim("lists.length", r("items", ans(env["places"][q]))),
                            LA.int_lit(0))
         elif arm[0] == "actor type":     # the actor the call answered carries the actor type the branch names (App check 74)

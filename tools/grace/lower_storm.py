@@ -28,6 +28,7 @@ OUT = ROOT / "demos" / "todo" / "app" / "storm.test.ts"
 def kind_of(name: str) -> str:
     """What an input's name says it holds: the value the loop draws for it."""
     w = name.split()
+    if name == "request key": return "key"       # a code a caller makes up for one call (Idempotency Result Memo): a few, so that calls meet on one
     if name in ("actor id", "new assignee"): return "person"
     if w[-1] == "id": return "id"
     if "password" in w: return "secret"

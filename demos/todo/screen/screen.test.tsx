@@ -280,6 +280,52 @@ test("New list: a blank name takes the next free letter, and the new list's add 
   assert.match(await text(req(a, `/lists?focus=add-${id}`, { session: s })), new RegExp(`id="add-${id}"[^>]*autofocus=""`));
 });
 
+test("A request key: New list, Add AI and Send invite each carry a hidden one, drawn with the form; the form sent twice makes one list, one agent, one invitation and one mail; another request under the key redraws the page with the line (App answer 39, App answer 40)", async () => {
+  const a = await fresh(); const s = await person(a);
+  const L = await withLists(a, s, [["Groceries", []]]); const id = L.Groceries.id;
+  const keys = (html: string) => [...html.matchAll(/<input type="hidden" name="request key" value="([^"]+)"\/>/g)].map((m) => m[1]);
+  const page = await text(req(a, "/lists", { session: s }));
+  const newList = /<form id="new-list-form".*?<\/form>/s.exec(page)![0], invite = new RegExp(`<form id="invite-${id}".*?</form>`, "s").exec(page)![0], addAi = new RegExp(`<form id="add-ai-${id}".*?</form>`, "s").exec(page)![0];
+  for (const form of [newList, invite, addAi]) assert.equal(keys(form).length, 1);   // each form carries one
+  assert.equal(new Set(keys(page)).size, 3);                                       // and not the same one
+  assert.notDeepEqual(keys(await text(req(a, "/lists", { session: s }))), keys(page));   // drawn again, a new one each
+  const lists = async () => ((await act(a.store, deps(), "read my lists", s, {})) as any).value.answer;
+  // New list: the same form sent twice (the first answer lost) makes one list
+  const [kl, ki, ka] = [keys(newList)[0], keys(invite)[0], keys(addAi)[0]];
+  await text(req(a, "/lists", { body: { name: "Errands", "request key": kl }, session: s }));
+  const again = await text(req(a, "/lists", { body: { name: "Errands", "request key": kl }, session: s }));
+  assert.equal((await lists()).filter((l: any) => l.name === "Errands").length, 1);
+  assert.ok(!again.includes("That went through the first time"));
+  // the trap: a blank name picks the next free letter at the call, so the repeat of a landed one is another request, and the page says so
+  await text(req(a, "/lists", { body: { "request key": "k-blank" }, session: s }));
+  const count = (await lists()).length;
+  const mismatch = await text(req(a, "/lists", { body: { "request key": "k-blank" }, session: s }));
+  assert.equal((await lists()).length, count);
+  assert.match(mismatch, /That went through the first time\. Here is how it stands\./);
+  assert.ok(mismatch.startsWith('<section id="lists"'));                           // the page drawn again from its reads
+  assert.match(mismatch, />List A<\/h2>/);                                        // what the first call made is there
+  // Send invite: one invitation and one mail; the same key with another email is the page's line, and no second mail
+  await text(req(a, `/lists/${id}/invite`, { body: { email: "bo@example.org", "request key": ki }, session: s }));
+  await text(req(a, `/lists/${id}/invite`, { body: { email: "bo@example.org", "request key": ki }, session: s }));
+  assert.equal(a.sent.filter((x) => x.mail.kind === "list invitation").length, 1);
+  const other = await text(req(a, `/lists/${id}/invite`, { body: { email: "cy@example.org", "request key": ki }, session: s }));
+  assert.match(other, /That went through the first time\. Here is how it stands\./);
+  assert.equal(a.sent.filter((x) => x.mail.kind === "list invitation").length, 1);
+  const invited = ((await act(a.store, deps(), "read invitations", s, { "list id": id })) as any).value.answer;
+  assert.deepEqual(invited.map((i: any) => i.invitedEmail), ["bo@example.org"]);
+  // Add AI: the repeat answers the same agent, so one agent; its key is shown again
+  const first = await text(req(a, `/lists/${id}/ai`, { body: { name: "Claude", "request key": ka }, session: s }));
+  const second = await text(req(a, `/lists/${id}/ai`, { body: { name: "Claude", "request key": ka }, session: s }));
+  assert.match(first, /Claude(&#39;|')s key, shown once/); assert.match(second, /Claude(&#39;|')s key, shown once/);
+  assert.equal(((await lists()) as any).agents.length, 1);
+  const mine = await text(req(a, `/lists/${id}/ai`, { body: { name: "Other", "request key": ka }, session: s }));
+  assert.match(mine, /That went through the first time\. Here is how it stands\./);
+  // a form that carried no key sends none: a call as before
+  const before = (await lists()).length;
+  await text(req(a, "/lists", { body: { name: "Errands" }, session: s })); await text(req(a, "/lists", { body: { name: "Errands" }, session: s }));
+  assert.equal((await lists()).length, before + 2);
+});
+
 test("Names: the card is named by its list, the list's field `List name`, a task's field `Task`; after a rename the card answers to the new name (WCAG 2.2, 4.1.2)", async () => {
   const a = await fresh(); const s = await person(a);
   const L = await withLists(a, s, [["Groceries", ["Milk", "Eggs"]]]); const id = L.Groceries.id; const [milk, eggs] = L.Groceries.tasks;
@@ -445,7 +491,9 @@ test("ids on every island and every row in it, built from the record, the same o
     assert.match(one, new RegExp(`id="${x}"`), x);
   for (const x of [`date-${milk}`, `date-pop-${milk}`, `emoji-${milk}`, `emoji-pop-${milk}`, `edit-${milk}`, `rename-${id}`])
     assert.match(one, new RegExp(`id="${x}"`), x);
-  assert.equal(await text(req(a, "/lists", { session: s })), one);
+  // the same but for each form's request key, which the server draws with the form, a new one at each draw (the request key test below)
+  const unkeyed = (h: string) => h.replace(/(<input type="hidden" name="request key" value=")[^"]*"/g, '$1"');
+  assert.equal(unkeyed(await text(req(a, "/lists", { session: s }))), unkeyed(one));
 });
 
 test("an address the app does not know: a page in the app's look, with the way back to the lists", async () => {
@@ -1002,7 +1050,7 @@ test("the task row comp, rules 19 and 20: one list open at a time, the one opene
   // items wrapping; below it only the lists, then a rule and New list, shaped like a closed list
   const page = await text(withOpen(L.Work.id));
   assert.match(page, /<header id="top" class="[^"]*"><div class="[^"]*flex-wrap[^"]*"><div[^>]*><h1[^>]*>(?:<a[^>]*>)?TOTO 🐕(?:<\/a>)?<\/h1>.*?<\/div><nav[^>]*><div class="ml-auto"><button id="you-button"/s);
-  assert.match(page, /<\/section><hr class="my-1 border-border"\/><form id="new-list-form"[^>]*><button id="new-list" class="flex w-full[^"]*rounded-xl border[^"]*"/);
+  assert.match(page, /<\/section><hr class="my-1 border-border"\/><form id="new-list-form"[^>]*><input type="hidden" name="request key" value="[^"]+"\/><button id="new-list" class="flex w-full[^"]*rounded-xl border[^"]*"/);
 });
 
 // ---- the second pass (unit `build: the live app takes the task row, second pass`; library/apps/shared-todo/index.md at

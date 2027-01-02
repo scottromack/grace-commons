@@ -36,6 +36,8 @@ import * as capability_service from "../../capability/capability.service.js";
 import * as capability_store from "../../capability/capability.store.js";
 import * as delegation_service from "../../delegation/delegation.service.js";
 import * as delegation_store from "../../delegation/delegation.store.js";
+import * as idempotency_result_memo_service from "../../idempotency-result-memo/gen/idempotency_result_memo_service.js";
+import * as idempotency_result_memo_store from "../../idempotency-result-memo/gen/idempotency_result_memo_store.js";
 
 export const PICKS = [
   { name: "Task", atom: "Task", service: task_service, store: task_store, instanceWords: "" },
@@ -57,6 +59,7 @@ export const PICKS = [
   { name: "Deletion Record", atom: "Deletion Record", service: deletion_record_service, store: deletion_record_store, instanceWords: "" },
   { name: "Capability", atom: "Capability", service: capability_service, store: capability_store, instanceWords: "" },
   { name: "Delegation", atom: "Delegation", service: delegation_service, store: delegation_store, instanceWords: "" },
+  { name: "Idempotency Result Memo", atom: "Idempotency Result Memo", service: idempotency_result_memo_service, store: idempotency_result_memo_store, instanceWords: "" },
 ] as const;
 
 export const SETTINGS: Record<string, Record<string, unknown>> = {

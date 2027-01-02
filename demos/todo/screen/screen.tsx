@@ -111,6 +111,8 @@ const SAID: Record<string, string> = {
   alreadyResolved: "This invitation has expired or was already answered.",
   expired: "This invitation has expired or was already answered.",
   invalidRequest: "That was not done. Try again.",
+  // App answer 39: the request key of a New list, Add AI or Send invite was sent before with another request: the first went through
+  mismatch: "That went through the first time. Here is how it stands.",
   stateUnavailable: "That could not be read just now. Try again in a moment.",
   storageFailure: "That was not saved. Try again in a moment.",
   noAnswer: "No connection. That may not have gone through. Your words are still here.",
@@ -133,6 +135,10 @@ const SAID: Record<string, string> = {
 };
 
 const said = (tag: string | undefined) => (tag ? SAID[tag] ?? "That was not done. Try again." : undefined);
+/** The request key a form carries (Idempotency Result Memo; the make list, make agent and invite rows): a random id drawn when the
+ *  form is drawn, so a reply or Check again that draws the page again draws a new one, and a call sent again from the same form
+ *  (its answer lost) sends the same one. */
+const RequestKey = () => <input type="hidden" name="request key" value={randomUUID()} />;
 const refusalOf = (o: Outcome) => (o.tag === "left" ? o.value.tag : o.tag === "noAnswer" ? "noAnswer" : undefined);
 const answerOf = (o: Outcome): any => (o.tag === "right" ? o.value.answer : undefined);
 const fx = (c: Context) => c.req.header("FX-Request") === "true";
@@ -553,6 +559,7 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
       {cards}
       <hr class="my-1 border-border" />
       <form id="new-list-form" method="post" action="/lists" fx-action="/lists" fx-method="post" fx-target="#lists" fx-swap="morph">
+        <RequestKey />
         <button id="new-list" class="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-dashed bg-card py-3 pl-3 text-left text-card-foreground outline-none transition-colors hover:bg-muted/30 focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring touch-manipulation">
           <span aria-hidden="true" class="grid size-8 place-items-center text-muted-foreground">{Icon.plus()}</span>
           <span class="font-semibold">New list</span>
@@ -708,6 +715,7 @@ function Sharing({ l, others, pending, own, show, open, mineIds, connected, conn
       {own ? (
         <form id={`invite-${l.listId}`} method="post" action={`/lists/${l.listId}/invite`} class="grid grid-cols-[1fr_auto] items-start gap-x-2"
               fx-action={`/lists/${l.listId}/invite`} fx-method="post" fx-target="#lists" fx-swap="morph" novalidate>
+          <RequestKey />
           <label class="sr-only" for={`invite-email-${l.listId}`}>Invite by email</label>
           <input id={`invite-email-${l.listId}`} name="email" type="email" class={ui.input} autocomplete="off" placeholder="name@example.com"
                  value={show.sharing === l.listId ? show.email ?? "" : ""}
@@ -749,6 +757,7 @@ function Sharing({ l, others, pending, own, show, open, mineIds, connected, conn
                 bullet: remove agent and revoke agent key take it back). An empty name sends nothing (guard.js) */}
             <form id={`add-ai-${l.listId}`} method="post" action={`/lists/${l.listId}/ai`} class="grid grid-cols-[1fr_auto] items-start gap-x-2 pt-2"
                   fx-action={`/lists/${l.listId}/ai`} fx-method="post" fx-target="#lists" fx-swap="morph" novalidate>
+              <RequestKey />
               <label class="sr-only" for={`ai-name-${l.listId}`}>AI name</label>
               <input id={`ai-name-${l.listId}`} name="name" class={ui.input} autocomplete="off" placeholder="AI name, e.g. Claude"
                      autofocus={show.focus === `ai-name-${l.listId}`} />
@@ -1290,6 +1299,8 @@ export function screen(s: Screen) {
   const formOf = async (c: Context) =>
     /form/.test(c.req.header("content-type") ?? "") ? await c.req.formData() : new FormData();
   const str = (f: FormData, k: string) => String(f.get(k) ?? "");
+  /** The request key the form carried, as the call's input; a form that carried none sends none. */
+  const requestKey = (f: FormData) => (str(f, "request key") ? { "request key": str(f, "request key") } : {});
   /** The top menu of a read page (the comp's rule 23j), as the main page reads it: the you menu's email, read my
    *  email's answer, handed in by the handler that read it. */
   const topOf = (email: unknown): Top => ({ email: typeof email === "string" ? email : undefined });
@@ -1480,9 +1491,10 @@ export function screen(s: Screen) {
   app.post("/lists", async (c) => {
     const session = sessionOf(c);
     if (!session) return signedOut(c);
-    let name = str(await formOf(c), "name").trim();
+    const form = await formOf(c);
+    let name = str(form, "name").trim();
     if (!name) name = nextFreeName((answerOf(await act(s.store, s.deps(), "read my lists", session, {})) ?? []).map((l: ListMeta) => l.name));
-    const out = await act(s.store, s.deps(), "make list", session, { name });
+    const out = await act(s.store, s.deps(), "make list", session, { name, ...requestKey(form) });
     if (refusalOf(out) === "invalid") return signedOut(c);
     // a new list opens itself (the lists bullet): it is the list opened last, kept as the page script keeps one
     if (out.tag === "right") keepOpen(c, answerOf(out));
@@ -1601,17 +1613,20 @@ export function screen(s: Screen) {
     const session = sessionOf(c);
     if (!session) return signedOut(c);
     const listId = c.req.param("listId");
-    const email = str(await formOf(c), "email").trim();
+    const form = await formOf(c);
+    const email = str(form, "email").trim();
     if (!email) {
       const lists = await listsPiece(s, session, { sharing: listId, focus: `invite-email-${listId}`, open: openOf(c) });
       return lists ? piece(c, lists) : signedOut(c);
     }
     let mail: Mail | undefined;
-    const out = await act(s.store, s.deps(), "invite", session, { "list id": listId, email }, (m) => { mail = m; });
+    const out = await act(s.store, s.deps(), "invite", session, { "list id": listId, email, ...requestKey(form) }, (m) => { mail = m; });
     const tag = refusalOf(out);
     if (tag === "invalid") return signedOut(c);
     if (out.tag === "right" && mail) s.mail?.(mail, linkOf(c, mail));
-    const show: Shown = tag ? { sharing: listId, email, said: tag, on: listId, focus: `invite-email-${listId}`, open: openOf(c) } : { sharing: listId, open: openOf(c) };
+    // `mismatch` (App answer 39): the first call went through, so the field is cleared and the page says so, as it stands
+    const show: Shown = tag === "mismatch" ? { sharing: listId, said: tag, on: listId, open: openOf(c) }
+      : tag ? { sharing: listId, email, said: tag, on: listId, focus: `invite-email-${listId}`, open: openOf(c) } : { sharing: listId, open: openOf(c) };
     const lists = await listsPiece(s, session, show);
     return lists ? piece(c, lists) : signedOut(c);
   });
@@ -1629,9 +1644,10 @@ export function screen(s: Screen) {
     const session = sessionOf(c);
     if (!session) return signedOut(c);
     const listId = c.req.param("listId");
-    const name = str(await formOf(c), "name").trim();
+    const form = await formOf(c);
+    const name = str(form, "name").trim();
     if (!name) return aiReply(c, session, { sharing: listId, focus: `ai-name-${listId}` });
-    const made = await act(s.store, s.deps(), "make agent", session, { "user name": name });
+    const made = await act(s.store, s.deps(), "make agent", session, { "user name": name, ...requestKey(form) });
     if (refusalOf(made) === "invalid") return signedOut(c);
     if (made.tag !== "right") return aiReply(c, session, { sharing: listId, said: refusalOf(made), on: listId });
     const agent = answerOf(made) as string;
