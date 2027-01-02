@@ -42,7 +42,7 @@ abstract GraceTyped = {
     Rsn Rec ; Rpl Rec ; Nmd Rec ; Rcd Rec ; Rol Rec ; Vs ; Cit ; [Cit]{1} ; Trm ; Nmv ;
     Inp Act ; Rfs Act ; Pay Act ;
     Mode ; Op ;
-    Ref Mode Act ; Val Mode Act ; UVal Mode Act ; Cmp Mode Act ; UCmp Mode Act ; Cond Mode Act ; UCnd Mode Act ; UPrt Mode Act ; Prt Mode Act ; PrtA Mode Act ; [PrtA Mode Act]{1} ; PrtO Mode Act ; [PrtO Mode Act]{1} ; Qn ; Conj Mode Act ; [Conj Mode Act]{1} ; Disj Mode Act ; [Disj Mode Act]{1} ;
+    Ref Mode Act ; Val Mode Act ; UVal Mode Act ; Cmp Mode Act ; UCmp Mode Act ; Cond Mode Act ; UPrt Mode Act ; Prt Mode Act ; PrtA Mode Act ; [PrtA Mode Act]{1} ; PrtO Mode Act ; [PrtO Mode Act]{1} ; Qn ;
     Cnd Mode Act ; Eff Mode Act ; Src Mode Act Rec ; Verb ;
     Setn ; Pys Act ; RcE Mode Act Rec ; [RcE Mode Act Rec]{2} ; Bar Mode Act ; Cnn Mode Act ;
     -- a name a Term line defines by a condition of one record
@@ -197,15 +197,12 @@ abstract GraceTyped = {
 
     -- a rule of one call with no meaning yet: an action, a condition or none, and one effect no run gives a meaning yet. Its effects are UEff's, each a form of its own:
     -- the interpreter does not run it, keeps_rule is false on a call of the action, and the check refuses it (form-without-a-meaning).
-    LCnd : ({m} : Mode) -> ({a} : Act) -> UCnd m a -> Eff m a -> Lat a ;   -- a condition no run gives a meaning yet, and an effect one does: IF no task EXISTS for the task id OR the task is removed THEN [Edit] MUST answer not-known.
-    LBoth : ({m} : Mode) -> ({a} : Act) -> UCnd m a -> UEff m a -> Lat a ;   -- and an effect none does
     LEff : ({m} : Mode) -> ({a} : Act) -> Cnd m a -> UEff m a -> Lat a ;   -- [Complete] MUST leave EVERY field of the task other than task state, completion instant AND completer.
     LOnly : ({m} : Mode) -> ({a} : Act) -> Bar m a -> Cnn m a -> Lat a ;   -- [Verify] MUST record a verifier ONLY IF the check function answers a match: a bar on the effect, and no duty to have it
     BarE : ({m} : Mode) -> ({a} : Act) -> Eff m a -> Bar m a ;
     BarU : ({m} : Mode) -> ({a} : Act) -> UEff m a -> Bar m a ;
     BarRec : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Fld r -> Bar m a ;       -- record a verifier   (a write of the field at all, said of a bar alone)
     CnnC : ({m} : Mode) -> ({a} : Act) -> Cond m a -> Cnn m a ;
-    CnnU : ({m} : Mode) -> ({a} : Act) -> UCnd m a -> Cnn m a ;
     ULeave : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Oth r -> UEff m a ;   -- MUST leave EVERY field of the task other than ... (the fields the action changes)
     -- the effects read and not yet meant, the forms the two atoms say most (rule-forms.md, *The two compared, and settled*, 3 and 4): a field set (record, stand, stamp, give,
     -- assign, replace: the verb is the word the sentence opens with, and a form names what it prints), and a field left as it was
@@ -327,16 +324,11 @@ abstract GraceTyped = {
     UMal, UNmal : ({m} : Mode) -> ({a} : Act) -> Val m a -> UCmp m a ;      -- the task id is malformed   |   the note is not malformed (the host's answer)
     UIn, UNin : ({m} : Mode) -> ({a} : Act) -> Val m a -> Setn -> UCmp m a ;      -- credential material IS IN the empty materials   |   the actor type IS NOT IN the actor types   (a set the page names, by its name or its plural)
     UAny : ({m} : Mode) -> ({a} : Act) -> Nmv -> Op -> Val m a -> UCmp m a ;      -- a string input EXCEEDS the length bound   (any input of a kind a Term line names)
-    CCmp : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> Cond m a ;
-    CAnd : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> [Conj m a] -> Cond m a ;      -- c AND c AND c
-    ConjOf : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> Conj m a ;
-    COr : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> [Disj m a] -> Cond m a ;       -- c OR c OR c
-    DisjOf : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> Disj m a ;
-    -- a condition no run gives a meaning yet (UCnd is its kind; a rule whose condition is one is of the fifth kind, LCnd and LBoth): a part no Cond reads (UPrt), or a join of parts, flat under one
-    -- joiner, of which one is a part no Cond reads or an EXISTS (a Cond has an EXISTS only alone). A condition every part of which a Cond reads is a Cond and never a UCnd.
-    UOne : ({m} : Mode) -> ({a} : Act) -> UPrt m a -> UCnd m a ;                            -- the task is removed
-    UAnd : ({m} : Mode) -> ({a} : Act) -> Prt m a -> [PrtA m a] -> UCnd m a ;               -- p AND p AND p
-    UOr : ({m} : Mode) -> ({a} : Act) -> Prt m a -> [PrtO m a] -> UCnd m a ;                -- p OR p OR p
+    -- a condition: one part alone, or parts flat under AND, or parts flat under OR (unit `spec-first: a condition is its parts under one joiner, and the proofs open the part`).
+    -- A part is a comparison, an EXISTS, its denial, or a part no run gives a meaning yet (PU: UPrt is its kind, and the proofs look at this one constructor and never inside it).
+    COne : ({m} : Mode) -> ({a} : Act) -> Prt m a -> Cond m a ;                             -- p
+    CAnd : ({m} : Mode) -> ({a} : Act) -> Prt m a -> [PrtA m a] -> Cond m a ;               -- p AND p AND p
+    COr : ({m} : Mode) -> ({a} : Act) -> Prt m a -> [PrtO m a] -> Cond m a ;                -- p OR p OR p
     PrtAOf : ({m} : Mode) -> ({a} : Act) -> Prt m a -> PrtA m a ;
     PrtOOf : ({m} : Mode) -> ({a} : Act) -> Prt m a -> PrtO m a ;
     PCmp : ({m} : Mode) -> ({a} : Act) -> Cmp m a -> Prt m a ;                              -- a comparison
@@ -361,8 +353,6 @@ abstract GraceTyped = {
     UActAnswers : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> UPrt m a ;                    -- [Read] answers a task
     UOmits : ({m} : Mode) -> ({a} : Act) -> Inp a -> UPrt m a ;                             -- the call omits the optional window
     UMatches : ({m} : Mode) -> ({a} : Act) -> Val m a -> Qn -> (r : Rec) -> Nmv -> Val m a -> UPrt m a ;   -- the normalized description matches no task in the active set of the list id the call carries
-    CExists : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Ref m a -> Cond m a ;      -- a list EXISTS for the list id
-    CNoExists : ({m} : Mode) -> ({a} : Act) -> (r : Rec) -> Ref m a -> Cond m a ;    -- no list EXISTS for the list id
 
     -- ---------------------------------------------------------------- a name a Term line defines by a condition
     -- The condition is of one record, its parts flat under one joiner, and each part is one a rule's condition has (a comparison of a stored field, CmpOf;

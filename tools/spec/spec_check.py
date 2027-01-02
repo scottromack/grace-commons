@@ -129,10 +129,10 @@ def types() -> list[dict]:
         cdef("Lit", {"record": [fld("atom", L(S)), fld("positive", B)]}, "a literal of a canonical condition: an atom, a list of words, and its sign"),
         cdef("RInfo", {"record": [fld("at", I32), fld("action", S), fld("kind", S), fld("rec", S), fld("fld", S), fld("rfs", S),
                                   fld("canon", B), fld("lits", L(TYC("Lit"))), fld("reads", L(S)), fld("addr", L(S)),
-                                  fld("cmps", L(TT("Cmp"))), fld("textual", B), fld("nothing", B), fld("vname", S), fld("guard", S)]},
+                                  fld("cmps", L(TT("Cmp"))), fld("textual", B), fld("nothing", B), fld("vname", S), fld("guard", S), fld("guards", L(TYC("Lit")))]},
              "what the check takes of a rule of one call: its place, its action, its kind, the record and field it writes, the refusal it gives, "
              "whether its condition is canonical, the condition as literals, the records whose field it reads, the records it addresses, "
-             "the comparisons of its condition, whether the value it gives a field is no bound, whether that value can be nothing (blank, left out) and the input it names"),
+             "the comparisons of its condition, the literals of the parts that alone make it hold, whether the value it gives a field is no bound, whether that value can be nothing (blank, left out) and the input it names"),
         cdef("Ident", {"record": [fld("at", I32), fld("rec", S), fld("fld", S)]}, "a rule that says the atom identifies a record by a field, and its place"),
         cdef("Problem", {"record": [fld("point", S), fld("action", S), fld("at", L(I32)), fld("missing", L(TYC("Lit")))]},
              "a problem: the point, the action, the places of the rules and, for an answer no rule covers, the case missed: each atom of the answer rules with its sign"),
@@ -157,38 +157,42 @@ def lit_defs() -> list[dict]:
                            positive=tcases("Op", V("op"), [("OEq", "u", UNIT, TRUE), ("ONeq", "u", UNIT, FALSE), ("OExc", "u", UNIT, TRUE), ("ONexc", "u", UNIT, FALSE)] + I.new_op_cases(TRUE)))))]
                          + I.new_cmp_cases(crec("Lit", atom=lst(lit("?")), positive=TRUE))),
                   "a comparison as a literal: the two sides in the order the rule says them, and the sign the operator gives"))
-    conj_lit = lambda: lam("y", TT("Conj"), tcases("Conj", V("y"), [("ConjOf", "m", TT("Cmp"), ccall("litOfCmp", V("m")))]))
+    out.append(CF("partLit", [("p", TT("Prt"))], TYC("Lit"),
+                  tcases("Prt", V("p"), [
+                      ("PCmp", "m", TT("Cmp"), ccall("litOfCmp", V("m"))),
+                      ("PEx", "x", TT("PExArgs"), crec("Lit", atom=lst(lit("E"), tget("PExArgs", "r", V("x")), icall("refName", tget("PExArgs", "ref", V("x")))), positive=TRUE)),
+                      ("PNoEx", "x", TT("PNoExArgs"), crec("Lit", atom=lst(lit("E"), tget("PNoExArgs", "r", V("x")), icall("refName", tget("PNoExArgs", "ref", V("x")))), positive=FALSE)),
+                      ("PU", "u", TT("UPrt"), crec("Lit", atom=lst(lit("?")), positive=TRUE))]),
+                  "a part of a condition as a literal: a comparison's, an EXISTS (its sign the part's), a part no run gives a meaning yet an atom of its own"))
+    part_lit = lambda: lam("p", TT("Prt"), ccall("partLit", V("p")))
     out.append(CF("condLits", [("c", TT("Cond"))], L(TYC("Lit")),
                   tcases("Cond", c, [
-                      ("CCmp", "m", TT("Cmp"), lst(ccall("litOfCmp", V("m")))),
-                      ("CAnd", "x", TT("CAndArgs"), concat2(lst(ccall("litOfCmp", tget("CAndArgs", "cmp", V("x")))),
-                                                            prim("lists.map", conj_lit(), tget("CAndArgs", "conj", V("x"))))),
-                      ("COr", "x", TT("COrArgs"), lst()),
-                      ("CExists", "x", TT("CExistsArgs"), lst(crec("Lit", atom=lst(lit("E"), tget("CExistsArgs", "r", V("x")), icall("refName", tget("CExistsArgs", "ref", V("x")))),
-                                                                   positive=TRUE))),
-                      ("CNoExists", "x", TT("CNoExistsArgs"), lst(crec("Lit", atom=lst(lit("E"), tget("CNoExistsArgs", "r", V("x")), icall("refName", tget("CNoExistsArgs", "ref", V("x")))),
-                                                                       positive=FALSE)))]),
-                  "a condition as the literals of a conjunction (none for a condition with OR: it is not canonical)"))
+                      ("COne", "p", TT("Prt"), lst(ccall("partLit", V("p")))),
+                      ("CAnd", "x", TT("CAndArgs"), prim("lists.map", part_lit(), icall("condParts", c))),
+                      ("COr", "x", TT("COrArgs"), lst())]),
+                  "a condition as the literals of a conjunction: its one part, each part under AND (none for a condition with OR: it is not canonical)"))
+    # the parts that alone make a condition hold: the one part, each part under OR; under AND none does (a refusal stands guard by such a part, Refusal 2)
+    out.append(CF("condGuards", [("c", TT("Cond"))], L(TYC("Lit")),
+                  tcases("Cond", c, [
+                      ("COne", "p", TT("Prt"), lst(ccall("partLit", V("p")))),
+                      ("CAnd", "x", TT("CAndArgs"), lst()),
+                      ("COr", "x", TT("COrArgs"), prim("lists.map", part_lit(), icall("condParts", c)))]),
+                  "the literals of the parts that alone make a condition hold: its one part, each part under OR, none under AND"))
     out.append(CF("condCanon", [("c", TT("Cond"))], B, tcases("Cond", c, [("COr", "x", TT("COrArgs"), FALSE)], default=TRUE), "a condition is of the form the check decides"))
     valreads = lambda v_: tcases("Val", v_, [("VStored", "x", TT("VStoredArgs"), lst(tget("VStoredArgs", "r", V("x"))))], default=lst())
     cmpreads = lambda m_: tcases("Cmp", m_, [("CmpOf", "x", TT("CmpOfArgs"),
                                               concat2(valreads(tget("CmpOfArgs", "val", V("x"))), valreads(tget("CmpOfArgs", "val2", V("x")))))] + I.new_cmp_cases(lst()))
     out.append(CF("cmpReads", [("m", TT("Cmp"))], L(S), cmpreads(V("m")), "the records whose field a comparison reads"))
     out.append(CF("valReads", [("v", TT("Val"))], L(S), valreads(V("v")), "the records whose field a value reads"))
+    out.append(CF("partReads", [("p", TT("Prt"))], L(S), tcases("Prt", V("p"), [("PCmp", "m", TT("Cmp"), ccall("cmpReads", V("m")))], default=lst()),
+                  "the records whose field a part reads"))
     out.append(CF("condReads", [("c", TT("Cond"))], L(S),
-                  tcases("Cond", c, [
-                      ("CCmp", "m", TT("Cmp"), ccall("cmpReads", V("m"))),
-                      ("CAnd", "x", TT("CAndArgs"), concat2(ccall("cmpReads", tget("CAndArgs", "cmp", V("x"))),
-                                                            prim("lists.bind", tget("CAndArgs", "conj", V("x")),
-                                                                 lam("y", TT("Conj"), tcases("Conj", V("y"), [("ConjOf", "m", TT("Cmp"), ccall("cmpReads", V("m")))]))))),
-                      ("COr", "x", TT("COrArgs"), concat2(ccall("cmpReads", tget("COrArgs", "cmp", V("x"))),
-                                                          prim("lists.bind", tget("COrArgs", "disj", V("x")),
-                                                               lam("y", TT("Disj"), tcases("Disj", V("y"), [("DisjOf", "m", TT("Cmp"), ccall("cmpReads", V("m")))])))))],
-                         default=lst()), "the records whose field a condition reads"))
+                  prim("lists.bind", icall("condParts", c), lam("p", TT("Prt"), ccall("partReads", V("p")))), "the records whose field a condition reads"))
+    out.append(CF("partAddr", [("p", TT("Prt"))], L(S),
+                  tcases("Prt", V("p"), [("PEx", "x", TT("PExArgs"), lst(tget("PExArgs", "r", V("x")))), ("PNoEx", "x", TT("PNoExArgs"), lst(tget("PNoExArgs", "r", V("x"))))], default=lst()),
+                  "the record a part says EXISTS of"))
     out.append(CF("condAddr", [("c", TT("Cond"))], L(S),
-                  concat2(ccall("condReads", V("c")), tcases("Cond", V("c"), [
-                      ("CExists", "x", TT("CExistsArgs"), lst(tget("CExistsArgs", "r", V("x")))),
-                      ("CNoExists", "x", TT("CNoExistsArgs"), lst(tget("CNoExistsArgs", "r", V("x"))))], default=lst())),
+                  concat2(ccall("condReads", V("c")), prim("lists.bind", icall("condParts", c), lam("p", TT("Prt"), ccall("partAddr", V("p"))))),
                   "the records a condition addresses: those whose field it reads and those it says EXISTS of"))
     # a rule's condition or none: what a rule with none says is what an empty conjunction says
     kk = V("k")
@@ -196,6 +200,8 @@ def lit_defs() -> list[dict]:
                   "a rule's condition as literals: none for a rule with none"))
     out.append(CF("cndCanon", [("k", TT("Cnd"))], B, tcases("Cnd", kk, [("CNone", "u", UNIT, TRUE), ("CIf", "c", TT("Cond"), ccall("condCanon", V("c")))]),
                   "a rule's condition is of the form the check decides: a rule with none is"))
+    out.append(CF("cndGuards", [("k", TT("Cnd"))], L(TYC("Lit")), tcases("Cnd", kk, [("CNone", "u", UNIT, lst()), ("CIf", "c", TT("Cond"), ccall("condGuards", V("c")))]),
+                  "the literals of the parts of a rule's condition that alone make it hold: none for a rule with none"))
     out.append(CF("cndReads", [("k", TT("Cnd"))], L(S), tcases("Cnd", kk, [("CNone", "u", UNIT, lst()), ("CIf", "c", TT("Cond"), ccall("condReads", V("c")))]),
                   "the records whose field a rule's condition reads"))
     out.append(CF("cndAddr", [("k", TT("Cnd"))], L(S), tcases("Cnd", kk, [("CNone", "u", UNIT, lst()), ("CIf", "c", TT("Cond"), ccall("condAddr", V("c")))]),
@@ -213,7 +219,7 @@ def lit_defs() -> list[dict]:
                           tcases("Val", tget("CmpOfArgs", "val2", x_), [("VBlank", "w", UNIT, TRUE)], default=FALSE))
     of_input = tcases("Val", tget("CmpOfArgs", "val", x_), [("VRef", "r", TT("Ref"), icall("refName", V("r")))], default=lit(""))
     by_cmp = tcases("Cmp", V("m"), [("CmpOf", "x", TT("CmpOfArgs"), ite(says_not_blank, of_input, lit("")))], default=lit(""))
-    by_cond = tcases("Cond", V("c"), [("CCmp", "m", TT("Cmp"), by_cmp)], default=lit(""))
+    by_cond = tcases("Cond", V("c"), [("COne", "q", TT("Prt"), tcases("Prt", V("q"), [("PCmp", "m", TT("Cmp"), by_cmp)], default=lit("")))], default=lit(""))
     out.append(CF("condGuard", [("k", TT("Cnd"))], S, tcases("Cnd", V("k"), [("CIf", "c", TT("Cond"), by_cond)], default=lit("")),
                   "the input a rule's own condition says is not blank, where the condition is that one comparison alone (none, empty, otherwise)"))
     return out
@@ -280,7 +286,7 @@ def info_defs() -> list[dict]:
                     addr=addr if addr is not None else ccall("cndAddr", cond),
                     cmps=icall("cndNameCmps", cond), textual=textual if textual is not None else TRUE,
                     nothing=nothing if nothing is not None else FALSE, vname=vname if vname is not None else lit(""),
-                    guard=guard if guard is not None else lit(""))
+                    guard=guard if guard is not None else lit(""), guards=ccall("cndGuards", cond))
     ra = lambda n, f: tget(n, f, V("x"))
     a_, k_ = ra("RDoArgs", "a"), ra("RDoArgs", "cnd")
     ry = lambda f: tget("ESetArgs", f, V("y"))
@@ -421,13 +427,14 @@ def point_defs() -> list[dict]:
                                    I.indices(prim("lists.length", I.get("ActDecl", "refuses", V("d"))))), num(0), "j", I32, V("j"))),
                   "the place of a refusal's constant on its action's refuses line (none: 0)"))
     keyatom = lambda rec: lst(lit("E"), rec, ccall("keyOf", V("ds"), V("act"), rec))
-    lit_is = lambda r, rec, sign: any_of(prim("lists.map", lam("l", TYC("Lit"), and_(icall("eqWords", cget("Lit", "atom", V("l")), keyatom(rec)), sign(cget("Lit", "positive", V("l"))))),
-                                              cget("RInfo", "lits", r)))
+    lit_in = lambda field, r, rec, sign: any_of(prim("lists.map", lam("l", TYC("Lit"), and_(icall("eqWords", cget("Lit", "atom", V("l")), keyatom(rec)), sign(cget("Lit", "positive", V("l"))))),
+                                                     cget("RInfo", field, r)))
+    lit_is = lambda r, rec, sign: lit_in("lits", r, rec, sign)
     own_says = lambda r, rec: lit_is(r, rec, lambda x: x)
     # a refusal for the missing record by the key's own input stands behind the rule: ahead of it on the refuses line where the rule is a refusal
     guard_ahead = lambda r, rec: any_of(prim("lists.map", lam("g", TYC("RInfo"),
         and_(and_(eqs(cget("RInfo", "action", V("g")), V("act")), eqs(cget("RInfo", "kind", V("g")), lit("refuse"))),
-             and_(lit_is(V("g"), rec, lambda x: not_(x)),
+             and_(lit_in("guards", V("g"), rec, lambda x: not_(x)),
                   or_(not_(eqs(cget("RInfo", "kind", r), lit("refuse"))),
                       and_(icall("gtZ", ccall("rfsPos", V("ds"), V("act"), cget("RInfo", "rfs", V("g"))), num(0)),
                            icall("gtZ", ccall("rfsPos", V("ds"), V("act"), cget("RInfo", "rfs", r)), ccall("rfsPos", V("ds"), V("act"), cget("RInfo", "rfs", V("g"))))))))), V("infos")))
@@ -450,12 +457,13 @@ def point_defs() -> list[dict]:
                                                                                     or_(or_(or_(eqs(cget("RInfo", "kind", V("r")), lit("replace")), eqs(cget("RInfo", "kind", V("r")), lit("give"))),
                                                                                             eqs(cget("RInfo", "kind", V("r")), lit("takeout"))),
                                                                                         behind_refusal(V("r"))))), infos)
-    looked_ref = lambda c_: tcases("Cond", c_, [("CExists", "x", TT("CExistsArgs"), icall("refName", tget("CExistsArgs", "ref", V("x")))),
-                                                ("CNoExists", "x", TT("CNoExistsArgs"), icall("refName", tget("CNoExistsArgs", "ref", V("x"))))], default=lit(""))
+    looked_ref = lambda c_: prim("lists.bind", icall("condParts", c_), lam("q", TT("Prt"), tcases("Prt", V("q"), [
+        ("PEx", "x", TT("PExArgs"), lst(icall("refName", tget("PExArgs", "ref", V("x"))))),
+        ("PNoEx", "x", TT("PNoExArgs"), lst(icall("refName", tget("PNoExArgs", "ref", V("x")))))], default=lst())))
     # the constants of the inputs an answer rule of the action looks up: EXISTS or no EXISTS for the input
     looked = lambda d_: prim("lists.bind", V("rs"), lam("r", TT("Rule"), tcases("Rule", V("r"), [("PRun", "u", TT("Run"), tcases("Run", V("u"), [
         ("RDo", "x", TT("RDoArgs"), ite(eqs(tget("RDoArgs", "a", V("x")), V("act")),
-                                        tcases("Eff", tget("RDoArgs", "eff", V("x")), [("EAnswer", "p", S, tcases("Cnd", tget("RDoArgs", "cnd", V("x")), [("CIf", "c", TT("Cond"), lst(looked_ref(V("c"))))], default=lst()))],
+                                        tcases("Eff", tget("RDoArgs", "eff", V("x")), [("EAnswer", "p", S, tcases("Cnd", tget("RDoArgs", "cnd", V("x")), [("CIf", "c", TT("Cond"), looked_ref(V("c")))], default=lst()))],
                                                default=lst()), lst()))],
         default=lst()))], default=lst())))
     unlooked = lambda d_: any_of(prim("lists.map", lam("j", I32, not_(any_of(prim("lists.map", lam("w", S, eqs(V("w"), cat(lit("inp_"), I.get("ActDecl", "no", d_), lit("_"), prim("literals.printInt32", V("j"))))),
@@ -661,13 +669,8 @@ def chk_defs() -> list[dict]:
     cmp_new = lambda m_: tcases("Cmp", m_, [("CmpOf", "x", TT("CmpOfArgs"), or_(or_(val_new(tget("CmpOfArgs", "val", V("x"))), val_new(tget("CmpOfArgs", "val2", V("x")))),
                                                                               tcases("Op", tget("CmpOfArgs", "op", V("x")), I.new_op_cases(TRUE), default=FALSE)))]
                                 + I.new_cmp_cases(TRUE))
-    cond_new = lambda c_: tcases("Cond", c_, [
-        ("CCmp", "m", TT("Cmp"), cmp_new(V("m"))),
-        ("CAnd", "x", TT("CAndArgs"), or_(cmp_new(tget("CAndArgs", "cmp", V("x"))),
-                                          any_of(prim("lists.map", lam("y", TT("Conj"), tcases("Conj", V("y"), [("ConjOf", "m", TT("Cmp"), cmp_new(V("m")))])), tget("CAndArgs", "conj", V("x")))))),
-        ("COr", "x", TT("COrArgs"), or_(cmp_new(tget("COrArgs", "cmp", V("x"))),
-                                        any_of(prim("lists.map", lam("y", TT("Disj"), tcases("Disj", V("y"), [("DisjOf", "m", TT("Cmp"), cmp_new(V("m")))])), tget("COrArgs", "disj", V("x"))))))],
-        default=FALSE)
+    part_new = lambda q_: tcases("Prt", q_, [("PCmp", "m", TT("Cmp"), cmp_new(V("m"))), ("PU", "u", TT("UPrt"), TRUE)], default=FALSE)
+    cond_new = lambda c_: any_of(prim("lists.map", lam("q", TT("Prt"), part_new(V("q"))), icall("condParts", c_)))
     # a verb sets a field in the one sense GRACE-lang's Term effect verbs gives it: replace sets a field that holds a value to another value, so it is of a record that stands and
     # not of one the action makes; give sets a field from an input or the host, so it is not of a field every record of its kind carries, unless the action makes the record
     sets = lambda f_: prim("lists.map", lam("r2", TT("Rule"), tcases("Rule", V("r2"), [("PRun", "u", TT("Run"), tcases("Run", V("u"), [("RDo", "x", TT("RDoArgs"),
@@ -740,21 +743,17 @@ def definition_defs() -> list[dict]:
         ("UFound", "x", TT("UFoundArgs"), lst(tget("UFoundArgs", "nmv", V("x")))), ("UFoundFor", "x", TT("UFoundForArgs"), lst(tget("UFoundForArgs", "nmv", V("x"))))], default=lst())
     out.append(CF("prtNames", [("p", TT("Prt"))], L(S), tcases("Prt", V("p"), [("PU", "u", TT("UPrt"), uprt_names(V("u")))], default=lst()),
                   "the names a part of a condition leans on as a condition of one record (`the task is removed`, `an effective-active credential EXISTS`)"))
-    joined_a = lambda x: prim("lists.bind", tget("UAndArgs", "prta", x), lam("a", TT("PrtA"), tcases("PrtA", V("a"), [("PrtAOf", "p", TT("Prt"), ccall("prtNames", V("p")))])))
-    joined_o = lambda x: prim("lists.bind", tget("UOrArgs", "prto", x), lam("a", TT("PrtO"), tcases("PrtO", V("a"), [("PrtOOf", "p", TT("Prt"), ccall("prtNames", V("p")))])))
-    out.append(CF("ucndNames", [("c", TT("UCnd"))], L(S),
-                  tcases("UCnd", V("c"), [
-                      ("UOne", "u", TT("UPrt"), uprt_names(V("u"))),
-                      ("UAnd", "x", TT("UAndArgs"), concat2(ccall("prtNames", tget("UAndArgs", "prt", V("x"))), joined_a(V("x")))),
-                      ("UOr", "x", TT("UOrArgs"), concat2(ccall("prtNames", tget("UOrArgs", "prt", V("x"))), joined_o(V("x"))))]),
-                  "the names a condition no run gives a meaning yet leans on"))
+    out.append(CF("condNames", [("c", TT("Cond"))], L(S), prim("lists.bind", icall("condParts", V("c")), lam("p", TT("Prt"), ccall("prtNames", V("p")))),
+                  "the names the parts of a condition lean on"))
+    cnd_names = lambda k_: tcases("Cnd", k_, [("CIf", "c", TT("Cond"), ccall("condNames", V("c")))], default=lst())
     out.append(CF("ruleNames", [("r", TT("Rule"))], L(S),
-                  tcases("Rule", V("r"), [("PLat", "x", TT("PLatArgs"), tcases("Lat", tget("PLatArgs", "lat", V("x")), [
-                      ("LCnd", "y", TT("LCndArgs"), ccall("ucndNames", tget("LCndArgs", "ucnd", V("y")))),
-                      ("LBoth", "y", TT("LBothArgs"), ccall("ucndNames", tget("LBothArgs", "ucnd", V("y")))),
-                      ("LOnly", "y", TT("LOnlyArgs"), tcases("Cnn", tget("LOnlyArgs", "cnn", V("y")), [("CnnU", "c", TT("UCnd"), ccall("ucndNames", V("c")))], default=lst()))],
-                      default=lst()))], default=lst()),
-                  "the names a rule's condition leans on: the conditions a rule of the fifth kind holds (a Cond of a rule that runs says no name)"))
+                  tcases("Rule", V("r"), [
+                      ("PRun", "u", TT("Run"), tcases("Run", V("u"), [("RDo", "x", TT("RDoArgs"), cnd_names(tget("RDoArgs", "cnd", V("x"))))], default=lst())),
+                      ("PLat", "x", TT("PLatArgs"), tcases("Lat", tget("PLatArgs", "lat", V("x")), [
+                          ("LEff", "y", TT("LEffArgs"), cnd_names(tget("LEffArgs", "cnd", V("y")))),
+                          ("LOnly", "y", TT("LOnlyArgs"), tcases("Cnn", tget("LOnlyArgs", "cnn", V("y")), [("CnnC", "c", TT("Cond"), ccall("condNames", V("c")))], default=lst()))],
+                          default=lst()))], default=lst()),
+                  "the names a rule's condition leans on, of a rule that runs and of one of the fifth kind"))
     add = lam("acc", L(S), lam("n", S, ite(any_of(prim("lists.map", lam("x", S, eqs(V("x"), V("n"))), V("acc"))), V("acc"), concat2(V("acc"), lst(V("n"))))))
     out.append(CF("distinctNames", [("ns", L(S))], L(S), prim("lists.foldl", add, lst(), V("ns")), "a list of names without its repeats, in the order of first saying"))
     out.append(CF("leansOn", [("ls", L(TT("Line"))), ("n", S)], L(S),

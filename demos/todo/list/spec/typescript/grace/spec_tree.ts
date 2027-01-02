@@ -834,24 +834,6 @@ export type Stm = { readonly tag: "SNoTwo"; readonly value: SNoTwoArgs } | { rea
 
 
 /**
- * The arguments of LCnd, in the order the grammar gives them
- */
-export interface LCndArgs {
-  readonly ucnd: UCnd;
-  readonly eff: Eff;
-}
-
-
-/**
- * The arguments of LBoth, in the order the grammar gives them
- */
-export interface LBothArgs {
-  readonly ucnd: UCnd;
-  readonly ueff: UEff;
-}
-
-
-/**
  * The arguments of LEff, in the order the grammar gives them
  */
 export interface LEffArgs {
@@ -872,7 +854,7 @@ export interface LOnlyArgs {
 /**
  * A Lat of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type Lat = { readonly tag: "LCnd"; readonly value: LCndArgs } | { readonly tag: "LBoth"; readonly value: LBothArgs } | { readonly tag: "LEff"; readonly value: LEffArgs } | { readonly tag: "LOnly"; readonly value: LOnlyArgs };
+export type Lat = { readonly tag: "LEff"; readonly value: LEffArgs } | { readonly tag: "LOnly"; readonly value: LOnlyArgs };
 
 
 /**
@@ -1466,8 +1448,8 @@ export type UCmp = { readonly tag: "UMal"; readonly value: Val } | { readonly ta
  * The arguments of CAnd, in the order the grammar gives them
  */
 export interface CAndArgs {
-  readonly cmp: Cmp;
-  readonly conj: ReadonlyArray<Conj>;
+  readonly prt: Prt;
+  readonly prta: ReadonlyArray<PrtA>;
 }
 
 
@@ -1475,57 +1457,15 @@ export interface CAndArgs {
  * The arguments of COr, in the order the grammar gives them
  */
 export interface COrArgs {
-  readonly cmp: Cmp;
-  readonly disj: ReadonlyArray<Disj>;
-}
-
-
-/**
- * The arguments of CExists, in the order the grammar gives them
- */
-export interface CExistsArgs {
-  readonly r: string;
-  readonly ref: Ref;
-}
-
-
-/**
- * The arguments of CNoExists, in the order the grammar gives them
- */
-export interface CNoExistsArgs {
-  readonly r: string;
-  readonly ref: Ref;
-}
-
-
-/**
- * A Cond of tools/grammar/GraceTyped.gf: one variant for each constructor
- */
-export type Cond = { readonly tag: "CCmp"; readonly value: Cmp } | { readonly tag: "CAnd"; readonly value: CAndArgs } | { readonly tag: "COr"; readonly value: COrArgs } | { readonly tag: "CExists"; readonly value: CExistsArgs } | { readonly tag: "CNoExists"; readonly value: CNoExistsArgs };
-
-
-/**
- * The arguments of UAnd, in the order the grammar gives them
- */
-export interface UAndArgs {
-  readonly prt: Prt;
-  readonly prta: ReadonlyArray<PrtA>;
-}
-
-
-/**
- * The arguments of UOr, in the order the grammar gives them
- */
-export interface UOrArgs {
   readonly prt: Prt;
   readonly prto: ReadonlyArray<PrtO>;
 }
 
 
 /**
- * A UCnd of tools/grammar/GraceTyped.gf: one variant for each constructor
+ * A Cond of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type UCnd = { readonly tag: "UOne"; readonly value: UPrt } | { readonly tag: "UAnd"; readonly value: UAndArgs } | { readonly tag: "UOr"; readonly value: UOrArgs };
+export type Cond = { readonly tag: "COne"; readonly value: Prt } | { readonly tag: "CAnd"; readonly value: CAndArgs } | { readonly tag: "COr"; readonly value: COrArgs };
 
 
 /**
@@ -1714,18 +1654,6 @@ export type Qn = { readonly tag: "QnA" } | { readonly tag: "QnNo" } | { readonly
 
 
 /**
- * A Conj of tools/grammar/GraceTyped.gf: one variant for each constructor
- */
-export type Conj = { readonly tag: "ConjOf"; readonly value: Cmp };
-
-
-/**
- * A Disj of tools/grammar/GraceTyped.gf: one variant for each constructor
- */
-export type Disj = { readonly tag: "DisjOf"; readonly value: Cmp };
-
-
-/**
  * A Cnd of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
 export type Cnd = { readonly tag: "CNone" } | { readonly tag: "CIf"; readonly value: Cond };
@@ -1803,7 +1731,7 @@ export type Bar = { readonly tag: "BarE"; readonly value: Eff } | { readonly tag
 /**
  * A Cnn of tools/grammar/GraceTyped.gf: one variant for each constructor
  */
-export type Cnn = { readonly tag: "CnnC"; readonly value: Cond } | { readonly tag: "CnnU"; readonly value: UCnd };
+export type Cnn = { readonly tag: "CnnC"; readonly value: Cond };
 
 
 /**

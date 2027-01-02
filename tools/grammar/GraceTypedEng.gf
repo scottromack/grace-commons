@@ -18,11 +18,11 @@ concrete GraceTypedEng of GraceTyped = {
     UEff, Oth, ThE, [ThE] = Str ;
     Stm = { rule : Str ; find : Str ; says : Says } ;
     Act, Rec, Actor, Bnd = Str ;
-    Rsn, Rpl, Nmd, Rcd, Vs, Cit, [Cit], Trm, Nmv, Qn, UCnd, UPrt = Str ;
-    Prt, PrtA, [PrtA], PrtO, [PrtO] = { s : Str ; u : Alone } ;      -- u: the part is no Cond's (an EXISTS in a join, or a part no run gives a meaning yet)
+    Rsn, Rpl, Nmd, Rcd, Vs, Cit, [Cit], Trm, Nmv, Qn, UPrt = Str ;
+    Prt, PrtA, [PrtA], PrtO, [PrtO] = Str ;
     Fld = FldR ;
     Rol = Str ;
-    Inp, Rfs, Pay, Mode, Op, Cmp, UCmp, Cond, Conj, [Conj], Disj, [Disj] = Str ;
+    Inp, Rfs, Pay, Mode, Op, Cmp, UCmp, Cond = Str ;
     -- a reference and a value: as they stand, and as they lead a comparison (`IF principal reference EQUALS blank`: an input may lose its article there, an older spelling)
     Ref, Val = { s : Str ; l : Str } ;
     UVal = { s : Str ; l : Str ; i : Alone } ;      -- i: the value is an instant, so only a field that is an instant takes it
@@ -60,7 +60,6 @@ concrete GraceTypedEng of GraceTyped = {
     two : Str -> FldR -> FldR -> Str = \p, f, k -> "two" ++ p ++ "sharing" ++ variants { "a" ; "an" } ++ f.sg ++ "by" ++ k.sg ++ variants { "ascending" ; "," ++ "ascending" ; "," ++ "rising" } ;
     orSaid : Alone -> Alone -> Alone = \x, y -> case x of { Said => Said ; NotSaid => y } ;
     -- a join of parts is a condition no Cond reads where one of its parts is (an EXISTS in a join, a part no run gives a meaning yet); else it is the Cond's and has no tree here
-    joinOnly : { s : Str ; u : Alone } -> { s : Str ; u : Alone } -> Str -> Str = \p, ps, j -> case orSaid p.u ps.u of { Said => p.s ++ j ++ ps.s ; NotSaid => variants {} } ;
     and2 : Str -> Str -> Str = \x, y -> x ++ "AND" ++ y ;
     and3 : Str -> Str -> Str -> Str = \x, y, z -> x ++ "," ++ y ++ "AND" ++ z ;
     and4 : Str -> Str -> Str -> Str -> Str = \w, x, y, z -> w ++ "," ++ x ++ "," ++ y ++ "AND" ++ z ;
@@ -254,7 +253,6 @@ concrete GraceTypedEng of GraceTyped = {
     BarU m a e = e ;
     BarRec m a r f = "record" ++ variants { "a" ; "an" } ++ f.sg ;
     CnnC m a c = c ;
-    CnnU m a c = c ;
     UAnswerArm m a p = "answer" ++ p ;
     UAnswerNoRec m a r = "answer" ++ "no" ++ r ;
     UAnswerEvery m a r = "answer" ++ "EVERY" ++ "matching" ++ r ;
@@ -269,8 +267,6 @@ concrete GraceTypedEng of GraceTyped = {
     BaseRcE m a r x y = { s = x.s ++ variants { "and" ; "AND" } ++ y.s ; u = orSaid x.u y.u } ;
     ConsRcE m a r x xs = { s = x.s ++ "," ++ xs.s ; u = orSaid x.u xs.u } ;
     URecSameOn m a r o fa q = "record" ++ "the" ++ o ++ "'s" ++ fa ++ "on" ++ "the" ++ q ;
-    LCnd m a c e = { c = "IF" ++ c ++ "THEN" ; e = e } ;
-    LBoth m a c u = { c = "IF" ++ c ++ "THEN" ; e = u } ;
     ULeave m a r o = "leave" ++ "EVERY" ++ "field" ++ "of" ++ "the" ++ r ++ "other" ++ "than" ++ o ;
     UStand m a r s = "stand" ++ "the" ++ r ++ "in" ++ s ;
     ULeaveStanding m a r s = "leave" ++ "the" ++ r ++ "standing" ++ "in" ++ s ;
@@ -395,28 +391,19 @@ concrete GraceTypedEng of GraceTyped = {
     UIn m a x n = x.l ++ "IS" ++ "IN" ++ "the" ++ n ;
     UNin m a x n = x.l ++ "IS" ++ "NOT" ++ "IN" ++ "the" ++ n ;
     UAny m a n o y = variants { "a" ; "an" } ++ n ++ o ++ y.s ;
-    CCmp m a c = c ;
-    CAnd m a c t = c ++ "AND" ++ t ;
-    ConjOf m a c = c ;
-    BaseConj m a x = x ;
-    ConsConj m a x xs = x ++ "AND" ++ xs ;
-    COr m a c t = c ++ "OR" ++ t ;
-    DisjOf m a c = c ;
-    BaseDisj m a x = x ;
-    ConsDisj m a x xs = x ++ "OR" ++ xs ;
-    UOne m a p = p ;
-    UAnd m a p ps = joinOnly p ps "AND" ;
-    UOr m a p ps = joinOnly p ps "OR" ;
+    COne m a p = p ;
+    CAnd m a p ps = p ++ "AND" ++ ps ;
+    COr m a p ps = p ++ "OR" ++ ps ;
     PrtAOf m a p = p ;
     PrtOOf m a p = p ;
     BasePrtA m a x = x ;
-    ConsPrtA m a x xs = { s = x.s ++ "AND" ++ xs.s ; u = orSaid x.u xs.u } ;
+    ConsPrtA m a x xs = x ++ "AND" ++ xs ;
     BasePrtO m a x = x ;
-    ConsPrtO m a x xs = { s = x.s ++ "OR" ++ xs.s ; u = orSaid x.u xs.u } ;
-    PCmp m a c = { s = c ; u = NotSaid } ;
-    PEx m a r x = { s = "a" ++ r ++ "EXISTS" ++ "for" ++ x.s ; u = Said } ;
-    PNoEx m a r x = { s = "no" ++ r ++ "EXISTS" ++ "for" ++ x.s ; u = Said } ;
-    PU m a p = { s = p ; u = Said } ;
+    ConsPrtO m a x xs = x ++ "OR" ++ xs ;
+    PCmp m a c = c ;
+    PEx m a r x = "a" ++ r ++ "EXISTS" ++ "for" ++ x.s ;
+    PNoEx m a r x = "no" ++ r ++ "EXISTS" ++ "for" ++ x.s ;
+    PU m a p = p ;
     QnA = variants { "a" ; "an" } ;
     QnNo = "no" ;
     QnAnother = "another" ;
@@ -437,8 +424,6 @@ concrete GraceTypedEng of GraceTyped = {
     UActAnswers m a r = a ++ "answers" ++ variants { "a" ; "an" } ++ r ;
     UOmits m a i = "the" ++ "call" ++ "omits" ++ "the" ++ "optional" ++ i ;
     UMatches m a v q r n w = v.l ++ "matches" ++ q ++ r ++ "in" ++ "the" ++ n ++ "of" ++ w.s ;
-    CExists m a r x = "a" ++ r ++ "EXISTS" ++ "for" ++ x.s ;
-    CNoExists m a r x = "no" ++ r ++ "EXISTS" ++ "for" ++ x.s ;
 
     -- ---------------------------------------------------------------- a name a Term line defines by a condition
     LDef d = d ;

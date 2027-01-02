@@ -118,7 +118,7 @@ class OverList(unittest.TestCase):
         self.assertIn("RDo act_4", got["trees"][0])
         self.assertIn("CIf", got["trees"][0])
         self.assertIn("EAnswer", got["trees"][0])
-        self.assertIn("CExists", got["trees"][0])
+        self.assertIn("(PEx ", got["trees"][0])
 
     def test_every_tree_prints_back_to_its_sentence(self):
         for r in self.rep["rows"]:
@@ -164,11 +164,11 @@ class OverList(unittest.TestCase):
         self.assertIn('"\'s"', err)
 
     def test_a_list_carries_the_list_id_has_no_form(self):
-        # existence is said one way, "a list EXISTS for the list id": "a list carries the list id" is no Cond, and it is read as a condition no run has a meaning for yet (UCarries, LCnd)
+        # existence is said one way, "a list EXISTS for the list id": "a list carries the list id" is no part a run reads, and it is read as a part no run has a meaning for yet (PU of UCarries), in a rule that is a PRun
         sentence = "IF a list carries the list id THEN [Read List] MUST answer none."
         got = self.say(sentence)[sentence]
         self.assertEqual(len(got["trees"]), 1)
-        self.assertTrue(got["trees"][0].startswith("PLat act_4 (LCnd "), got["trees"][0])
+        self.assertTrue(got["trees"][0].startswith("PRun (RDo act_4 ") and "(PU " in got["trees"][0] and "(UCarries " in got["trees"][0], got["trees"][0])
 
     def test_a_stored_name_said_without_its_owner_beside_the_input_has_no_form(self):
         # a rule that says the input with the call carrying it says every input so (Mode), so a bare "the name"
@@ -1223,13 +1223,18 @@ class EffectForms(unittest.TestCase):
         self.said("credential", "[Rotate] MUST stand the prior credential in rotated.")
         self.said("credential", "[Rotate] MUST stand the successor credential in active.")
 
-    def test_a_condition_no_run_has_a_meaning_for_yet_stands_in_a_kind_of_its_own(self):
-        self.said("task", "IF the task is removed THEN [Restore] MUST answer not-known.")
-        self.said("task", "IF the task is removed AND the task state EQUALS pending THEN [Edit] MUST answer not-known.")
-        self.said("task", "IF no task EXISTS for the task id OR the task is removed THEN [Edit] MUST answer not-known.")
-        self.said("credential", "IF the credential carries no verifier THEN [Rotate] MUST answer invalid-request.")
-        self.said("credential", "IF the credential type names no check function THEN [Register] MUST answer invalid-request.")
-        self.said("credential", "IF the derivation function refuses the credential material THEN [Register] MUST answer invalid-request.")
+    def test_a_condition_with_a_part_no_run_has_a_meaning_for_yet_is_a_rule_that_runs_with_that_part_in_it(self):
+        # the condition is a Cond whose part is a PU, and the rule a PRun: the interpreter does not run it and the check refuses it (form-without-a-meaning)
+        def runs(atom, sentence):
+            got = self.trees(atom, sentence)
+            self.assertEqual(len(got["trees"]), 1, (sentence, got))
+            self.assertTrue(got["trees"][0].startswith("PRun") and "(PU " in got["trees"][0], got["trees"][0])
+        runs("task", "IF the task is removed THEN [Restore] MUST answer not-known.")
+        runs("task", "IF the task is removed AND the task state EQUALS pending THEN [Edit] MUST answer not-known.")
+        runs("task", "IF no task EXISTS for the task id OR the task is removed THEN [Edit] MUST answer not-known.")
+        runs("credential", "IF the credential carries no verifier THEN [Rotate] MUST answer invalid-request.")
+        runs("credential", "IF the credential type names no check function THEN [Register] MUST answer invalid-request.")
+        runs("credential", "IF the derivation function refuses the credential material THEN [Register] MUST answer invalid-request.")
 
     def test_a_condition_every_part_of_which_a_run_reads_is_no_kind_of_its_own(self):
         # the condition is a Cond's, and the rule is the run's: one tree, and it is a PRun, not a PLat
@@ -1394,7 +1399,7 @@ class SetsAndGroups(unittest.TestCase):
     def test_what_a_host_function_answers_and_a_table_that_names_no_default_validity(self):
         self.place("credential+", "IF the derivation function takes the presented material THEN [Verify] MUST answer verified.", "PLat")
         self.place("credential+", "IF the renewal test answers outdated THEN [Verify] MUST answer verified.", "PLat")
-        self.place("credential", "IF expiry instant EQUALS blank AND the credential type names no default validity THEN [Register] MUST answer invalid-request.", "PLat")
+        self.place("credential", "IF expiry instant EQUALS blank AND the credential type names no default validity THEN [Register] MUST answer invalid-request.", "PRun")
 
     def test_a_field_set_to_a_supplied_value_and_several_in_one_sentence(self):
         self.place("credential", "[Register] MUST record a supplied expiry instant.", "PLat")

@@ -640,137 +640,6 @@ Inductive Cmp : Type :=
 | Cmp_CmpOf : forall (_ : grace.spec_tree.CmpOfArgs) , Cmp
 | Cmp_CLat : forall (_ : grace.spec_tree.UCmp) , Cmp.
 
-Inductive Conj : Type :=
-| Conj_ConjOf : forall (_ : grace.spec_tree.Cmp) , Conj.
-
-Record CAndArgs : Type := Build_CAndArgs {
-cAndArgs_cmp : grace.spec_tree.Cmp ;
-cAndArgs_conj : (list) (grace.spec_tree.Conj) ;
-}.
-
-Record CExistsArgs : Type := Build_CExistsArgs {
-cExistsArgs_r : string ;
-cExistsArgs_ref : grace.spec_tree.Ref ;
-}.
-
-Record CNoExistsArgs : Type := Build_CNoExistsArgs {
-cNoExistsArgs_r : string ;
-cNoExistsArgs_ref : grace.spec_tree.Ref ;
-}.
-
-Inductive Disj : Type :=
-| Disj_DisjOf : forall (_ : grace.spec_tree.Cmp) , Disj.
-
-Record COrArgs : Type := Build_COrArgs {
-cOrArgs_cmp : grace.spec_tree.Cmp ;
-cOrArgs_disj : (list) (grace.spec_tree.Disj) ;
-}.
-
-Inductive Chk : Type :=
-| Chk_BIdentify : forall (_ : grace.spec_tree.BIdentifyArgs) , Chk
-| Chk_BCarry : forall (_ : grace.spec_tree.BCarryArgs) , Chk
-| Chk_BMayCarry : forall (_ : grace.spec_tree.BMayCarryArgs) , Chk
-| Chk_BNoTake : forall (_ : grace.spec_tree.BNoTakeArgs) , Chk.
-
-Inductive Nc : Type :=
-| Nc_NcOf : forall (_ : grace.spec_tree.Nm) , Nc
-| Nc_NcSn : forall (_ : (list) (grace.spec_tree.Sx)) , Nc.
-
-Record CiNamesArgs : Type := Build_CiNamesArgs {
-ciNamesArgs_nc : (list) (grace.spec_tree.Nc) ;
-ciNamesArgs_nm : grace.spec_tree.Nm ;
-}.
-
-Inductive Gd : Type :=
-| Gd_GdWord : forall (_ : string) , Gd
-| Gd_GdComma : forall (_ : unit) , Gd
-| Gd_GdDash : forall (_ : unit) , Gd.
-
-Inductive Ci : Type :=
-| Ci_CiNames : forall (_ : grace.spec_tree.CiNamesArgs) , Ci
-| Ci_CiWords : forall (_ : (list) (grace.spec_tree.Gd)) , Ci.
-
-Inductive Fl : Type :=
-| Fl_FlWrites : forall (_ : unit) , Fl
-| Fl_FlRecords : forall (_ : unit) , Fl
-| Fl_FlAnswering : forall (_ : unit) , Fl
-| Fl_FlPlaces : forall (_ : unit) , Fl
-| Fl_FlControls : forall (_ : unit) , Fl.
-
-Record ClListArgs : Type := Build_ClListArgs {
-clListArgs_fl : grace.spec_tree.Fl ;
-clListArgs_na : (list) (grace.spec_tree.Na) ;
-}.
-
-Inductive Fo : Type :=
-| Fo_FoOnEnd : forall (_ : unit) , Fo
-| Fo_FoRuns : forall (_ : unit) , Fo
-| Fo_FoAfter : forall (_ : unit) , Fo.
-
-Record ClOneActionArgs : Type := Build_ClOneActionArgs {
-clOneActionArgs_fo : grace.spec_tree.Fo ;
-clOneActionArgs_nm : grace.spec_tree.Nm ;
-}.
-
-Inductive Ft : Type :=
-| Ft_FtHolder : forall (_ : unit) , Ft
-| Ft_FtSpan : forall (_ : unit) , Ft
-| Ft_FtKeep : forall (_ : unit) , Ft
-| Ft_FtTamper : forall (_ : unit) , Ft
-| Ft_FtSubject : forall (_ : unit) , Ft
-| Ft_FtScope : forall (_ : unit) , Ft.
-
-Record ClTypedArgs : Type := Build_ClTypedArgs {
-clTypedArgs_ft : grace.spec_tree.Ft ;
-clTypedArgs_nm : grace.spec_tree.Nm ;
-}.
-
-Inductive Fy : Type :=
-| Fy_FyTakes : forall (_ : unit) , Fy
-| Fy_FyCarries : forall (_ : unit) , Fy.
-
-Record ClTypedListArgs : Type := Build_ClTypedListArgs {
-clTypedListArgs_fy : grace.spec_tree.Fy ;
-clTypedListArgs_na : (list) (grace.spec_tree.Na) ;
-}.
-
-Inductive Fw : Type :=
-| Fw_FwCase : forall (_ : unit) , Fw
-| Fw_FwRow : forall (_ : unit) , Fw
-| Fw_FwReach : forall (_ : unit) , Fw
-| Fw_FwStream : forall (_ : unit) , Fw
-| Fw_FwOrder : forall (_ : unit) , Fw.
-
-Record ClWordsArgs : Type := Build_ClWordsArgs {
-clWordsArgs_fw : grace.spec_tree.Fw ;
-clWordsArgs_nm : grace.spec_tree.Nm ;
-}.
-
-Inductive Cl : Type :=
-| Cl_ClKey : forall (_ : (list) (grace.spec_tree.Nm)) , Cl
-| Cl_ClPairs : forall (_ : (list) (grace.spec_tree.Nm)) , Cl
-| Cl_ClCarried : forall (_ : (list) (grace.spec_tree.Nm)) , Cl
-| Cl_ClEnds : forall (_ : (list) (grace.spec_tree.Nm)) , Cl
-| Cl_ClCalls : forall (_ : (list) (grace.spec_tree.Nm)) , Cl
-| Cl_ClTyped : forall (_ : grace.spec_tree.ClTypedArgs) , Cl
-| Cl_ClTypedList : forall (_ : grace.spec_tree.ClTypedListArgs) , Cl
-| Cl_ClList : forall (_ : grace.spec_tree.ClListArgs) , Cl
-| Cl_ClOneAction : forall (_ : grace.spec_tree.ClOneActionArgs) , Cl
-| Cl_ClWords : forall (_ : grace.spec_tree.ClWordsArgs) , Cl
-| Cl_ClArms : forall (_ : (list) (grace.spec_tree.Na)) , Cl
-| Cl_ClArmsPer : forall (_ : (list) (grace.spec_tree.ArC)) , Cl.
-
-Inductive Cond : Type :=
-| Cond_CCmp : forall (_ : grace.spec_tree.Cmp) , Cond
-| Cond_CAnd : forall (_ : grace.spec_tree.CAndArgs) , Cond
-| Cond_COr : forall (_ : grace.spec_tree.COrArgs) , Cond
-| Cond_CExists : forall (_ : grace.spec_tree.CExistsArgs) , Cond
-| Cond_CNoExists : forall (_ : grace.spec_tree.CNoExistsArgs) , Cond.
-
-Inductive Cnd : Type :=
-| Cnd_CNone : forall (_ : unit) , Cnd
-| Cnd_CIf : forall (_ : grace.spec_tree.Cond) , Cnd.
-
 Record PExArgs : Type := Build_PExArgs {
 pExArgs_r : string ;
 pExArgs_ref : grace.spec_tree.Ref ;
@@ -895,27 +764,124 @@ Inductive Prt : Type :=
 Inductive PrtA : Type :=
 | PrtA_PrtAOf : forall (_ : grace.spec_tree.Prt) , PrtA.
 
-Record UAndArgs : Type := Build_UAndArgs {
-uAndArgs_prt : grace.spec_tree.Prt ;
-uAndArgs_prta : (list) (grace.spec_tree.PrtA) ;
+Record CAndArgs : Type := Build_CAndArgs {
+cAndArgs_prt : grace.spec_tree.Prt ;
+cAndArgs_prta : (list) (grace.spec_tree.PrtA) ;
 }.
 
 Inductive PrtO : Type :=
 | PrtO_PrtOOf : forall (_ : grace.spec_tree.Prt) , PrtO.
 
-Record UOrArgs : Type := Build_UOrArgs {
-uOrArgs_prt : grace.spec_tree.Prt ;
-uOrArgs_prto : (list) (grace.spec_tree.PrtO) ;
+Record COrArgs : Type := Build_COrArgs {
+cOrArgs_prt : grace.spec_tree.Prt ;
+cOrArgs_prto : (list) (grace.spec_tree.PrtO) ;
 }.
 
-Inductive UCnd : Type :=
-| UCnd_UOne : forall (_ : grace.spec_tree.UPrt) , UCnd
-| UCnd_UAnd : forall (_ : grace.spec_tree.UAndArgs) , UCnd
-| UCnd_UOr : forall (_ : grace.spec_tree.UOrArgs) , UCnd.
+Inductive Chk : Type :=
+| Chk_BIdentify : forall (_ : grace.spec_tree.BIdentifyArgs) , Chk
+| Chk_BCarry : forall (_ : grace.spec_tree.BCarryArgs) , Chk
+| Chk_BMayCarry : forall (_ : grace.spec_tree.BMayCarryArgs) , Chk
+| Chk_BNoTake : forall (_ : grace.spec_tree.BNoTakeArgs) , Chk.
+
+Inductive Nc : Type :=
+| Nc_NcOf : forall (_ : grace.spec_tree.Nm) , Nc
+| Nc_NcSn : forall (_ : (list) (grace.spec_tree.Sx)) , Nc.
+
+Record CiNamesArgs : Type := Build_CiNamesArgs {
+ciNamesArgs_nc : (list) (grace.spec_tree.Nc) ;
+ciNamesArgs_nm : grace.spec_tree.Nm ;
+}.
+
+Inductive Gd : Type :=
+| Gd_GdWord : forall (_ : string) , Gd
+| Gd_GdComma : forall (_ : unit) , Gd
+| Gd_GdDash : forall (_ : unit) , Gd.
+
+Inductive Ci : Type :=
+| Ci_CiNames : forall (_ : grace.spec_tree.CiNamesArgs) , Ci
+| Ci_CiWords : forall (_ : (list) (grace.spec_tree.Gd)) , Ci.
+
+Inductive Fl : Type :=
+| Fl_FlWrites : forall (_ : unit) , Fl
+| Fl_FlRecords : forall (_ : unit) , Fl
+| Fl_FlAnswering : forall (_ : unit) , Fl
+| Fl_FlPlaces : forall (_ : unit) , Fl
+| Fl_FlControls : forall (_ : unit) , Fl.
+
+Record ClListArgs : Type := Build_ClListArgs {
+clListArgs_fl : grace.spec_tree.Fl ;
+clListArgs_na : (list) (grace.spec_tree.Na) ;
+}.
+
+Inductive Fo : Type :=
+| Fo_FoOnEnd : forall (_ : unit) , Fo
+| Fo_FoRuns : forall (_ : unit) , Fo
+| Fo_FoAfter : forall (_ : unit) , Fo.
+
+Record ClOneActionArgs : Type := Build_ClOneActionArgs {
+clOneActionArgs_fo : grace.spec_tree.Fo ;
+clOneActionArgs_nm : grace.spec_tree.Nm ;
+}.
+
+Inductive Ft : Type :=
+| Ft_FtHolder : forall (_ : unit) , Ft
+| Ft_FtSpan : forall (_ : unit) , Ft
+| Ft_FtKeep : forall (_ : unit) , Ft
+| Ft_FtTamper : forall (_ : unit) , Ft
+| Ft_FtSubject : forall (_ : unit) , Ft
+| Ft_FtScope : forall (_ : unit) , Ft.
+
+Record ClTypedArgs : Type := Build_ClTypedArgs {
+clTypedArgs_ft : grace.spec_tree.Ft ;
+clTypedArgs_nm : grace.spec_tree.Nm ;
+}.
+
+Inductive Fy : Type :=
+| Fy_FyTakes : forall (_ : unit) , Fy
+| Fy_FyCarries : forall (_ : unit) , Fy.
+
+Record ClTypedListArgs : Type := Build_ClTypedListArgs {
+clTypedListArgs_fy : grace.spec_tree.Fy ;
+clTypedListArgs_na : (list) (grace.spec_tree.Na) ;
+}.
+
+Inductive Fw : Type :=
+| Fw_FwCase : forall (_ : unit) , Fw
+| Fw_FwRow : forall (_ : unit) , Fw
+| Fw_FwReach : forall (_ : unit) , Fw
+| Fw_FwStream : forall (_ : unit) , Fw
+| Fw_FwOrder : forall (_ : unit) , Fw.
+
+Record ClWordsArgs : Type := Build_ClWordsArgs {
+clWordsArgs_fw : grace.spec_tree.Fw ;
+clWordsArgs_nm : grace.spec_tree.Nm ;
+}.
+
+Inductive Cl : Type :=
+| Cl_ClKey : forall (_ : (list) (grace.spec_tree.Nm)) , Cl
+| Cl_ClPairs : forall (_ : (list) (grace.spec_tree.Nm)) , Cl
+| Cl_ClCarried : forall (_ : (list) (grace.spec_tree.Nm)) , Cl
+| Cl_ClEnds : forall (_ : (list) (grace.spec_tree.Nm)) , Cl
+| Cl_ClCalls : forall (_ : (list) (grace.spec_tree.Nm)) , Cl
+| Cl_ClTyped : forall (_ : grace.spec_tree.ClTypedArgs) , Cl
+| Cl_ClTypedList : forall (_ : grace.spec_tree.ClTypedListArgs) , Cl
+| Cl_ClList : forall (_ : grace.spec_tree.ClListArgs) , Cl
+| Cl_ClOneAction : forall (_ : grace.spec_tree.ClOneActionArgs) , Cl
+| Cl_ClWords : forall (_ : grace.spec_tree.ClWordsArgs) , Cl
+| Cl_ClArms : forall (_ : (list) (grace.spec_tree.Na)) , Cl
+| Cl_ClArmsPer : forall (_ : (list) (grace.spec_tree.ArC)) , Cl.
+
+Inductive Cond : Type :=
+| Cond_COne : forall (_ : grace.spec_tree.Prt) , Cond
+| Cond_CAnd : forall (_ : grace.spec_tree.CAndArgs) , Cond
+| Cond_COr : forall (_ : grace.spec_tree.COrArgs) , Cond.
+
+Inductive Cnd : Type :=
+| Cnd_CNone : forall (_ : unit) , Cnd
+| Cnd_CIf : forall (_ : grace.spec_tree.Cond) , Cnd.
 
 Inductive Cnn : Type :=
-| Cnn_CnnC : forall (_ : grace.spec_tree.Cond) , Cnn
-| Cnn_CnnU : forall (_ : grace.spec_tree.UCnd) , Cnn.
+| Cnn_CnnC : forall (_ : grace.spec_tree.Cond) , Cnn.
 
 Record DvBndArgs : Type := Build_DvBndArgs {
 dvBndArgs_r : string ;
@@ -1193,11 +1159,6 @@ Inductive Hst : Type :=
 | Hst_HAllocate : forall (_ : grace.spec_tree.HAllocateArgs) , Hst
 | Hst_HNoReuse : forall (_ : grace.spec_tree.HNoReuseArgs) , Hst.
 
-Record LBothArgs : Type := Build_LBothArgs {
-lBothArgs_ucnd : grace.spec_tree.UCnd ;
-lBothArgs_ueff : grace.spec_tree.UEff ;
-}.
-
 Record LBoundsArgs : Type := Build_LBoundsArgs {
 lBoundsArgs_nm : grace.spec_tree.Nm ;
 lBoundsArgs_gw : (list) (grace.spec_tree.Gw) ;
@@ -1211,11 +1172,6 @@ lBoundsNArgs_bq : (list) (grace.spec_tree.Bq) ;
 Record LCitedArgs : Type := Build_LCitedArgs {
 lCitedArgs_nm : (list) (grace.spec_tree.Nm) ;
 lCitedArgs_nm2 : grace.spec_tree.Nm ;
-}.
-
-Record LCndArgs : Type := Build_LCndArgs {
-lCndArgs_ucnd : grace.spec_tree.UCnd ;
-lCndArgs_eff : grace.spec_tree.Eff ;
 }.
 
 Record LEffArgs : Type := Build_LEffArgs {
@@ -1316,8 +1272,6 @@ lValueSetsNoteArgs_gw : (list) (grace.spec_tree.Gw) ;
 }.
 
 Inductive Lat : Type :=
-| Lat_LCnd : forall (_ : grace.spec_tree.LCndArgs) , Lat
-| Lat_LBoth : forall (_ : grace.spec_tree.LBothArgs) , Lat
 | Lat_LEff : forall (_ : grace.spec_tree.LEffArgs) , Lat
 | Lat_LOnly : forall (_ : grace.spec_tree.LOnlyArgs) , Lat.
 

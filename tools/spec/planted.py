@@ -174,12 +174,17 @@ def cmp_(val, op, val2):
     return V("Cmp", "CmpOf", R("CmpOfArgs", val=val, op=V("Op", op), val2=val2))
 
 
-def disj(m):
-    return V("Disj", "DisjOf", m)
+def part(c):
+    return V("Prt", "PCmp", c)
+
+
+def C1(c):
+    """A condition of one comparison."""
+    return V("Cond", "COne", part(c))
 
 
 def or_cond(a, b):
-    return V("Cond", "COr", R("COrArgs", cmp=a, disj=[disj(b)]))
+    return V("Cond", "COr", R("COrArgs", prt=part(a), prto=[V("PrtO", "PrtOOf", part(b))]))
 
 
 def ops_of(v):
@@ -209,8 +214,8 @@ def conj_cond(*lits):
     """A condition of signed atoms, `(k, sign)` each: one comparison, or a conjunction of them."""
     cs = [signed(k, pos) for k, pos in lits]
     if len(cs) == 1:
-        return V("Cond", "CCmp", cs[0])
-    return V("Cond", "CAnd", R("CAndArgs", cmp=cs[0], conj=[V("Conj", "ConjOf", c) for c in cs[1:]]))
+        return C1(cs[0])
+    return V("Cond", "CAnd", R("CAndArgs", prt=part(cs[0]), prta=[V("PrtA", "PrtAOf", part(c)) for c in cs[1:]]))
 
 
 def answers_by(v, *rules):
@@ -268,7 +273,7 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     def p7(rs):   # Read's second answer rule said with OR: not of the form the check decides
         i = find(term, "RAnswerIf", a="act_4", pay="pay_4_2")
         cmp_ = REC("CmpOfArgs", [("val", INJ("Val", "VRef", INJ("Ref", "RBare", STR("inp_4_1")))), ("op", INJ("Op", "OEq", "unit")), ("val2", INJ("Val", "VBlank", "unit"))])
-        cond = INJ("Cond", "COr", REC("COrArgs", [("cmp", INJ("Cmp", "CmpOf", cmp_)), ("disj", {"list": [INJ("Disj", "DisjOf", INJ("Cmp", "CmpOf", cmp_))]})]))
+        cond = INJ("Cond", "COr", REC("COrArgs", [("prt", INJ("Prt", "PCmp", INJ("Cmp", "CmpOf", cmp_))), ("prto", {"list": [INJ("PrtO", "PrtOOf", INJ("Prt", "PCmp", INJ("Cmp", "CmpOf", cmp_)))]})]))
         fields = rs[i]["inject"]["field"]["term"]["inject"]["field"]["term"]["record"]["fields"]
         for f in fields:
             if f["name"] == "cnd":
@@ -316,12 +321,12 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     make_("a take out and a replace of one record in one action",
           lambda v: rs(v).append(run("RReplace", a="act_3", r="rec_1", f="fld_1_2", val=ref("inp_3_1"))), [("takeout-and-replace", "act_3")])
     make_("a refusal reads a field of the record before the refusal for the missing record",
-          lambda v: rs(v).append(run("RRefuse", a="act_2", cond=V("Cond", "CCmp", cmp_(ref("inp_2_2"), "ONeq", stored("fld_1_3"))), rfs="rfs_2_3")),
+          lambda v: rs(v).append(run("RRefuse", a="act_2", cond=C1(cmp_(ref("inp_2_2"), "ONeq", stored("fld_1_3"))), rfs="rfs_2_3")),
           [("read-unguarded", "act_2")])
 
     def f(v):   # EXISTS said for the list id, denied for another input
         sigc_of(ops(v)[3])["snake2"].append(snake("other", "id"))
-        rs(v)[21]["value"]["value"]["cnd"]["value"]["value"]["ref"]["value"] = "inp_4_2"
+        rs(v)[21]["value"]["value"]["cnd"]["value"]["value"]["value"]["ref"]["value"] = "inp_4_2"
     make_("EXISTS said for one input and denied for another", f, [("answer-twice", "act_4")])
 
     def g(v):
@@ -350,7 +355,7 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
 
     def n(v):   # EXISTS for an input that is not the key's, behind which a read of the record stands
         sigc_of(ops(v)[1])["snake2"].append(snake("other", "id"))
-        rs(v)[15]["value"]["value"]["cnd"]["value"]["value"]["ref"]["value"] = "inp_2_3"
+        rs(v)[15]["value"]["value"]["cnd"]["value"]["value"]["value"]["ref"]["value"] = "inp_2_3"
     make_("EXISTS for an input that is not the record's key guards a read of it", n, [("read-unguarded", "act_2")])
 
     def bounds(v):
@@ -362,7 +367,7 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     def read_refused(v):   # P: Read refuses a missing list by a rule of its own and lists no invalid-request: a bad id decides no refusal and the read answers
         op = ops(v)[3]["sig"]["value"]
         ops(v)[3]["sig"] = V("Sig", "SigOf", R("SigOfArgs", sigc=op["sigc"], siga=op["siga"], sigr=V("SigR", "SigRefuses", [V("Rf", "RfOf", "unknown-list")])))
-        rs(v)[20] = run("RRefuse", a="act_4", cond=V("Cond", "CNoExists", R("CNoExistsArgs", r="rec_1", ref=V("Ref", "RBare", "inp_4_1"))), rfs="rfs_4_1")
+        rs(v)[20] = run("RRefuse", a="act_4", cond=V("Cond", "COne", V("Prt", "PNoEx", R("PNoExArgs", r="rec_1", ref=V("Ref", "RBare", "inp_4_1")))), rfs="rfs_4_1")
         rs(v)[21] = run("RAnswer", a="act_4", pay="pay_4_1")
     make_("a read that refuses a missing list by a rule and lists no invalid-request", read_refused, [("no-invalid-request", "act_4")])
 
@@ -385,7 +390,7 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     make_("the host gives a field other than the key", host_gives_name, [("host-gives-nonkey", "act_1"), ("give-held-field", "act_1")])
 
     def give_if(v):   # the host gives the list its id only where the name is not blank: a list made under no condition is no longer the one Make answers
-        rs(v)[5] = run("RGive", a="act_1", r="rec_1", fld="fld_1_1", cond=V("Cond", "CCmp", cmp_(V("Val", "VRef", V("Ref", "RBare", "inp_1_1")), "ONeq", V("Val", "VBlank"))))
+        rs(v)[5] = run("RGive", a="act_1", r="rec_1", fld="fld_1_1", cond=C1(cmp_(V("Val", "VRef", V("Ref", "RBare", "inp_1_1")), "ONeq", V("Val", "VBlank"))))
     make_("a record the action gives only where a condition holds is addressed by no input", give_if, [("no-key-input", "act_1")])
 
     def uncarried(v):   # U: no rule says a list carries an author, and no input gives one; Read answers it
@@ -436,7 +441,7 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     make_("an answer arm names a member nothing declares", member_undeclared, [("member-undeclared", "act_2")])
 
     def bound_undeclared(v):   # AG: a refusal rule names an answer for Rename's name over a bound the page does not declare: it never holds, and a name over the page's cap is bad with no refusal given
-        rs(v).append(run("RRefuse", a="act_2", cond=V("Cond", "CCmp", cmp_(ref("inp_2_2"), "OExc", V("Val", "VBound", "bnd_9"))), rfs="rfs_2_4"))
+        rs(v).append(run("RRefuse", a="act_2", cond=C1(cmp_(ref("inp_2_2"), "OExc", V("Val", "VBound", "bnd_9"))), rfs="rfs_2_4"))
     make_("a refusal rule names an answer over a bound the page does not declare", bound_undeclared, [("bound-undeclared", "act_2")])
 
     # unit `spec-first: what an action answers has one form for each thing`, step 4: the grammar reads nine forms of an arm that no run gives a meaning
@@ -462,17 +467,17 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
                             ("a comparison that says a name is not malformed", V("Cmp", "CLat", V("UCmp", "UNmal", ref("inp_2_2")))),
                             ("a value that is a member of a value set", cmp_(ref("inp_2_2"), "OEq", V("Val", "VLat", V("UVal", "UMember", "mem_1"))))):
         make_(f"a refusal rule has {what}: a form no run gives a meaning",
-              lambda v, c=cmp_plant: rs(v).append(run("RRefuse", a="act_2", cond=V("Cond", "CCmp", c), rfs="rfs_2_4")), [("form-without-a-meaning", "act_2")])
+              lambda v, c=cmp_plant: rs(v).append(run("RRefuse", a="act_2", cond=C1(c), rfs="rfs_2_4")), [("form-without-a-meaning", "act_2")])
 
     # unit `spec-first: a set by its name, a name for several actions, and the rest of Credential's calls are read`: what the grammar now reads of a set, an effect, a host function and a bar, each a form no run gives a meaning
     for what, cmp_plant in (("a value IS IN a set the page names", V("Cmp", "CLat", V("UCmp", "UIn", R("UInArgs", val=ref("inp_2_2"), setn="set_1")))),
                             ("a value IS NOT IN a set the page names", V("Cmp", "CLat", V("UCmp", "UNin", R("UNinArgs", val=ref("inp_2_2"), setn="set_1")))),
                             ("an input of a kind a Term line names EXCEEDS a bound", V("Cmp", "CLat", V("UCmp", "UAny", R("UAnyArgs", nmv="nmv_1", op=V("Op", "OEq"), val=ref("inp_2_2")))))):
         make_(f"a refusal rule has {what}: a form no run gives a meaning",
-              lambda v, c=cmp_plant: rs(v).append(run("RRefuse", a="act_2", cond=V("Cond", "CCmp", c), rfs="rfs_2_4")), [("form-without-a-meaning", "act_2")])
+              lambda v, c=cmp_plant: rs(v).append(run("RRefuse", a="act_2", cond=C1(c), rfs="rfs_2_4")), [("form-without-a-meaning", "act_2")])
     lat = lambda a, l: V("Rule", "PLat", R("PLatArgs", a=a, lat=l))
     make_("a condition says a host function takes a value: a rule of the fifth kind, no run gives it a meaning",
-          lambda v: rs(v).append(lat("act_2", V("Lat", "LCnd", R("LCndArgs", ucnd=V("UCnd", "UOne", V("UPrt", "UFnTakes", R("UFnTakesArgs", nmv="nmv_1", val=ref("inp_2_2")))), eff=V("Eff", "ERefuse", "rfs_2_3"))))),
+          lambda v: rs(v).append(run("RRefuse", a="act_2", cond=V("Cond", "COne", V("Prt", "PU", V("UPrt", "UFnTakes", R("UFnTakesArgs", nmv="nmv_1", val=ref("inp_2_2"))))), rfs="rfs_2_3")),
           [("form-without-a-meaning", "act_2")])
     make_("an action answers a member by its name: a rule of the fifth kind, no run gives it a meaning",
           lambda v: rs(v).append(lat("act_2", V("Lat", "LEff", R("LEffArgs", cnd=V("Cnd", "CNone"), ueff=V("UEff", "UAnswerArm", "pys_2_1"))))), [("form-without-a-meaning", "act_2")])
@@ -480,7 +485,7 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
           lambda v: rs(v).append(lat("act_2", V("Lat", "LEff", R("LEffArgs", cnd=V("Cnd", "CNone"), ueff=V("UEff", "UAnswerEvery", "rec_1"))))), [("form-without-a-meaning", "act_2")])
     make_("a bar on an effect with no duty to have it, ONLY IF: a rule of the fifth kind, no run gives it a meaning",
           lambda v: rs(v).append(lat("act_2", V("Lat", "LOnly", R("LOnlyArgs", bar=V("Bar", "BarRec", R("BarRecArgs", r="rec_1", fld="fld_1_2")),
-                                                                 cnn=V("Cnn", "CnnC", V("Cond", "CCmp", cmp_(ref("inp_2_2"), "OEq", V("Val", "VBlank")))))))), [("form-without-a-meaning", "act_2")])
+                                                                 cnn=V("Cnn", "CnnC", C1(cmp_(ref("inp_2_2"), "OEq", V("Val", "VBlank")))))))), [("form-without-a-meaning", "act_2")])
 
     # unit `spec-first: a name a Term line defines by a condition is read as that condition`, step 7: a name a line defines through itself, straight or by another name, and a
     # name a rule's condition leans on that no line defines
@@ -493,7 +498,7 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     make_("three names in a ring, and a fourth that leans on it", lambda v: v["lines"].extend([defn("nmv_1", is_("nmv_2")), defn("nmv_2", is_("nmv_3")), defn("nmv_3", is_("nmv_1")),
                                                                                                   defn("nmv_4", is_("nmv_1"))]),
           [("definition-ring", "nmv_1"), ("definition-ring", "nmv_2"), ("definition-ring", "nmv_3")])
-    lean = lambda n: lat("act_2", V("Lat", "LCnd", R("LCndArgs", ucnd=V("UCnd", "UOne", V("UPrt", "UIs", R("UIsArgs", r="rec_1", nmv=n))), eff=V("Eff", "ERefuse", "rfs_2_3"))))
+    lean = lambda n: run("RRefuse", a="act_2", cond=V("Cond", "COne", V("Prt", "PU", V("UPrt", "UIs", R("UIsArgs", r="rec_1", nmv=n)))), rfs="rfs_2_3")
     make_("a rule's condition leans on a name no line defines", lambda v: rs(v).append(lean("nmv_1")), [("definition-undefined", "nmv_1"), ("form-without-a-meaning", "act_2")])
     make_("a rule's condition leans on a name a line defines", lambda v: (v["lines"].append(defn("nmv_1", blank_of("fld_1_2"))), rs(v).append(lean("nmv_1"))), [("form-without-a-meaning", "act_2")])
     make_("a check says a record MAY carry a field: a form no run gives a meaning", lambda v: rs(v).append(V("Rule", "PChk", V("Chk", "BMayCarry", R("BMayCarryArgs", r="rec_1", fld="fld_1_2")))),
@@ -509,7 +514,7 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     # unit `spec-first: every rule that sets a field is read as a list of fields set`, step 4: in an action that makes the record, a give of a value is a set of the new record
     # a field every record carries is given on every call that makes the record (unit `spec-first: a field every record carries is given on every call that makes it`)
     give_author = lambda val, cond=None: do("act_1", e_set("VGive", "rec_1", "fld_1_3", V("Src", "SVal", val)), cond)
-    author_is = lambda op: V("Cond", "CCmp", cmp_(ref("inp_1_2"), op, V("Val", "VBlank")))
+    author_is = lambda op: C1(cmp_(ref("inp_1_2"), op, V("Val", "VBlank")))
 
     def author_gives(*rules):
         def f(v):
@@ -527,7 +532,7 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     make_("the author given an input the action has not", lambda v: rs(v).append(give_author(ref("inp_1_9"))), [("carry-broken", "act_1")])
     # the record made under a condition (Task's [Add]): a field given under the same one is given wherever the record is made, and under another it is not. The answer then reads a list
     # no rule is sure to have made, which is the point every one of them has
-    differ = lambda op: V("Cond", "CCmp", cmp_(ref("inp_1_1"), op, ref("inp_1_2")))
+    differ = lambda op: C1(cmp_(ref("inp_1_1"), op, ref("inp_1_2")))
 
     def made_where(op):
         def f(v):
@@ -623,7 +628,7 @@ def answers(term: dict) -> list[dict]:
     put = lambda *cells: "put rec_1(" + ",".join(f"fld_1_{k + 1}={c}" for k, c in enumerate(cells)) + ")"
     # A: two rules replace two fields of the one record: one put, each field changed
     case("two rules replace two fields of one record",
-         lambda v: rs(v).append(run("RReplaceIf", a=RENAME, cond=V("Cond", "CCmp", cmp_(ref("inp_2_2"), "ONeq", stored("fld_1_2"))), r="rec_1", f="fld_1_3", val=ref("inp_2_2"))),
+         lambda v: rs(v).append(run("RReplaceIf", a=RENAME, cond=C1(cmp_(ref("inp_2_2"), "ONeq", stored("fld_1_2"))), r="rec_1", f="fld_1_3", val=ref("inp_2_2"))),
          [(RENAME, ["L1", "b"], f"answered member ok [{put('L1', 'b', 'b')}]"), (RENAME, ["L1", "a"], "answered member ok []")])
 
     # L: unknown-list is first on Rename's refuses line, invalid-request second
@@ -651,7 +656,7 @@ def answers(term: dict) -> list[dict]:
     def v_case(v):
         refusals(v, [3, 0, 1, 2, 4])
         i = next(i for i, x in enumerate(rs(v)) if refuses(x, "rfs_2_4"))
-        rs(v)[i]["value"]["value"]["cnd"] = V("Cnd", "CIf", V("Cond", "CAnd", R("CAndArgs", cmp=blank_name, conj=[V("Conj", "ConjOf", cmp_(ref("inp_2_1"), "OEq", stored("fld_1_2")))])))
+        rs(v)[i]["value"]["value"]["cnd"] = V("Cnd", "CIf", V("Cond", "CAnd", R("CAndArgs", prt=part(blank_name), prta=[V("PrtA", "PrtAOf", part(cmp_(ref("inp_2_1"), "OEq", stored("fld_1_2"))))])))
     case("a blank named only beside a second thing", v_case, [
         (RENAME, ["L1", ""], "refused invalid-request"), (RENAME, ["L1", "b"], f"answered member ok [{put('L1', 'b', 'u')}]")])
     out.append({**out[-1], "name": "a blank named only beside a second thing, the second holding", "store": named_store,
@@ -714,10 +719,10 @@ def answers(term: dict) -> list[dict]:
     # the replace says its own value is not blank: the name may be left out or blank and the list keeps its name, because the rule does not hold
     def name_optional_guarded(v):
         name_optional(v)
-        rs(v)[6]["value"]["value"]["cnd"] = V("Cnd", "CIf", V("Cond", "CCmp", cmp_(ref("inp_2_2"), "ONeq", V("Val", "VBlank"))))
+        rs(v)[6]["value"]["value"]["cnd"] = V("Cnd", "CIf", C1(cmp_(ref("inp_2_2"), "ONeq", V("Val", "VBlank"))))
         for x in rs(v):     # Rename's rule that says NOT write: where the name is blank, the other side of the replace
             if x["value"]["tag"] == "RDo" and x["value"]["value"]["a"] == "act_2" and eff_of(x)["tag"] == "ENoWrite":
-                x["value"]["value"]["cnd"] = V("Cnd", "CIf", V("Cond", "CCmp", cmp_(ref("inp_2_2"), "OEq", V("Val", "VBlank"))))
+                x["value"]["value"]["cnd"] = V("Cnd", "CIf", C1(cmp_(ref("inp_2_2"), "OEq", V("Val", "VBlank"))))
     case("an input marked optional that the replace of it says is not blank", name_optional_guarded, [
         (RENAME, ["L1", LEFT], "answered member ok []"), (RENAME, ["L1", ""], "answered member ok []"), (RENAME, ["L1", "b"], f"answered member ok [{put('L1', 'b', 'u')}]")])
 
@@ -754,8 +759,8 @@ def answers(term: dict) -> list[dict]:
             for cond, val in rules:
                 rs(v).append(do("act_1", e_set("VGive", "rec_1", "fld_1_3", V("Src", "SVal", val)), cond))
         return edit
-    same = V("Cond", "CCmp", cmp_(ref("inp_1_1"), "OEq", ref("inp_1_2")))
-    differ = V("Cond", "CCmp", cmp_(ref("inp_1_1"), "ONeq", ref("inp_1_2")))
+    same = C1(cmp_(ref("inp_1_1"), "OEq", ref("inp_1_2")))
+    differ = C1(cmp_(ref("inp_1_1"), "ONeq", ref("inp_1_2")))
     case("a value given to a field of the new record", gives_author((None, ref("inp_1_1"))),
          [(MAKE, ["x", "y"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x,fld_1_3=x)]"), (MAKE, ["x", ""], "refused invalid-author")])
     case("a value given where its condition holds, and the field left out where it fails", gives_author((same, ref("inp_1_1"))),

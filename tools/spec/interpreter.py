@@ -496,18 +496,30 @@ def cond_defs() -> list[dict]:
                  cases(f"{NS}.Operand", call("refOperand", cx, V("ref")), [
                      ("text", "t", S, match(call("storedFor", cx, V("r"), V("t")), FALSE, "s", TY("Stored"), TRUE))], default=FALSE),
                  "a record of r exists for the key the reference names"))
-    conj_cmp = lambda: lam("x", TT("Conj"), tcases("Conj", V("x"), [("ConjOf", "m", TT("Cmp"), call("cmpHolds", cx, V("m")))]))
-    disj_cmp = lambda: lam("x", TT("Disj"), tcases("Disj", V("x"), [("DisjOf", "m", TT("Cmp"), call("cmpHolds", cx, V("m")))]))
+    # a condition is its parts under one joiner (unit `spec-first: a condition is its parts under one joiner, and the proofs open the part`): one function for each thing asked of
+    # a part, and what a condition is asked is a fold of that over its parts
+    out.append(F("condParts", [("c", TT("Cond"))], L(TT("Prt")),
+                 tcases("Cond", V("c"), [
+                     ("COne", "p", TT("Prt"), lst(V("p"))),
+                     ("CAnd", "x", TT("CAndArgs"), prim("lists.concat2", lst(tget("CAndArgs", "prt", V("x"))),
+                                                         prim("lists.map", lam("y", TT("PrtA"), tcases("PrtA", V("y"), [("PrtAOf", "p", TT("Prt"), V("p"))])), tget("CAndArgs", "prta", V("x"))))),
+                     ("COr", "x", TT("COrArgs"), prim("lists.concat2", lst(tget("COrArgs", "prt", V("x"))),
+                                                      prim("lists.map", lam("y", TT("PrtO"), tcases("PrtO", V("y"), [("PrtOOf", "p", TT("Prt"), V("p"))])), tget("COrArgs", "prto", V("x")))))]),
+                 "the parts of a condition, in the order the rule says them"))
+    out.append(F("partHolds", [("cx", TY("Ctx")), ("p", TT("Prt"))], B,
+                 tcases("Prt", V("p"), [
+                     ("PCmp", "m", TT("Cmp"), call("cmpHolds", cx, V("m"))),
+                     ("PEx", "x", TT("PExArgs"), call("existsFor", cx, tget("PExArgs", "r", V("x")), tget("PExArgs", "ref", V("x")))),
+                     ("PNoEx", "x", TT("PNoExArgs"), not_(call("existsFor", cx, tget("PNoExArgs", "r", V("x")), tget("PNoExArgs", "ref", V("x"))))),
+                     ("PU", "u", TT("UPrt"), FALSE)]),
+                 "a part of a rule's condition holds; a part no run gives a meaning yet holds nowhere"))
+    part_holds = lambda: lam("p", TT("Prt"), call("partHolds", cx, V("p")))
     out.append(F("condHolds", [("cx", TY("Ctx")), ("c", TT("Cond"))], B,
                  tcases("Cond", V("c"), [
-                     ("CCmp", "m", TT("Cmp"), call("cmpHolds", cx, V("m"))),
-                     ("CAnd", "x", TT("CAndArgs"), and_(call("cmpHolds", cx, tget("CAndArgs", "cmp", V("x"))),
-                                                         all_of(prim("lists.map", conj_cmp(), tget("CAndArgs", "conj", V("x")))))),
-                     ("COr", "x", TT("COrArgs"), or_(call("cmpHolds", cx, tget("COrArgs", "cmp", V("x"))),
-                                                      any_of(prim("lists.map", disj_cmp(), tget("COrArgs", "disj", V("x")))))),
-                     ("CExists", "x", TT("CExistsArgs"), call("existsFor", cx, tget("CExistsArgs", "r", V("x")), tget("CExistsArgs", "ref", V("x")))),
-                     ("CNoExists", "x", TT("CNoExistsArgs"), not_(call("existsFor", cx, tget("CNoExistsArgs", "r", V("x")), tget("CNoExistsArgs", "ref", V("x")))))]),
-                 "a condition of a rule holds"))
+                     ("COne", "p", TT("Prt"), call("partHolds", cx, V("p"))),
+                     ("CAnd", "x", TT("CAndArgs"), all_of(prim("lists.map", part_holds(), call("condParts", V("c"))))),
+                     ("COr", "x", TT("COrArgs"), any_of(prim("lists.map", part_holds(), call("condParts", V("c")))))]),
+                 "a condition of a rule holds: its one part, every part under AND, a part under OR"))
     return out
 
 
@@ -581,22 +593,15 @@ def run_defs() -> list[dict]:
     out.append(F("refusalRules", [("cx", TY("Ctx"))], L(TT("RDoArgs")),
                  prim("lists.filter", lam("x", TT("RDoArgs"), not_(prim("optionals.isNone", call("refusalWord", V("x"))))), call("actionRules", cx)),
                  "the refusal rules of the action"))
-    # the comparisons the refusal rules of the action make
-    out.append(F("condCmps", [("c", TT("Cond"))], L(TT("Cmp")),
-                 tcases("Cond", V("c"), [
-                     ("CCmp", "m", TT("Cmp"), lst(V("m"))),
-                     ("CAnd", "x", TT("CAndArgs"), prim("lists.concat2", lst(tget("CAndArgs", "cmp", V("x"))),
-                                                         prim("lists.map", lam("y", TT("Conj"), tcases("Conj", V("y"), [("ConjOf", "m", TT("Cmp"), V("m"))])), tget("CAndArgs", "conj", V("x"))))),
-                     ("COr", "x", TT("COrArgs"), prim("lists.concat2", lst(tget("COrArgs", "cmp", V("x"))),
-                                                       prim("lists.map", lam("y", TT("Disj"), tcases("Disj", V("y"), [("DisjOf", "m", TT("Cmp"), V("m"))])), tget("COrArgs", "disj", V("x")))))],
-                       default=lst()), "the comparisons a condition is made of"))
     # the comparisons of a condition that name an answer: the one a rule is, and each side of an OR (where it holds the rule does); a comparison
-    # under AND names nothing, for the rule holds only where a second thing does too (Input 8, Input 10)
+    # under AND names nothing, for the rule holds only where a second thing does too (Input 8, Input 10). An EXISTS is no comparison: it names none.
+    out.append(F("partNameCmps", [("p", TT("Prt"))], L(TT("Cmp")),
+                 tcases("Prt", V("p"), [("PCmp", "m", TT("Cmp"), lst(V("m")))], default=lst()),
+                 "the comparison a part names an answer by: its own, where it is one"))
     out.append(F("nameCmps", [("c", TT("Cond"))], L(TT("Cmp")),
                  tcases("Cond", V("c"), [
-                     ("CCmp", "m", TT("Cmp"), lst(V("m"))),
-                     ("COr", "x", TT("COrArgs"), prim("lists.concat2", lst(tget("COrArgs", "cmp", V("x"))),
-                                                       prim("lists.map", lam("y", TT("Disj"), tcases("Disj", V("y"), [("DisjOf", "m", TT("Cmp"), V("m"))])), tget("COrArgs", "disj", V("x")))))],
+                     ("COne", "p", TT("Prt"), call("partNameCmps", V("p"))),
+                     ("COr", "x", TT("COrArgs"), prim("lists.bind", call("condParts", V("c")), lam("p", TT("Prt"), call("partNameCmps", V("p")))))],
                        default=lst()), "the comparisons a condition names an answer by: the one comparison of a rule, each side of an OR; none under AND"))
     out.append(F("cndNameCmps", [("k", TT("Cnd"))], L(TT("Cmp")),
                  tcases("Cnd", V("k"), [("CNone", "u", UNIT, lst()), ("CIf", "c", TT("Cond"), call("nameCmps", V("c")))]),
@@ -676,21 +681,24 @@ def run2_defs() -> list[dict]:
     out.append(F("cmpBad", [("cx", TY("Ctx")), ("m", TT("Cmp"))], B,
                  tcases("Cmp", V("m"), [("CmpOf", "x", TT("CmpOfArgs"), or_(val_bad(tget("CmpOfArgs", "val", V("x"))), val_bad(tget("CmpOfArgs", "val2", V("x")))))] + new_cmp_cases(FALSE)),
                  "a comparison reads a field of the record the call names, by an input that is bad"))
+    out.append(F("partBad", [("cx", TY("Ctx")), ("p", TT("Prt"))], B,
+                 tcases("Prt", V("p"), [
+                     ("PCmp", "m", TT("Cmp"), call("cmpBad", cx, V("m"))),
+                     ("PEx", "x", TT("PExArgs"), call("refBad", cx, tget("PExArgs", "ref", V("x")))),
+                     ("PNoEx", "x", TT("PNoExArgs"), call("refBad", cx, tget("PNoExArgs", "ref", V("x")))),
+                     ("PU", "u", TT("UPrt"), FALSE)]),
+                 "a part is decided on the record the call names (EXISTS for an input, a field of the record read) by an input that is bad (Refusal 2)"))
     out.append(F("condBad", [("cx", TY("Ctx")), ("c", TT("Cond"))], B,
-                 or_(any_of(prim("lists.map", lam("m", TT("Cmp"), call("cmpBad", cx, V("m"))), call("condCmps", V("c")))),
-                     tcases("Cond", V("c"), [("CExists", "x", TT("CExistsArgs"), call("refBad", cx, tget("CExistsArgs", "ref", V("x")))),
-                                             ("CNoExists", "x", TT("CNoExistsArgs"), call("refBad", cx, tget("CNoExistsArgs", "ref", V("x"))))], default=FALSE)),
-                 "a condition is decided on the record the call names (EXISTS for an input, a field of the record read) by an input that is bad (Refusal 2)"))
-    # a condition holds and is decided: a side of an OR that is decided on the record by a bad input is put aside, and the others still count (Refusal 2)
+                 any_of(prim("lists.map", lam("p", TT("Prt"), call("partBad", cx, V("p"))), call("condParts", V("c")))),
+                 "a part of a condition is decided by an input that is bad (Refusal 2)"))
+    # a condition holds and is decided: a side of an OR that is decided on the record by a bad input is put aside, and the others still count (Refusal 2);
+    # under AND, or alone, the whole is decided where no part of it is put aside
     out.append(F("condHeld", [("cx", TY("Ctx")), ("c", TT("Cond"))], B,
                  tcases("Cond", V("c"), [
                      ("COr", "x", TT("COrArgs"),
-                      or_(and_(call("cmpHolds", cx, tget("COrArgs", "cmp", V("x"))), not_(call("cmpBad", cx, tget("COrArgs", "cmp", V("x"))))),
-                          any_of(prim("lists.map", lam("y", TT("Disj"), tcases("Disj", V("y"), [("DisjOf", "m", TT("Cmp"),
-                                                                                                and_(call("cmpHolds", cx, V("m")), not_(call("cmpBad", cx, V("m")))))])),
-                                      tget("COrArgs", "disj", V("x")))))) ],
+                      any_of(prim("lists.map", lam("p", TT("Prt"), and_(call("partHolds", cx, V("p")), not_(call("partBad", cx, V("p"))))), call("condParts", V("c")))))],
                        default=and_(call("condHolds", cx, V("c")), not_(call("condBad", cx, V("c"))))),
-                 "a condition holds, and is decided: a side of an OR on the record, by an input that is bad, is put aside, and a side that is not still counts (Refusal 2)"))
+                 "a condition holds, and is decided: a part of an OR, by an input that is bad, is put aside, and a part that is not still counts; under AND the whole is decided where no part is put aside (Refusal 2)"))
     out.append(F("cndHeld", [("cx", TY("Ctx")), ("k", TT("Cnd"))], B,
                  tcases("Cnd", V("k"), [("CNone", "u", UNIT, TRUE), ("CIf", "c", TT("Cond"), call("condHeld", cx, V("c")))]),
                  "a rule's condition holds and is decided: it has none, or the one it has does (Refusal 2)"))

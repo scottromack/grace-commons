@@ -605,90 +605,26 @@ export function cndNameCmps (k: $type_spec_tree.Cnd) : any {
 }
 
 /**
- * a condition is decided on the record the call names (EXISTS for an input, a field of the record read) by an input that is bad (Refusal 2)
+ * a part of a condition is decided by an input that is bad (Refusal 2)
  */
 export function condBad (cx: Ctx, c: $type_spec_tree.Cond) : any {
-  function _hoist_grace_spec_interp_condBad_1 (cx: Ctx, v1: $type_spec_tree.Cond) : boolean {
-    return ((u) => {
-      switch ((u as any).tag) {
-        case "CExists" :
-        return ((x: any) => refBad (cx, x.ref)) ((u as any).value);
-        case "CNoExists" :
-        return ((x: any) => refBad (cx, x.ref)) ((u as any).value);
-        default:
-        return false;
-      }
-    }) (v1);
-  }
-  return $mod_core_lib_logic.or (
-    $mod_core_lib_lists.foldl (
-      (a: any, b: any) => $mod_core_lib_logic.or (a, b),
-      false,
-      $mod_core_lib_lists.map ((m: any) => cmpBad (cx, m), condCmps (c))),
-    _hoist_grace_spec_interp_condBad_1 (cx, c));
+  return $mod_core_lib_lists.foldl (
+    (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+    false,
+    $mod_core_lib_lists.map ((p: any) => partBad (cx, p), condParts (c)));
 }
 
 /**
- * the comparisons a condition is made of
+ * a condition holds, and is decided: a part of an OR, by an input that is bad, is put aside, and a part that is not still counts; under AND the whole is decided where no part is put aside (Refusal 2)
  */
-export function condCmps (c: $type_spec_tree.Cond) : any {
-  function _hoist_grace_spec_interp_condCmps_1 (v1: $type_spec_tree.Conj) : $type_spec_tree.Cmp {
-    return ((u) => {
-      switch ((u as any).tag) {
-        case "ConjOf" :
-        return ((m: any) => m) ((u as any).value);
-        default:
-        return (() => { throw new Error('unmatched case'); }) ();
-      }
-    }) (v1);
-  }
-  function _hoist_grace_spec_interp_condCmps_2 (v1: $type_spec_tree.Disj) : $type_spec_tree.Cmp {
-    return ((u) => {
-      switch ((u as any).tag) {
-        case "DisjOf" :
-        return ((m: any) => m) ((u as any).value);
-        default:
-        return (() => { throw new Error('unmatched case'); }) ();
-      }
-    }) (v1);
-  }
-  return ((u) => {
-    switch ((u as any).tag) {
-      case "CCmp" :
-      return ((m: any) => [m]) ((u as any).value);
-      case "CAnd" :
-      return ((x: any) => $mod_core_lib_lists.concat2 ([x.cmp], $mod_core_lib_lists.map ((y: any) => _hoist_grace_spec_interp_condCmps_1 (y), x.conj))) ((u as any).value);
-      case "COr" :
-      return ((x: any) => $mod_core_lib_lists.concat2 ([x.cmp], $mod_core_lib_lists.map ((y: any) => _hoist_grace_spec_interp_condCmps_2 (y), x.disj))) ((u as any).value);
-      default:
-      return ([] as any);
-    }
-  }) (c);
-}
-
-/**
- * a condition holds, and is decided: a side of an OR on the record, by an input that is bad, is put aside, and a side that is not still counts (Refusal 2)
- */
-export function condHeld (cx: Ctx, c: $type_spec_tree.Cond) : any {
-  function _hoist_grace_spec_interp_condHeld_1 (cx: Ctx, v1: $type_spec_tree.Disj) : boolean {
-    return ((u) => {
-      switch ((u as any).tag) {
-        case "DisjOf" :
-        return ((m: any) => $mod_core_lib_logic.and (cmpHolds (cx, m), $mod_core_lib_logic.not (cmpBad (cx, m)))) ((u as any).value);
-        default:
-        return (() => { throw new Error('unmatched case'); }) ();
-      }
-    }) (v1);
-  }
+export function condHeld (cx: Ctx, c: $type_spec_tree.Cond) : boolean {
   return ((u) => {
     switch ((u as any).tag) {
       case "COr" :
-      return ((x: any) => $mod_core_lib_logic.or (
-        $mod_core_lib_logic.and (cmpHolds (cx, x.cmp), $mod_core_lib_logic.not (cmpBad (cx, x.cmp))),
-        $mod_core_lib_lists.foldl (
-          (a: any, b: any) => $mod_core_lib_logic.or (a, b),
-          false,
-          $mod_core_lib_lists.map ((y: any) => _hoist_grace_spec_interp_condHeld_1 (cx, y), x.disj)))) ((u as any).value);
+      return ((x: any) => $mod_core_lib_lists.foldl (
+        (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+        false,
+        $mod_core_lib_lists.map ((p: any) => $mod_core_lib_logic.and (partHolds (cx, p), $mod_core_lib_logic.not (partBad (cx, p))), condParts (c)))) ((u as any).value);
       default:
       return $mod_core_lib_logic.and (condHolds (cx, c), $mod_core_lib_logic.not (condBad (cx, c)));
     }
@@ -696,24 +632,48 @@ export function condHeld (cx: Ctx, c: $type_spec_tree.Cond) : any {
 }
 
 /**
- * a condition of a rule holds
+ * a condition of a rule holds: its one part, every part under AND, a part under OR
  */
-export function condHolds (cx: Ctx, c: $type_spec_tree.Cond) : any {
-  function _hoist_grace_spec_interp_condHolds_1 (cx: Ctx, v1: $type_spec_tree.Conj) : boolean {
+export function condHolds (cx: Ctx, c: $type_spec_tree.Cond) : boolean {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "COne" :
+      return ((p: any) => partHolds (cx, p)) ((u as any).value);
+      case "CAnd" :
+      return ((x: any) => $mod_core_lib_lists.foldl (
+        (a: any, b: any) => $mod_core_lib_logic.and (a, b),
+        true,
+        $mod_core_lib_lists.map ((p: any) => partHolds (cx, p), condParts (c)))) ((u as any).value);
+      case "COr" :
+      return ((x: any) => $mod_core_lib_lists.foldl (
+        (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+        false,
+        $mod_core_lib_lists.map ((p: any) => partHolds (cx, p), condParts (c)))) ((u as any).value);
+      default:
+      return (() => { throw new Error('unmatched case'); }) ();
+    }
+  }) (c);
+}
+
+/**
+ * the parts of a condition, in the order the rule says them
+ */
+export function condParts (c: $type_spec_tree.Cond) : any {
+  function _hoist_grace_spec_interp_condParts_1 (v1: $type_spec_tree.PrtA) : $type_spec_tree.Prt {
     return ((u) => {
       switch ((u as any).tag) {
-        case "ConjOf" :
-        return ((m: any) => cmpHolds (cx, m)) ((u as any).value);
+        case "PrtAOf" :
+        return ((p: any) => p) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
       }
     }) (v1);
   }
-  function _hoist_grace_spec_interp_condHolds_2 (cx: Ctx, v1: $type_spec_tree.Disj) : boolean {
+  function _hoist_grace_spec_interp_condParts_2 (v1: $type_spec_tree.PrtO) : $type_spec_tree.Prt {
     return ((u) => {
       switch ((u as any).tag) {
-        case "DisjOf" :
-        return ((m: any) => cmpHolds (cx, m)) ((u as any).value);
+        case "PrtOOf" :
+        return ((p: any) => p) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
       }
@@ -721,26 +681,12 @@ export function condHolds (cx: Ctx, c: $type_spec_tree.Cond) : any {
   }
   return ((u) => {
     switch ((u as any).tag) {
-      case "CCmp" :
-      return ((m: any) => cmpHolds (cx, m)) ((u as any).value);
+      case "COne" :
+      return ((p: any) => [p]) ((u as any).value);
       case "CAnd" :
-      return ((x: any) => $mod_core_lib_logic.and (
-        cmpHolds (cx, x.cmp),
-        $mod_core_lib_lists.foldl (
-          (a: any, b: any) => $mod_core_lib_logic.and (a, b),
-          true,
-          $mod_core_lib_lists.map ((x2: any) => _hoist_grace_spec_interp_condHolds_1 (cx, x2), x.conj)))) ((u as any).value);
+      return ((x: any) => $mod_core_lib_lists.concat2 ([x.prt], $mod_core_lib_lists.map ((y: any) => _hoist_grace_spec_interp_condParts_1 (y), x.prta))) ((u as any).value);
       case "COr" :
-      return ((x: any) => $mod_core_lib_logic.or (
-        cmpHolds (cx, x.cmp),
-        $mod_core_lib_lists.foldl (
-          (a: any, b: any) => $mod_core_lib_logic.or (a, b),
-          false,
-          $mod_core_lib_lists.map ((x2: any) => _hoist_grace_spec_interp_condHolds_2 (cx, x2), x.disj)))) ((u as any).value);
-      case "CExists" :
-      return ((x: any) => existsFor (cx, x.r, x.ref)) ((u as any).value);
-      case "CNoExists" :
-      return ((x: any) => $mod_core_lib_logic.not (existsFor (cx, x.r, x.ref))) ((u as any).value);
+      return ((x: any) => $mod_core_lib_lists.concat2 ([x.prt], $mod_core_lib_lists.map ((y: any) => _hoist_grace_spec_interp_condParts_2 (y), x.prto))) ((u as any).value);
       default:
       return (() => { throw new Error('unmatched case'); }) ();
     }
@@ -1595,22 +1541,12 @@ export function memsOf (es: ReadonlyArray<$type_spec_tree.Entry>) : any {
  * the comparisons a condition names an answer by: the one comparison of a rule, each side of an OR; none under AND
  */
 export function nameCmps (c: $type_spec_tree.Cond) : any {
-  function _hoist_grace_spec_interp_nameCmps_1 (v1: $type_spec_tree.Disj) : $type_spec_tree.Cmp {
-    return ((u) => {
-      switch ((u as any).tag) {
-        case "DisjOf" :
-        return ((m: any) => m) ((u as any).value);
-        default:
-        return (() => { throw new Error('unmatched case'); }) ();
-      }
-    }) (v1);
-  }
   return ((u) => {
     switch ((u as any).tag) {
-      case "CCmp" :
-      return ((m: any) => [m]) ((u as any).value);
+      case "COne" :
+      return ((p: any) => partNameCmps (p)) ((u as any).value);
       case "COr" :
-      return ((x: any) => $mod_core_lib_lists.concat2 ([x.cmp], $mod_core_lib_lists.map ((y: any) => _hoist_grace_spec_interp_nameCmps_1 (y), x.disj))) ((u as any).value);
+      return ((x: any) => $mod_core_lib_lists.bind (condParts (c), (p: any) => partNameCmps (p))) ((u as any).value);
       default:
       return ([] as any);
     }
@@ -1808,6 +1744,60 @@ export function overCap (cx: Ctx, n: string, t: string) : boolean {
       $mod_core_lib_lists.map (
         (c: any) => $mod_core_lib_logic.and (cmpSays (c, n, false), cmpHolds (cx, c)),
         $mod_core_lib_lists.bind (refusalRules (cx), (x: any) => cndNameCmps (x.cnd)))));
+}
+
+/**
+ * a part is decided on the record the call names (EXISTS for an input, a field of the record read) by an input that is bad (Refusal 2)
+ */
+export function partBad (cx: Ctx, p: $type_spec_tree.Prt) : boolean {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "PCmp" :
+      return ((m: any) => cmpBad (cx, m)) ((u as any).value);
+      case "PEx" :
+      return ((x: any) => refBad (cx, x.ref)) ((u as any).value);
+      case "PNoEx" :
+      return ((x: any) => refBad (cx, x.ref)) ((u as any).value);
+      case "PU" :
+      return ((u: any) => false) ((u as any).value);
+      default:
+      return (() => { throw new Error('unmatched case'); }) ();
+    }
+  }) (p);
+}
+
+/**
+ * a part of a rule's condition holds; a part no run gives a meaning yet holds nowhere
+ */
+export function partHolds (cx: Ctx, p: $type_spec_tree.Prt) : boolean {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "PCmp" :
+      return ((m: any) => cmpHolds (cx, m)) ((u as any).value);
+      case "PEx" :
+      return ((x: any) => existsFor (cx, x.r, x.ref)) ((u as any).value);
+      case "PNoEx" :
+      return ((x: any) => $mod_core_lib_logic.not (existsFor (cx, x.r, x.ref))) ((u as any).value);
+      case "PU" :
+      return ((u: any) => false) ((u as any).value);
+      default:
+      return (() => { throw new Error('unmatched case'); }) ();
+    }
+  }) (p);
+}
+
+/**
+ * the comparison a part names an answer by: its own, where it is one
+ */
+export function partNameCmps (p: $type_spec_tree.Prt) : any {
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "PCmp" :
+      return ((m: any) => [m]) ((u as any).value);
+      default:
+      return ([] as any);
+    }
+  }) (p);
 }
 
 /**
