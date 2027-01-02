@@ -19,12 +19,38 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 PAGE = ROOT / "library" / "atoms" / "task.idd"
-N = 6
+N = 7
 # the built dir: GRACE_TASK_BUILT where it names one (lower_build.py's output, with gen_tests.py's tests beside it), or
 # the demo's own gen/, which is that output as emit_demo.py copied it, unedited (the scratch build-out of 2026-11-30 is
 # gone from the machine)
 import os  # noqa: E402
 BUILT = Path(os.environ.get("GRACE_TASK_BUILT") or ROOT / "demos/todo/task/gen")
+
+
+def by_runs_fails() -> list[str]:
+    """A page whose `## Example` is a table of runs (Idempotency Result Memo's): emit_demo.py needs no test in the built
+    folder and writes no test runtime of its own, and gen_tests.py prints the page's test beside the service."""
+    fails = []
+    page = ROOT / "library" / "atoms" / "idempotency-result-memo.idd"
+    with tempfile.TemporaryDirectory() as td:
+        render = Path(td) / "todo"
+        render.mkdir()
+        shutil.copy(ROOT / "demos/todo/todo.sdd", render / "todo.sdd")
+        built = Path(td) / "built"
+        shutil.copytree(ROOT / "demos/todo/idempotency-result-memo/gen", built, ignore=shutil.ignore_patterns("*test*"))
+        p = subprocess.run([sys.executable, str(HERE / "emit_demo.py"), str(page), str(built), str(render)],
+                           capture_output=True, text=True)
+        if p.returncode != 0:
+            return [f"the memo's emit: {(p.stdout + p.stderr).strip()[-300:]}"]
+        d = render / "idempotency-result-memo"
+        held = ROOT / "demos/todo/idempotency-result-memo"
+        if not (d / "idempotency-result-memo.test.ts").is_file() or \
+                (d / "idempotency-result-memo.test.ts").read_text() != (held / "idempotency-result-memo.test.ts").read_text():
+            fails.append("the memo's test beside its service is not the one the demo holds")
+        for g in ("idempotency-result-memo.test.ts", "idempotency-result-memo-test-runtime.ts"):
+            if (d / "gen" / g).exists():
+                fails.append(f"gen/{g}: a page tested by its runs has no test in gen/")
+    return fails
 
 
 def main() -> int:
@@ -37,8 +63,12 @@ def main() -> int:
     if owed:
         print(f"test_emit_demo: waits: Task's page has moved since its demo was built ({owed[0]} to {owed[1]}); "
               "the build that follows moves the pin")
-        return 0
-    fails = []
+        fails = by_runs_fails()
+        for f in fails:
+            print("FAIL", f)
+        print(f"test_emit_demo: {N - min(N, len(fails))} of {N}")
+        return 1 if fails else 0
+    fails = by_runs_fails()
     with tempfile.TemporaryDirectory() as td:
         render = Path(td) / "todo"
         render.mkdir()

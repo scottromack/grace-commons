@@ -82,6 +82,10 @@ def main() -> int:
         check("Keep Result refuses already-settled where now precedes the memo end, after the guards on the inputs",
               keep.find("invalidRequest") < keep.find("alreadySettled") and '"fieldName": "instantKey"' in keep
               and "ordering.lt" in keep, None)
+        check("a key, a digest or a result malformed is also one over the string cap, the length asked only of a string "
+              "(Term string cap bounds every string input; Shared vocabulary Term malformed)",
+              keep.count("strings.length") == 3 and keep.count('"fieldName": "stringCap"') == 3
+              and rdr.count("strings.length") == 2 and rdm.count("strings.length") == 0 and keep.count("logic.ifElse") >= 3, None)
         check("Keep Result answers the key the host allocated for a new memo and the memo's own for a re-kept one",
               '"fieldName": "allocatedMemoId"' in keep and keep.count('"fieldName": "memoId"') >= 2, None)
         check("Read Result answers kept carrying the result, mismatch and none by one lookup, writing nothing",

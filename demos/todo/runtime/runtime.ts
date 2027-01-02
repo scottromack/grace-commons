@@ -132,6 +132,8 @@ export const rt = {
   // Invitation's bounds at the page's own defaults: Term default lifespan (*Default:* 7 days) and Term lifespan bounds
   // (*Default:* 1 hour through 90 days), in whole seconds
   defaultLifespan: 604800,
+  // Idempotency Result Memo's Term memo window at the page's own default (*Default:* 24 hours), in whole seconds
+  memoWindow: 86400,
   inLifespanBounds: (n: unknown) => Number.isInteger(n) && (n as number) >= 3600 && (n as number) <= 7776000,
   // the token digest the test deployment computes at the seam (Invitation's Term token digest): a token `tok <d>`
   // digests to <d>, any other to `d <token>`, as the generated tests' seam supplies it
