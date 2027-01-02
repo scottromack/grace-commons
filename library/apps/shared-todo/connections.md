@@ -14,7 +14,7 @@ How the atoms of [Shared Todo as an app](./index.md) connect, drawn from their o
 
 ```mermaid
 ---
-title: atomic weight 20 · lines written 7
+title: atomic weight 21 · lines written 7
 ---
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart LR
@@ -28,6 +28,7 @@ flowchart LR
   c_dropped_connection["Dropped Connection"]
   c_due_date["Due Date"]
   c_event_log["Event Log"]
+  c_idempotency_result_memo["Idempotency Result Memo"]
   c_invitation["Invitation<br/><small>actor id</small>"]
   c_list["List<br/><small>actor id</small>"]
   c_notification["Notification<br/><small>actor id</small>"]
