@@ -306,12 +306,12 @@ class Stand {
     return out.tasks.map((t: any) => {
       const done = t.state.tag === "done";
       assert.equal("completedByShownName" in t, done);
-      if (done) assert.equal(t.completedByShownName, this.who(t.completedBy.value));
+      if (done) assert.equal(t.completedByShownName, this.shown(t.completedBy.value));
       const held = t.assignment ? this.who(t.assignment.assigneeRef) : null;
-      if (t.assignment) { assert.equal(t.assignment.assigneeShownName, held); assert.equal(t.assignment.status.tag, "active"); }
+      if (t.assignment) { assert.equal(t.assignment.assigneeShownName, this.shown(t.assignment.assigneeRef)); assert.equal(t.assignment.status.tag, "active"); }
       assert.equal("overdue" in t, t.dueDay !== null && !done);
       assert.equal("dueToday" in t, t.dueDay !== null && !done);
-      if (t.reaction) assert.equal(t.reaction.setterShownName, this.who(t.reaction.setter));
+      if (t.reaction) assert.equal(t.reaction.setterShownName, this.shown(t.reaction.setter));
       return { place: t.place, words: t.description, note: t.note.tag === "given" ? t.note.value : null,
         doneBy: done ? this.who(t.completedBy.value) : null, heldBy: held, due: t.dueDay,
         mark: t.overdue ? "overdue" : t.dueToday ? "due today" : null,
@@ -7401,6 +7401,843 @@ test("given ana made the agent bot, bot has a key and ana deleted the account, w
   assert.deepEqual(await w.everything(), before);
 });
 
+test("given ana has the list home, home holds milk, eggs, bread and bo is on home, when ana: move task(home, bread, 1) answers the place 1, then ana: move task(home, milk, 3) answers the place 3, then bo: read list(home) answers the tasks: 1 bread, 2 eggs, 3 milk, then bo: add task(home, \"tea\") answers the new task's id, then ana: read list(home) answers the tasks: 1 bread, 2 eggs, 3 milk, 4 tea, then ana: delete task(home, eggs) answers ok, then bo: read list(home) answers the tasks: 1 bread, 3 milk, 4 tea, then bo: restore task(home, eggs) answers ok, then bo: read list(home) answers the tasks: 1 bread, 2 eggs, 3 milk, 4 tea (the story of Job 1, Hand out work in priority order)", async () => {
+  // Job 1's story, the page's own table, one run after another on one store
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk", "eggs", "bread"]);
+  await w.joins("bo", "home");
+  { // row 1: ana: move task(home, bread, 1)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("bread"), place: 1 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move task", session, input, (m) => sent.push(m));
+  assert.equal(w.ok(out), 1);
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "bread", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 3, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  }
+  { // row 2: ana: move task(home, milk, 3)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), place: 3 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move task", session, input, (m) => sent.push(m));
+  assert.equal(w.ok(out), 3);
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "bread", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 3, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  }
+  { // row 3: bo: read list(home)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "bread", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 3, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 4: bo: add task(home, "tea")
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), description: "tea" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add task", session, input, (m) => sent.push(m));
+  const id = w.ok(out);
+  assert.equal(typeof id, "string");
+  assert.ok(![...w.tasks.values()].some((t) => t.id === id));
+  w.tasks.set("tea", { list: "home", id });
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "bread", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 3, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 4, words: "tea", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  }
+  { // row 5: ana: read list(home)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "bread", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 3, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 4, words: "tea", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 6: ana: delete task(home, eggs)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("eggs") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete task", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "bread", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 3, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 4, words: "tea", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  }
+  { // row 7: bo: read list(home)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "bread", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 3, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 4, words: "tea", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 8: bo: restore task(home, eggs)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("eggs") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "restore task", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "bread", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 3, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 4, words: "tea", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  }
+  { // row 9: bo: read list(home)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "bread", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 3, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 4, words: "tea", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  assert.deepEqual(await w.everything(), before);
+  }
+});
+
+test("given ana has the list home, home holds milk, bo is on home and cy is signed in, when bo: read list(home) answers the tasks: 1 milk, then bo: take(home, milk) answers the assignment's id, then ana: read list(home) answers the tasks: 1 milk (held by bo), then ana: take(home, milk) answers already-assigned, then cy: drop(home, milk) answers denied, then ana: drop(home, milk) answers not-held, then bo: drop(home, milk) answers ok, then bo: take(home, milk) answers the assignment's id, then ana: unassign(home, milk) answers ok, then ana: reassign(home, milk, bo) answers ok, then ana: reassign(home, milk, cy) answers denied, then ana: reassign(home, milk, ana) answers ok, then bo: read list(home) answers the tasks: 1 milk (held by ana), then ana: complete(home, milk) answers ok, then bo: take(home, milk) answers not-known, then ana: drop(home, milk) answers not-known, then ana: reassign(home, milk, bo) answers not-known (the story of Job 2, Know who is on what)", async () => {
+  // Job 2's story, the page's own table, one run after another on one store
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk"]);
+  await w.joins("bo", "home");
+  await w.person("cy");
+  { // row 1: bo: read list(home)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  assert.deepEqual(await w.peopleOf("home"), ["ana", "bo"]);
+  }
+  { // row 2: bo: take(home, milk)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "take", session, input, (m) => sent.push(m));
+  assert.equal(typeof w.ok(out), "string");
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: "bo", due: null, mark: null, reaction: null }]);
+  }
+  { // row 3: ana: read list(home)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: "bo", due: null, mark: null, reaction: null }]);
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 4: ana: take(home, milk)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "take", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "alreadyAssigned");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 5: cy: drop(home, milk)
+  const session = await w.session("cy");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "drop", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 6: ana: drop(home, milk)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "drop", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "notHeld");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 7: bo: drop(home, milk)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "drop", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  }
+  { // row 8: bo: take(home, milk)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "take", session, input, (m) => sent.push(m));
+  assert.equal(typeof w.ok(out), "string");
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: "bo", due: null, mark: null, reaction: null }]);
+  }
+  { // row 9: ana: unassign(home, milk)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "unassign", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  }
+  { // row 10: ana: reassign(home, milk, bo)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("bo")!.actor };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reassign", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: "bo", due: null, mark: null, reaction: null }]);
+  }
+  { // row 11: ana: reassign(home, milk, cy)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("cy")!.actor };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reassign", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 12: ana: reassign(home, milk, ana)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("ana")!.actor };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reassign", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: "ana", due: null, mark: null, reaction: null }]);
+  }
+  { // row 13: bo: read list(home)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: "ana", due: null, mark: null, reaction: null }]);
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 14: ana: complete(home, milk)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "complete", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: "ana", heldBy: "ana", due: null, mark: null, reaction: null }]);
+  }
+  { // row 15: bo: take(home, milk)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "take", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "notKnown");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 16: ana: drop(home, milk)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "drop", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "notKnown");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 17: ana: reassign(home, milk, bo)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("bo")!.actor };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reassign", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "notKnown");
+  assert.deepEqual(await w.everything(), before);
+  }
+});
+
+test("given ana has the list home, home holds milk and bo is on home, when bo: complete(home, milk) answers ok, then ana: complete(home, milk) answers not-pending, then ana: read list(home) answers the tasks: 1 milk (done by bo), then bo: read list(home) answers the tasks: 1 milk (done by bo), then ana: reopen task(home, milk) answers ok (the story of Job 3, Know what is done and by whom)", async () => {
+  // Job 3's story, the page's own table, one run after another on one store
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk"]);
+  await w.joins("bo", "home");
+  { // row 1: bo: complete(home, milk)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "complete", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: "bo", heldBy: null, due: null, mark: null, reaction: null }]);
+  }
+  { // row 2: ana: complete(home, milk)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "complete", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "notPending");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 3: ana: read list(home)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "milk", note: null, doneBy: "bo", heldBy: null, due: null, mark: null, reaction: null }]);
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 4: bo: read list(home)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "milk", note: null, doneBy: "bo", heldBy: null, due: null, mark: null, reaction: null }]);
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 5: ana: reopen task(home, milk)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reopen task", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  }
+});
+
+test("given ana has the list home, ana has the list work, home holds milk, bo is on home, dee is on home, cy is invited to home, ana made the agent bot, bot has a key, milk is held by ana and milk carries fire from ana, when bo: rename list(home, \"mine\") answers denied, then bo: delete list(home) answers denied, then bo: edit task(home, milk, \"oat milk\") answers denied, then bo: move task(home, milk, 1) answers denied, then bo: reassign(home, milk, bo) answers denied, then bo: invite(home, \"dee@example.org\") answers denied, then bo: cancel invitation(home, cy's invitation to home) answers denied, then bo: read invitations(home) answers denied, then bo: add agent(home, bot) answers denied, then bo: remove agent(home, bot) answers denied, then bo: remove person(home, ana) answers denied, then bo: move to list(home, milk, work) answers denied, then bo: set due date(home, milk, \"2026-12-01\") answers denied, then bo: clear due date(home, milk) answers denied, then bo: unassign(home, milk) answers denied, then bo: drop(home, milk) answers not-held, then bo: replace reaction(home, milk, \"ice\") answers denied, then bo: clear any reaction(home, milk) answers denied, then bo: clear reaction(home, milk) answers ok, then bo: issue agent key(bot) answers denied, then bo: revoke agent key(bot) answers denied, then bo: add task(home, \"eggs\") answers the new task's id, then ana: remove person(home, dee) answers ok, then dee: read list(home) answers denied, then dee: take(home, milk) answers denied, then ana: read invitations(home) answers the invitations: cy@example.org (the story of Job 4, Keep it the author's list)", async () => {
+  // Job 4's story, the page's own table, one run after another on one store
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.has("ana", "work");
+  await w.holds("home", ["milk"]);
+  await w.joins("bo", "home");
+  await w.joins("dee", "home");
+  await w.invites("cy", "home");
+  await w.makesAgent("ana", "bot");
+  await w.keys("bot");
+  await w.takes("milk", "ana");
+  await w.reacts("milk", "ana", "fire");
+  { // row 1: bo: rename list(home, "mine")
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), name: "mine" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "rename list", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 2: bo: delete list(home)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete list", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 3: bo: edit task(home, milk, "oat milk")
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new description": "oat milk" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "edit task", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 4: bo: move task(home, milk, 1)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), place: 1 };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move task", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 5: bo: reassign(home, milk, bo)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new assignee": w.people.get("bo")!.actor };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "reassign", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 6: bo: invite(home, "dee@example.org")
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), email: "dee@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "invite", session, input, (m) => { sent.push(m); w.mails.push(m); });
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 7: bo: cancel invitation(home, cy's invitation to home)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "invitation id": w.inv("cy", "home").id };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "cancel invitation", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 8: bo: read invitations(home)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read invitations", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 9: bo: add agent(home, bot)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add agent", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 10: bo: remove agent(home, bot)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "remove agent", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 11: bo: remove person(home, ana)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), person: w.actorOf("ana") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "remove person", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 12: bo: move to list(home, milk, work)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "new list id": w.list("work") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 13: bo: set due date(home, milk, "2026-12-01")
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-01" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 14: bo: clear due date(home, milk)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear due date", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 15: bo: unassign(home, milk)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "unassign", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 16: bo: drop(home, milk)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "drop", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "notHeld");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 17: bo: replace reaction(home, milk, "ice")
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "ice" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "replace reaction", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 18: bo: clear any reaction(home, milk)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear any reaction", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 19: bo: clear reaction(home, milk)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear reaction", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 20: bo: issue agent key(bot)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "issue agent key", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 21: bo: revoke agent key(bot)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { agent: w.actorOf("bot") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "revoke agent key", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 22: bo: add task(home, "eggs")
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), description: "eggs" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add task", session, input, (m) => sent.push(m));
+  const id = w.ok(out);
+  assert.equal(typeof id, "string");
+  assert.ok(![...w.tasks.values()].some((t) => t.id === id));
+  w.tasks.set("eggs", { list: "home", id });
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: "ana", due: null, mark: null, reaction: "fire by ana" }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  }
+  { // row 23: ana: remove person(home, dee)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), person: w.actorOf("dee") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "remove person", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.listsOf("dee"), []);
+  assert.deepEqual(await w.peopleOf("home"), ["ana", "bo"]);
+  }
+  { // row 24: dee: read list(home)
+  const session = await w.session("dee");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 25: dee: take(home, milk)
+  const session = await w.session("dee");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "take", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 26: ana: read invitations(home)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read invitations", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shapeInvitations(w.ok(out)), ["cy@example.org"]);
+  assert.deepEqual(await w.everything(), before);
+  }
+});
+
+test("given ana has the list home, home holds milk, eggs, milk is done, bo has the list mine, bo is on home and cy has the list cys, when bo: make list(\"later\") answers the new list's id, then bo: read my lists() answers the lists: mine (by bo, 0 pending), home (by ana, 1 pending), later (by bo, 0 pending), then ana: read my lists() answers the lists: home (by ana, 1 pending), then cy: read my lists() answers the lists: cys (by cy, 0 pending) (the story of Job 5, See my lists)", async () => {
+  // Job 5's story, the page's own table, one run after another on one store
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk", "eggs"]);
+  await w.done("milk");
+  await w.has("bo", "mine");
+  await w.joins("bo", "home");
+  await w.has("cy", "cys");
+  { // row 1: bo: make list("later")
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { name: "later" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "make list", session, input, (m) => sent.push(m));
+  const id = w.ok(out);
+  assert.equal(typeof id, "string");
+  assert.ok(![...w.lists.values()].some((l) => l.id === id));
+  w.lists.set("later", { id, author: "bo" });
+  assert.deepEqual(await w.listsOf("bo"), ["mine (by bo, 0 pending)", "home (by ana, 1 pending)", "later (by bo, 0 pending)"]);
+  }
+  { // row 2: bo: read my lists()
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shapeLists(w.ok(out)), ["mine (by bo, 0 pending)", "home (by ana, 1 pending)", "later (by bo, 0 pending)"]);
+  assert.equal(await w.marked("bo", "home"), false);
+  }
+  { // row 3: ana: read my lists()
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shapeLists(w.ok(out)), ["home (by ana, 1 pending)"]);
+  assert.equal(await w.marked("ana", "home"), true);
+  }
+  { // row 4: cy: read my lists()
+  const session = await w.session("cy");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shapeLists(w.ok(out)), ["cys (by cy, 0 pending)"]);
+  assert.deepEqual(await w.everything(), before);
+  }
+});
+
+test("given ana has the list home, home holds milk, ana has the list work, work holds invoice, bo is on home, bo is on work, milk is held by bo, eve asked to sign up and ana asked to reset, when no session: sign in(\"ana@example.org\", ana's password) answers a session, then no session: sign in(\"ana@example.org\", \"battery\") answers failed-verification, then no session: sign in(\"nobody@example.org\", \"battery\") answers failed-verification, then no session: finish sign up(eve's sign-up link, \"eve@example.org\", \"fourteen chars\", \"Eve\") answers password-too-short, then no session: sign in with a provider(\"google\", \"dee@example.org\", \"g-1\", \"Dee\") answers a session, then no session: sign in with a provider(\"google\", \"ana@example.org\", \"g-ana\", \"Ana\") answers a session, then no session: sign in with a provider(\"google\", \"ana@example.org\", \"g-other\", \"Ana\") answers failed-verification, then ana: invite(home, \"fay@example.org\") answers ok, then no session: accept and sign up(fay's link to home, fay's password, \"fay\") answers a session, then ana: leave list(home) answers denied, then bo: leave list(home) answers ok, then bo: read list(home) answers denied, then bo: complete(work, invoice) answers ok, then bo: delete account() answers ok, then bo: read my lists() answers invalid, then no session: request sign up(\"bo@example.org\") answers ok, then no session: finish reset(ana's reset link, \"ana@example.org\", \"short one\") answers password-too-short, then no session: finish reset(ana's reset link, \"ana@example.org\", \"a brand new pass phrase\") answers ok, then ana: read my lists() answers invalid, then no session: sign in(\"ana@example.org\", ana's password) answers failed-verification (the story of Job 6, Join, come back and leave)", async () => {
+  // Job 6's story, the page's own table, one run after another on one store
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk"]);
+  await w.has("ana", "work");
+  await w.holds("work", ["invoice"]);
+  await w.joins("bo", "home");
+  await w.joins("bo", "work");
+  await w.takes("milk", "bo");
+  await w.asks("eve", "sign-up link");
+  await w.asks("ana", "reset link");
+  { // row 1: no session: sign in("ana@example.org", ana's password)
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "ana@example.org", password: "ana pass phrase long" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took(String(input.email).trim().toLowerCase().split("@")[0], String(input.email).trim().toLowerCase(), null, issued);
+  await w.holdsSession("ana");
+  }
+  { // row 2: no session: sign in("ana@example.org", "battery")
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "ana@example.org", password: "battery" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "failedVerification");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 3: no session: sign in("nobody@example.org", "battery")
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "nobody@example.org", password: "battery" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "failedVerification");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 4: no session: finish sign up(eve's sign-up link, "eve@example.org", "fourteen chars", "Eve")
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("eve", "sign-up link").token, email: "eve@example.org", password: "fourteen chars", "user name": "Eve" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish sign up", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "passwordTooShort");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 5: no session: sign in with a provider("google", "dee@example.org", "g-1", "Dee")
+  const session = null;
+  const before = await w.everything();
+  const input: any = { provider: "google", email: "dee@example.org", "provider id": "g-1", "provider name": "Dee" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in with a provider", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took(String(input.email).trim().toLowerCase().split("@")[0], String(input.email).trim().toLowerCase(), null, issued);
+  await w.holdsSession("dee");
+  await w.emailReads("dee", "dee@example.org");
+  assert.equal(await w.credentials("dee", "google"), 1);
+  }
+  { // row 6: no session: sign in with a provider("google", "ana@example.org", "g-ana", "Ana")
+  const session = null;
+  const before = await w.everything();
+  const input: any = { provider: "google", email: "ana@example.org", "provider id": "g-ana", "provider name": "Ana" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in with a provider", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took(String(input.email).trim().toLowerCase().split("@")[0], String(input.email).trim().toLowerCase(), null, issued);
+  await w.holdsSession("ana");
+  assert.equal(await w.credentials("ana", "google"), 1);
+  await w.canSignIn("ana", "ana pass phrase long");
+  }
+  { // row 7: no session: sign in with a provider("google", "ana@example.org", "g-other", "Ana")
+  const session = null;
+  const before = await w.everything();
+  const input: any = { provider: "google", email: "ana@example.org", "provider id": "g-other", "provider name": "Ana" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in with a provider", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "failedVerification");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 8: ana: invite(home, "fay@example.org")
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), email: "fay@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "invite", session, input, (m) => { sent.push(m); w.mails.push(m); });
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  await w.keeps("fay", "home");
+  assert.deepEqual(await w.invitationsOf("ana", "home"), ["fay@example.org"]);
+  }
+  { // row 9: no session: accept and sign up(fay's link to home, fay's password, "fay")
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "invitation token": w.inv("fay", "home").token, password: "fay pass phrase long", "user name": "fay" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "accept and sign up", session, input, (m) => sent.push(m));
+  const issued = w.ok(out);
+  await w.took("fay", "fay@example.org", input.password, issued);
+  await w.holdsSession("fay");
+  assert.deepEqual(await w.peopleOf("home"), ["ana", "bo", "fay"]);
+  }
+  { // row 10: ana: leave list(home)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "leave list", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 11: bo: leave list(home)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "leave list", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.listsOf("bo"), ["work (by ana, 1 pending)"]);
+  assert.deepEqual(await w.peopleOf("home"), ["ana", "fay"]);
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  }
+  { // row 12: bo: read list(home)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 13: bo: complete(work, invoice)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("work"), "task id": w.task("invoice") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "complete", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("work"), [{ place: 1, words: "invoice", note: null, doneBy: "bo", heldBy: null, due: null, mark: null, reaction: null }]);
+  }
+  { // row 14: bo: delete account()
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete account", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  w.deleted.add("bo");
+  await w.accountGone("bo");
+  assert.deepEqual(await w.reads("work"), [{ place: 1, words: "invoice", note: null, doneBy: "a former member", heldBy: null, due: null, mark: null, reaction: null }]);
+  }
+  { // row 15: bo: read my lists()
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 16: no session: request sign up("bo@example.org")
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "bo@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "request sign up", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(sent.map((m) => [m.kind, m.email]), [["sign-up link", "bo@example.org"]]);
+  }
+  { // row 17: no session: finish reset(ana's reset link, "ana@example.org", "short one")
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("ana", "reset link").token, email: "ana@example.org", "new password": "short one" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish reset", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "passwordTooShort");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 18: no session: finish reset(ana's reset link, "ana@example.org", "a brand new pass phrase")
+  const session = null;
+  const before = await w.everything();
+  const input: any = { "link token": w.link("ana", "reset link").token, email: "ana@example.org", "new password": "a brand new pass phrase" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "finish reset", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  await w.canSignIn("ana", "a brand new pass phrase");
+  await w.cannotSignIn("ana", "ana pass phrase long");
+  await w.ended("ana");
+  }
+  { // row 19: ana: read my lists()
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 20: no session: sign in("ana@example.org", ana's password)
+  const session = null;
+  const before = await w.everything();
+  const input: any = { email: "ana@example.org", password: "ana pass phrase long" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "sign in", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "failedVerification");
+  assert.deepEqual(await w.everything(), before);
+  }
+});
+
 test("given ana has the list home and home holds milk, when ana: invite(home, \"bo@example.org\") answers ok, then no session: accept and sign up(bo's link to home, bo's password, \"bo\") answers a session, then bo: read my lists() answers the lists: home (by ana, 1 pending), then bo: read list(home) answers the tasks: 1 milk, then bo: take(home, milk) answers the assignment's id, then bo: complete(home, milk) answers ok, then bo: rename list(home, \"mine\") answers denied (the story of Job 7, Share a list)", async () => {
   // Job 7's story, the page's own table, one run after another on one store
   const w = await Stand.make();
@@ -7473,6 +8310,404 @@ test("given ana has the list home and home holds milk, when ana: invite(home, \"
   const sent: any[] = [];
   const out = await act(w.s, w.deps(), "rename list", session, input, (m) => sent.push(m));
   assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+});
+
+test("given ana has the list home, home holds milk, bo is on home and the clock reads 2026-11-30T12:00:00Z, when ana: set due date(home, milk, \"2026-11-30\") answers ok, then bo: set due date(home, milk, \"2026-12-01\") answers denied, then ana: set due date(home, milk, \"2026-02-29\") answers invalid-date, then bo: read list(home) answers the tasks: 1 milk (due 2026-11-30, due today), then ana: read list(home) answers the tasks: 1 milk (due 2026-11-30, due today) (the story of Job 8, Know what is due, each in their own day)", async () => {
+  // Job 8's story, the page's own table, one run after another on one store
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk"]);
+  await w.joins("bo", "home");
+  w.at("2026-11-30T12:00:00Z");
+  { // row 1: ana: set due date(home, milk, "2026-11-30")
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-11-30" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: "2026-11-30", mark: "due today", reaction: null }]);
+  }
+  { // row 2: bo: set due date(home, milk, "2026-12-01")
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-12-01" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 3: ana: set due date(home, milk, "2026-02-29")
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "due day": "2026-02-29" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set due date", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalidDate");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 4: bo: read list(home)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: "2026-11-30", mark: "due today", reaction: null }]);
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 5: ana: read list(home)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: "2026-11-30", mark: "due today", reaction: null }]);
+  assert.deepEqual(await w.everything(), before);
+  }
+});
+
+test("given ana has the list home, home holds milk, bo is on home and cy is on home, when bo: set reaction(home, milk, \"fire\") answers ok, then cy: read list(home) answers the tasks: 1 milk (fire by bo), then cy: set reaction(home, milk, \"heart\") answers already-reacted, then bo: set reaction(home, milk, \"fire\") answers ok, then ana: replace reaction(home, milk, \"ice\") answers ok, then bo: clear reaction(home, milk) answers ok, then ana: clear reaction(home, milk) answers ok, then cy: set reaction(home, milk, \"eyes\") answers ok, then bo: clear reaction(home, milk) answers ok, then ana: clear any reaction(home, milk) answers ok, then bo: set reaction(home, milk, \"heart\") answers ok (the story of Job 9, Mark a task with an emoji)", async () => {
+  // Job 9's story, the page's own table, one run after another on one store
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["milk"]);
+  await w.joins("bo", "home");
+  await w.joins("cy", "home");
+  { // row 1: bo: set reaction(home, milk, "fire")
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "fire" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: "fire by bo" }]);
+  }
+  { // row 2: cy: read list(home)
+  const session = await w.session("cy");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: "fire by bo" }]);
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 3: cy: set reaction(home, milk, "heart")
+  const session = await w.session("cy");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "heart" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "alreadyReacted");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 4: bo: set reaction(home, milk, "fire")
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "fire" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 5: ana: replace reaction(home, milk, "ice")
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "ice" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "replace reaction", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: "ice by ana" }]);
+  }
+  { // row 6: bo: clear reaction(home, milk)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear reaction", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 7: ana: clear reaction(home, milk)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear reaction", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  }
+  { // row 8: cy: set reaction(home, milk, "eyes")
+  const session = await w.session("cy");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "eyes" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: "eyes by cy" }]);
+  }
+  { // row 9: bo: clear reaction(home, milk)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear reaction", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 10: ana: clear any reaction(home, milk)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "clear any reaction", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  }
+  { // row 11: bo: set reaction(home, milk, "heart")
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk"), "reaction name": "heart" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "set reaction", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: "heart by bo" }]);
+  }
+});
+
+test("given ana has the list home, ana has the list work, home holds bank (note: before noon), sweep, work holds invoice, sweep, bo is on home, bo is on work, cy is on home, bank is due 2026-12-12, bank carries heart from bo and bank is held by cy, when bo: move to list(home, bank, work) answers denied, then ana: move to list(home, sweep, work) answers duplicate-active, then ana: move to list(home, bank, work) answers ok, then bo: read list(work) answers the tasks: 1 invoice, 2 sweep, 3 bank (note: before noon) (due 2026-12-12) (heart by bo) (the story of Job 10, Move a task to another list)", async () => {
+  // Job 10's story, the page's own table, one run after another on one store
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.has("ana", "work");
+  await w.holds("home", ["bank (note: before noon)", "sweep"]);
+  await w.holds("work", ["invoice", "sweep"]);
+  await w.joins("bo", "home");
+  await w.joins("bo", "work");
+  await w.joins("cy", "home");
+  await w.dueOn("bank", "2026-12-12");
+  await w.reacts("bank", "bo", "heart");
+  await w.takes("bank", "cy");
+  { // row 1: bo: move to list(home, bank, work)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("bank"), "new list id": w.list("work") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 2: ana: move to list(home, sweep, work)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("sweep"), "new list id": w.list("work") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "duplicateActive");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 3: ana: move to list(home, bank, work)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("bank"), "new list id": w.list("work") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "move to list", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "sweep", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  assert.deepEqual(await w.reads("work"), [{ place: 1, words: "invoice", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "sweep", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 3, words: "bank", note: "before noon", doneBy: null, heldBy: null, due: "2026-12-12", mark: null, reaction: "heart by bo" }]);
+  assert.deepEqual(await w.claimsOf("work", "bank"), ["cy recalled"]);
+  }
+  { // row 4: bo: read list(work)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("work") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "invoice", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 2, words: "sweep", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }, { place: 3, words: "bank", note: "before noon", doneBy: null, heldBy: null, due: "2026-12-12", mark: null, reaction: "heart by bo" }]);
+  assert.deepEqual(await w.everything(), before);
+  }
+});
+
+test("given ana has the list home, home holds dog, bo is on home and ana made the agent claude, when ana: issue agent key(claude) answers the bearer key, then ana: add agent(home, claude) answers ok, then the connector: agent sign in(claude's key) answers a session, then claude: read list(home) answers the tasks: 1 dog, then claude: take(home, dog) answers the assignment's id, then claude: complete(home, dog) answers ok, then bo: read list(home) answers the tasks: 1 dog (done by claude) (held by claude), then claude: delete task(home, dog) answers ok, then claude: restore task(home, dog) answers ok, then claude: delete list(home) answers denied, then claude: rename list(home, \"mine\") answers denied, then claude: invite(home, \"cy@example.org\") answers denied, then ana: remove agent(home, claude) answers ok, then claude: read list(home) answers denied, then ana: revoke agent key(claude) answers ok, then the connector: agent sign in(claude's key) answers no session, then claude: read my lists() answers invalid (the story of Job 12, Let an agent help)", async () => {
+  // Job 12's story, the page's own table, one run after another on one store
+  const w = await Stand.make();
+  await w.has("ana", "home");
+  await w.holds("home", ["dog"]);
+  await w.joins("bo", "home");
+  await w.makesAgent("ana", "claude");
+  { // row 1: ana: issue agent key(claude)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { agent: w.actorOf("claude") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "issue agent key", session, input, (m) => sent.push(m));
+  const key = w.ok(out);
+  const agent = w.agents.get("claude")!;
+  assert.equal(key.slice(0, agent.actor.length + 1), `${agent.actor}.`);
+  assert.equal(key.length, agent.actor.length + 1 + 22);
+  assert.ok(!agent.keys.includes(key));
+  agent.keys.push(key);
+  w.sessions.delete("claude");
+  assert.equal(await w.opens("claude", w.agents.get("claude")!.keys.at(-1)!), true);
+  assert.deepEqual(await w.agentsOf("ana"), ["claude (key, no lists)"]);
+  }
+  { // row 2: ana: add agent(home, claude)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), agent: w.actorOf("claude") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "add agent", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.agentsOf("ana"), ["claude (key, home)"]);
+  assert.deepEqual(await w.listsOf("claude"), ["home (by ana, 1 pending)"]);
+  }
+  { // row 3: the connector: agent sign in(claude's key)
+  const before = await w.everything();
+  const opened = await openAgentSession(w.s, w.deps(), w.agents.get("claude")!.keys.at(-1)!);
+  assert.equal(typeof opened, "string");
+  assert.deepEqual(await w.listsOf("claude"), ["home (by ana, 1 pending)"]);
+  }
+  { // row 4: claude: read list(home)
+  const session = await w.session("claude");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "dog", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 5: claude: take(home, dog)
+  const session = await w.session("claude");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("dog") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "take", session, input, (m) => sent.push(m));
+  assert.equal(typeof w.ok(out), "string");
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "dog", note: null, doneBy: null, heldBy: "claude", due: null, mark: null, reaction: null }]);
+  }
+  { // row 6: claude: complete(home, dog)
+  const session = await w.session("claude");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("dog") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "complete", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "dog", note: null, doneBy: "claude", heldBy: "claude", due: null, mark: null, reaction: null }]);
+  }
+  { // row 7: bo: read list(home)
+  const session = await w.session("bo");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.deepEqual(w.shape(w.ok(out)), [{ place: 1, words: "dog", note: null, doneBy: "claude", heldBy: "claude", due: null, mark: null, reaction: null }]);
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 8: claude: delete task(home, dog)
+  const session = await w.session("claude");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("dog") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete task", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), []);
+  }
+  { // row 9: claude: restore task(home, dog)
+  const session = await w.session("claude");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("dog") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "restore task", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.reads("home"), [{ place: 1, words: "dog", note: null, doneBy: "claude", heldBy: "claude", due: null, mark: null, reaction: null }]);
+  }
+  { // row 10: claude: delete list(home)
+  const session = await w.session("claude");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "delete list", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 11: claude: rename list(home, "mine")
+  const session = await w.session("claude");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), name: "mine" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "rename list", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 12: claude: invite(home, "cy@example.org")
+  const session = await w.session("claude");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), email: "cy@example.org" };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "invite", session, input, (m) => { sent.push(m); w.mails.push(m); });
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 13: ana: remove agent(home, claude)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), agent: w.actorOf("claude") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "remove agent", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.agentsOf("ana"), ["claude (key, no lists)"]);
+  assert.deepEqual(await w.listsOf("claude"), []);
+  }
+  { // row 14: claude: read list(home)
+  const session = await w.session("claude");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 15: ana: revoke agent key(claude)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { agent: w.actorOf("claude") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "revoke agent key", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.equal(await w.opens("claude", w.agents.get("claude")!.keys.at(-1)!), false);
+  assert.deepEqual(await w.agentsOf("ana"), ["claude (no key, no lists)"]);
+  }
+  { // row 16: the connector: agent sign in(claude's key)
+  const before = await w.everything();
+  const opened = await openAgentSession(w.s, w.deps(), w.agents.get("claude")!.keys.at(-1)!);
+  assert.equal(typeof opened, "undefined");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 17: claude: read my lists()
+  const session = await w.session("claude");
+  const before = await w.everything();
+  const input: any = {  };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read my lists", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "invalid");
   assert.deepEqual(await w.everything(), before);
   }
 });

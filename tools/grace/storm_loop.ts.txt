@@ -63,6 +63,12 @@ export function draw(seed: number, callers: number, waves: number, width: number
   // loses every answer, so that each action that commits has a repeat after a lost answer to report
   const out: PlayCall[][] = [];
   for (let pass = 0; pass < 2; pass++) for (let who = 0; who < callers; who++) for (const a of DRAWN) out.push([{ who, action: a.action, input: inputs(a), ...(pass === 1 && who === 0 ? { fault: "lost" as const } : {}) }]);
+  // a wave of its own: each action whose input may carry a request key is called once, by the first caller, with a good value for each input and a key of its own, and its
+  // answer is lost, so that the repeat after a lost answer that carries a key does not wait on the draw (App answer 34; Idempotency Result Memo Composition note 1)
+  const good = (kind: string): Val => (kind === "id" ? { id: 0 } : kind === "email" ? "x@example.com" : kind === "text" ? "a" : kind === "key" ? "own" : value(kind));
+  out.push(DRAWN.filter((a) => a.inputs.some((i) => i.name === "request key")).map((a, n) => ({
+    who: 0, action: a.action, fault: "lost" as const,
+    input: Object.fromEntries(a.inputs.map((i) => [i.name, i.name === "request key" ? `own-${n}` : good(i.kind)])) })));
   for (let w = 0; w < waves; w++) {
     const wave: PlayCall[] = [];
     // a wave draws from a few actions, a few callers and, by the ids above, a few records, so that its calls meet on the same ones
@@ -342,6 +348,8 @@ test("storm: a call that carries a request key, made again after its answer was 
   // Idempotency Result Memo Composition note 1: the repeat is answered from the memo the first call's commit kept. Without a key it is a call like any other (App answer 40)
   const kept = ["make list", "make agent", "invite"].map((a) => repeats.get(`${a}, with a request key`));
   console.log(`storm: repeats with a request key, of make list, make agent, invite: ${kept.map((t) => `${t?.n ?? 0} made ${t?.second ?? 0} second`).join("; ")}`);
+  // each of the three was repeated with a key at least once, whatever the draw gave (the wave of its own in `draw`)
+  kept.forEach((t, k) => assert.ok((t?.n ?? 0) >= 1, `${["make list", "make agent", "invite"][k]} was never repeated with a request key`));
   for (const t of kept) assert.equal(t?.second ?? 0, 0);
 });
 

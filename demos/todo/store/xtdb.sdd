@@ -14,11 +14,13 @@ Structure:
 Owns:
   ./xtdb.ts
   ./xtdb.sh
+  ./xtdb-failure.test.sh
   ./proof/
 
 Can modify:
   ./xtdb.ts
   ./xtdb.sh
+  ./xtdb-failure.test.sh
   ./proof/
 
 References:
@@ -44,6 +46,7 @@ Must:
   Return every connection to the pool outside any transaction.
   Run its tests on a fresh container started by xtdb.sh and removed after, one container to a run on a port no other run holds; start never removes a container it did not start.
   Give the container's JVM a heap and direct memory that fit inside the Colima VM with room to spare (768 MB and 512 MB in 2 GiB).
+  Where the command of `xtdb.sh run` fails, say on stderr before the container is removed how many lines of the container's log say `heap space` or `OutOfMemory`, the first of them, and the memory the container holds, and exit with the command's status: a run that failed once waited 144 seconds and was answered storage-failure, and the database was gone before its log was read (tested on a stand-in for docker, ./xtdb-failure.test.sh).
 
 Must not:
   Read inside a write transaction: XTDB makes a transaction that starts with a query read-only.

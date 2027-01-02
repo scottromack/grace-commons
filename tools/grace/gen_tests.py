@@ -2035,12 +2035,12 @@ class Stand {{
     return out.tasks.map((t: any) => {{
       const done = t.state.tag === "done";
       assert.equal("completedByShownName" in t, done);
-      if (done) assert.equal(t.completedByShownName, this.who(t.completedBy.value));
+      if (done) assert.equal(t.completedByShownName, this.shown(t.completedBy.value));
       const held = t.assignment ? this.who(t.assignment.assigneeRef) : null;
-      if (t.assignment) {{ assert.equal(t.assignment.assigneeShownName, held); assert.equal(t.assignment.status.tag, "active"); }}
+      if (t.assignment) {{ assert.equal(t.assignment.assigneeShownName, this.shown(t.assignment.assigneeRef)); assert.equal(t.assignment.status.tag, "active"); }}
       assert.equal("overdue" in t, t.dueDay !== null && !done);
       assert.equal("dueToday" in t, t.dueDay !== null && !done);
-      if (t.reaction) assert.equal(t.reaction.setterShownName, this.who(t.reaction.setter));
+      if (t.reaction) assert.equal(t.reaction.setterShownName, this.shown(t.reaction.setter));
       return {{ place: t.place, words: t.description, note: t.note.tag === "given" ? t.note.value : null,
         doneBy: done ? this.who(t.completedBy.value) : null, heldBy: held, due: t.dueDay,
         mark: t.overdue ? "overdue" : t.dueToday ? "due today" : null,
@@ -2259,7 +2259,7 @@ def story_test(job: int, title: str, table: list[list[str]], inputs: dict[str, l
     for n, (before, run, answer, after) in enumerate(table, 1):
         if n > 1 and before:
             raise Stop(f"row {n} has a Before: only the first row's stands, the rest leave it empty")
-        m = re.fullmatch(r"(?:no session|\w+): ([a-z ]+)\(.*\)", run)
+        m = re.fullmatch(r"(?:no session|the connector|\w+): ([a-z ]+)\(.*\)", run)
         if not m or m[1].strip() not in inputs:
             raise Stop(f"row {n}: a Run of an action the Actions table does not name (`{run}`)")
         step, _, _, ans = app_step(m[1].strip(), given, run, answer, after, inputs[m[1].strip()], caps, story=True, known=tuple(signed))

@@ -144,7 +144,9 @@ def app_tests() -> list[str]:
             ('{ // row 2: no session: accept and sign up(bo\'s link to home, bo\'s password, "bo")', "a job's story: one block for each row, one store; a person signs up on the way"),
             ('(m) => { sent.push(m); w.mails.push(m); }', "a story's call of invite handing its mail to the stand"),
             ('await w.keeps("bo", "home");', "the link an invite of a story leaves for a later row"),
-            (' (the story of Job 7, Share a list)", async', "a story's test, named given, when and then, and the job")):
+            (' (the story of Job 7, Share a list)", async', "a story's test, named given, when and then, and the job"),
+            ("{ // row 3: the connector: agent sign in(claude's key)", "the connector's row in a story, the agent opened by its latest key"),
+            ("assert.equal(t.completedByShownName, this.shown(t.completedBy.value));", "a task read by an agent held to the agent's shown name, for its keeper's")):
         if want not in src:
             fails.append(f"the app: missing {why}: {want}")
     for t in re.findall(r'^test\((".*?"), async', src, re.M):
@@ -181,6 +183,8 @@ def app_tests() -> list[str]:
                 ("| ana has the list home; home holds milk | ana: invite(home, \"bo@example.org\") |",
                  "| ana has the list home; home holds milk | ana: invite(home, \"bo@elsewhere.net\") |", "an invite of a story to an email no person's"),
                 ("| | bo: read list(home) |", "| | cy: read list(home) |", "a story row by a person no row has made"),
+                ("| | the connector: agent sign in(claude's key) |", "| | the connector: agent sign in(claude's lock) |", "a story's connector row with a key in no form"),
+                ("| | the connector: agent sign in(claude's key) |", "| | claude: agent sign in(claude's key) |", "a story's agent sign in by one who is no connector"),
                 ("The story of Job 7,", "The tale of Job 7,", "a story with no lead-in of its own")):
             p = Path(d) / "shared-todo" / "index.md"
             p.parent.mkdir(exist_ok=True)
