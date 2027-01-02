@@ -94,10 +94,10 @@ class Modules(unittest.TestCase):
     def test_the_modules_name_no_page_word_and_no_table_of_names(self):
         """The strings in the terms are the places a declaration is counted by, the contract's own words and the check's own: no word of List."""
         allowed_prefix = ("act_", "inp_", "rfs_", "pay_", "rec_", "fld_", "mem_", "bnd_", "_", "E ", "in:", "st:", "bnd:", "eq ", "exc ", ".", " ")
-        words = {"", "ok", "mem_ok", "blank", "in", "st", "bnd", "mem", "?", "E", "eq", "exc", "invalid-request", "storage-failure", "answer", "refuse", "give", "replace", "takeout", "nowrite", "giveval", "act_", "term-records-untied", "kind-parameter", "member-projection-several", "field-no-projection"}
+        words = {"", "ok", "mem_ok", "now", "blank", "in", "st", "bnd", "mem", "?", "E", "eq", "exc", "invalid-request", "storage-failure", "answer", "refuse", "give", "replace", "takeout", "nowrite", "giveval", "act_", "term-records-untied", "kind-parameter", "member-projection-several", "field-no-projection"}
         points = {"answer-missing", "answer-not-total", "answer-twice", "answer-uncovered", "answer-atoms-over-cap", "two-writes-one-field", "nowrite-over-effect", "read-unguarded",
                   "refusal-no-rule", "no-key-input", "not-canonical", "takeout-and-replace", "replace-not-text", "no-invalid-request", "carry-broken",
-                  "take-from-caller", "identify-twice", "bound-unnamed", "replace-key", "give-and-name", "host-gives-nonkey", "read-uncarried",
+                  "take-from-caller", "identify-twice", "carry-both-ways", "bound-unnamed", "replace-key", "give-and-name", "host-gives-nonkey", "read-uncarried",
                   "input-unrecorded", "answer-of-taken-out", "refusal-off-line", "record-undeclared", "arm-missing", "member-undeclared", "bound-undeclared", "unread-form", "refusal-no-condition", "replace-new-record", "give-held-field", "form-without-a-meaning", "definition-ring", "definition-undefined"}
         for n, m in self.mods.items():
             for s in literals(m):
@@ -144,7 +144,7 @@ class Plants(unittest.TestCase):
     def test_the_plants_cover_every_point_the_check_can_refuse_here(self):
         got = {p for _, _, e in self.plants for p, _a in e}
         self.assertEqual(got, {"two-writes-one-field", "nowrite-over-effect", "read-unguarded", "answer-twice", "answer-missing", "refusal-no-rule", "not-canonical", "no-key-input",
-                               "takeout-and-replace", "replace-not-text", "no-invalid-request", "carry-broken", "take-from-caller", "identify-twice", "bound-unnamed",
+                               "takeout-and-replace", "replace-not-text", "no-invalid-request", "carry-broken", "take-from-caller", "identify-twice", "carry-both-ways", "bound-unnamed",
                                "replace-key", "give-and-name", "host-gives-nonkey", "read-uncarried", "input-unrecorded", "answer-of-taken-out", "refusal-off-line", "record-undeclared",
                                "arm-missing", "member-undeclared", "bound-undeclared", "unread-form", "refusal-no-condition", "replace-new-record", "give-held-field", "form-without-a-meaning",
                                "answer-uncovered", "answer-atoms-over-cap", "definition-ring", "definition-undefined"})
@@ -166,8 +166,10 @@ class Plants(unittest.TestCase):
                                                       "eight atoms that cover, each rule one more literal",
                                                       "a list read behind no list EXISTS for the id or the id EXCEEDS the cap",
                                                       "a list EXISTS for the id or the id EXCEEDS the cap: the side on the list put aside for a bad id, the other side answering",
-                                                      "a list EXISTS for the id and the id EXCEEDS the cap"])
-        self.assertEqual(sum(len(c["calls"]) for c in cases), 102)
+                                                      "a list EXISTS for the id and the id EXCEEDS the cap",
+                                                      "a record MAY carry a field no rule says every record carries",
+                                                      "an entry of Kind: Parameter whose Projection is a word of a signature, and one whose Projection is now"])
+        self.assertEqual(sum(len(c["calls"]) for c in cases), 106)
 
     def test_lists_term_has_the_rules_the_grammar_read(self):
         n = len(planted.rules_of(self.term))

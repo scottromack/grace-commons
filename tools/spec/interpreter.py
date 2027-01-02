@@ -362,6 +362,14 @@ def decl_defs() -> list[dict]:
     several = F("severalWords", [("ls", L(TT("ELn")))], B,
                 any_of(prim("lists.map", lam("l", TT("ELn"), tcases("ELn", V("l"), [("EProjSn", "p", L(TT("Sx")), TRUE)], default=FALSE)), V("ls"))),
                 "a Projection line of several words, said as a signature's input is")
+    # Kind: Parameter is the entry of an input (step 2 of `spec-first: [Revoke] of Credential has its meaning, and both theorems are said of it`): its
+    # Projection is a word of a signature (the words an input is spelled with), or `now`, the reading of the clock a call carries; any other is no form the interpreter reads
+    param_read = F("parameterRead", [("es", L(TT("Entry"))), ("ls", L(TT("ELn")))], B,
+                   match(prim("lists.head", call("projOf", V("ls"))), FALSE, "p", L(S),
+                         or_(call("eqWords", V("p"), lst(lit("now"))),
+                             any_of(prim("lists.map", lam("a", TY("ActDecl"), any_of(prim("lists.map", lam("w", L(S), call("eqWords", V("w"), V("p"))), get("ActDecl", "ins", V("a"))))),
+                                         call("actsOf", V("es")))))),
+                   "an entry of Kind: Parameter is read where its Projection is the words of an input of some signature, or `now`")
     unread = F("unreadForms", [("sp", TY("Spec"))], L(S),
                let([("es", get("Spec", "entries", V("sp")))],
                    prim("lists.concat2",
@@ -371,7 +379,7 @@ def decl_defs() -> list[dict]:
                                        call("recSrcs", get("Spec", "lines", V("sp"))))),
                         prim("lists.bind", V("es"), lam("e", TT("Entry"), tcases("Entry", e, [
                             ("EntryOf", "x", TT("EntryOfArgs"),
-                             ite(call("isParameter", tget("EntryOfArgs", "kindv", V("x"))), lst(lit("kind-parameter")),
+                             ite(and_(call("isParameter", tget("EntryOfArgs", "kindv", V("x"))), not_(call("parameterRead", V("es"), tget("EntryOfArgs", "eln", V("x"))))), lst(lit("kind-parameter")),
                                  ite(and_(call("isMember", tget("EntryOfArgs", "kindv", V("x"))), call("severalWords", tget("EntryOfArgs", "eln", V("x")))),
                                      lst(lit("member-projection-several")),
                                      ite(and_(call("isField", tget("EntryOfArgs", "kindv", V("x"))),
@@ -387,7 +395,7 @@ def decl_defs() -> list[dict]:
                   mems=call("memsOf", get("Spec", "entries", V("sp"))), keys=call("keysOf", get("Spec", "rules", V("sp"))),
                   bounds=call("boundsOf", get("Spec", "lines", V("sp")))),
               "every declaration of a spec, counted")
-    return [snake_words, nm_words, sig_call, sig_arms, sig_refuses, ops, acts, proj_of, hd_words, is_type, is_field, type_heads, field_words, rec_srcs, recs, is_member, is_param, several, mems, keys, bnds, decls, unread]
+    return [snake_words, nm_words, sig_call, sig_arms, sig_refuses, ops, acts, proj_of, hd_words, is_type, is_field, type_heads, field_words, rec_srcs, recs, is_member, is_param, param_read, several, mems, keys, bnds, decls, unread]
 
 
 # ------------------------------------------------------------------------------------------------ reading the call

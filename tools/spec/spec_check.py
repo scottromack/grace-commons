@@ -34,6 +34,7 @@ step 4; assets/design/spec-first/step-1.md, item 8).
                         a stored field, blank) where neither a refusal of the action nor the rule's own condition shuts out the blank input
   take-from-caller      an input of an action is spelled as the field a rule says the action MUST NOT take from the business caller
   identify-twice        two rules say the atom identifies one record by two different fields
+  carry-both-ways       one field is said both to be one a record MAY carry (no duty on a call: true of every outcome) and one EVERY record MUST carry
   bound-unnamed         the page declares more than one bound and an input of an action has no rule naming an answer over its cap
   replace-key           a rule replaces the field a record is identified by (the put would go in under the new key and the old record stand)
   host-gives-nonkey     a rule has the host give a field of a record other than the one the record is identified by
@@ -555,13 +556,24 @@ def chk_defs() -> list[dict]:
     idents = prim("lists.bind", prim("lists.zipWith", lam("n", I32, lam("r", TT("Rule"), tcases("Rule", V("r"), [("PChk", "c", TT("Chk"), tcases("Chk", V("c"), [("BIdentify", "x", TT("BIdentifyArgs"),
         lst(crec("Ident", at=V("n"), rec=tget("BIdentifyArgs", "r", V("x")), fld=tget("BIdentifyArgs", "fld", V("x")))))], default=lst()))], default=lst()))),
                                      I.indices(prim("lists.length", rs)), rs), lam("x", L(TYC("Ident")), V("x")))
+    # A <record> MAY carry a <field> lays no duty on a call (it is true of every outcome), and EVERY <record> MUST carry it says the opposite: a place of each
+    by_rules = lambda pick: prim("lists.bind", prim("lists.zipWith", lam("n", I32, lam("r", TT("Rule"), tcases("Rule", V("r"), [("PChk", "c", TT("Chk"), pick(V("c")))], default=lst()))),
+                                                  I.indices(prim("lists.length", rs)), rs), lam("x", L(TYC("Ident")), V("x")))
+    mays = by_rules(lambda c: tcases("Chk", c, [("BMayCarry", "x", TT("BMayCarryArgs"),
+        lst(crec("Ident", at=V("n"), rec=tget("BMayCarryArgs", "r", V("x")), fld=tget("BMayCarryArgs", "fld", V("x")))))], default=lst()))
+    musts = by_rules(lambda c: tcases("Chk", c, [("BCarry", "z", TT("BCarryArgs"),
+        prim("lists.bind", tget("BCarryArgs", "fae", V("z")), lam("e", TT("FaE"), tcases("FaE", V("e"), [("FaOf", "q", TT("FaOfArgs"),
+            lst(crec("Ident", at=V("n"), rec=tget("BCarryArgs", "r", V("z")), fld=tget("FaOfArgs", "fld", V("q")))))]))))], default=lst()))
     out.append(CF("specPoints", [("rs", L(TT("Rule")))], L(TYC("Problem")),
                   let([("ids", idents)],
-                      prim("lists.bind", V("ids"), lam("x0", TYC("Ident"), prim("lists.bind", V("ids"), lam("x1", TYC("Ident"),
+                      concat2(prim("lists.bind", V("ids"), lam("x0", TYC("Ident"), prim("lists.bind", V("ids"), lam("x1", TYC("Ident"),
                           ite(and_(ltZ(cget("Ident", "at", V("x0")), cget("Ident", "at", V("x1"))),
                                    and_(eqs(cget("Ident", "rec", V("x0")), cget("Ident", "rec", V("x1"))), not_(eqs(cget("Ident", "fld", V("x0")), cget("Ident", "fld", V("x1")))))),
-                              lst(crec("Problem", point=lit("identify-twice"), action=lit(""), at=lst(cget("Ident", "at", V("x0")), cget("Ident", "at", V("x1"))))), lst())))))),
-                  "point 11: no two rules identify one record by two fields"))
+                              lst(crec("Problem", point=lit("identify-twice"), action=lit(""), at=lst(cget("Ident", "at", V("x0")), cget("Ident", "at", V("x1"))))), lst()))))),
+                              prim("lists.bind", mays, lam("m", TYC("Ident"), prim("lists.bind", musts, lam("k", TYC("Ident"),
+                                  ite(and_(eqs(cget("Ident", "rec", V("m")), cget("Ident", "rec", V("k"))), eqs(cget("Ident", "fld", V("m")), cget("Ident", "fld", V("k")))),
+                                      lst(crec("Problem", point=lit("carry-both-ways"), action=lit(""), at=lst(cget("Ident", "at", V("m")), cget("Ident", "at", V("k"))))), lst()))))))),
+                  "points 11 and 11a: no two rules identify one record by two fields; no field is said both to be one a record MAY carry and one EVERY record MUST carry"))
     # the key: not replaced, not given by the host except as the key, not named by a call that gives a record of its kind
     mine = lambda kind: prim("lists.filter", lam("r", TYC("RInfo"), and_(eqs(cget("RInfo", "action", V("r")), act), eqs(cget("RInfo", "kind", V("r")), lit(kind)))), V("infos"))
     pr = lambda point, r: crec("Problem", point=lit(point), action=act, at=lst(cget("RInfo", "at", r)))
@@ -684,8 +696,7 @@ def chk_defs() -> list[dict]:
             any_of(prim("lists.map", lam("e", TT("FaE"), tcases("FaE", V("e"), [("FaOf", "q", TT("FaOfArgs"), eqs(tget("FaOfArgs", "fld", V("q")), f_))])), tget("BCarryArgs", "fae", V("z")))),
             FALSE))], default=FALSE))], default=FALSE)), rs))
     out.append(CF("newFormPoints", [("ds", TYI("Decls")), ("act", S), ("rs", L(TT("Rule")))], L(TYC("Problem")),
-                  over(tcases("Rule", V("r"), [("PChk", "c", TT("Chk"), tcases("Chk", V("c"), [("BMayCarry", "x", TT("BMayCarryArgs"),
-                      lst(crec("Problem", point=lit("form-without-a-meaning"), action=act, at=lst(V("n")))))], default=lst())),
+                  over(tcases("Rule", V("r"), [("PChk", "c", TT("Chk"), lst()),      # a check (a MAY carry among them) lays no duty on a call: a MAY carry is true of every outcome (`carry-both-ways` says it beside a MUST)
                       # the fifth kind: a rule of one call no run gives a meaning yet, said of an action
                       ("PLat", "l", TT("PLatArgs"), ite(eqs(tget("PLatArgs", "a", V("l")), act),
                                                         lst(crec("Problem", point=lit("form-without-a-meaning"), action=act, at=lst(V("n")))), lst())),

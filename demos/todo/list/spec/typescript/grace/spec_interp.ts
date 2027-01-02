@@ -1747,6 +1747,26 @@ export function overCap (cx: Ctx, n: string, t: string) : boolean {
 }
 
 /**
+ * an entry of Kind: Parameter is read where its Projection is the words of an input of some signature, or `now`
+ */
+export function parameterRead (es: ReadonlyArray<$type_spec_tree.Entry>, ls: ReadonlyArray<$type_spec_tree.ELn>) : any {
+  return $mod_core_lib_optionals.match (
+    $mod_core_lib_lists.head (projOf (ls)),
+    () => false,
+    (p: any) => $mod_core_lib_logic.or (
+      eqWords (p, ["now"]),
+      $mod_core_lib_lists.foldl (
+        (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+        false,
+        $mod_core_lib_lists.map (
+          (a: any) => $mod_core_lib_lists.foldl (
+            (a2: any, b: any) => $mod_core_lib_logic.or (a2, b),
+            false,
+            $mod_core_lib_lists.map ((w: any) => eqWords (w, p), a.ins)),
+          actsOf (es)))));
+}
+
+/**
  * a part is decided on the record the call names (EXISTS for an input, a field of the record read) by an input that is bad (Refusal 2)
  */
 export function partBad (cx: Ctx, p: $type_spec_tree.Prt) : boolean {
@@ -2503,12 +2523,13 @@ export function typeHeads (es: ReadonlyArray<$type_spec_tree.Entry>, name: Reado
  * the forms of a spec's lines and entries that the interpreter has no reading of, each named by its form (none for a spec it reads whole)
  */
 export function unreadForms (sp: Spec) : any {
+  const es = sp.entries;
   function _hoist_es_body_1 (v1: $type_spec_tree.Entry) : any {
     return ((u) => {
       switch ((u as any).tag) {
         case "EntryOf" :
         return ((x: any) => $mod_core_lib_logic.ifElse (
-          isParameter (x.kindv),
+          $mod_core_lib_logic.and (isParameter (x.kindv), $mod_core_lib_logic.not (parameterRead (es, x.eln))),
           () => ["kind-parameter"],
           () => $mod_core_lib_logic.ifElse (
             $mod_core_lib_logic.and (isMember (x.kindv), severalWords (x.eln)),
@@ -2529,7 +2550,6 @@ export function unreadForms (sp: Spec) : any {
       }
     }) (v1);
   }
-  const es = sp.entries;
   return $mod_core_lib_lists.concat2 (
     $mod_core_lib_lists.map (
       (r: any) => "term-records-untied",

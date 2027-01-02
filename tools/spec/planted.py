@@ -242,6 +242,11 @@ def author_optional(v):   # Make's author may be left out or blank, and no rule 
             eff_of(x)["value"] = "rfs_1_3"
 
 
+def parameter_of(word):   # the entry of an input (Kind: Parameter, Parameter of, Projection): read where its Projection is a word of a signature, or now
+    return V("Entry", "EntryOf", R("EntryOfArgs", hd=V("Hd", "H4", V("Nm", "MkNm", ["Probe"])), kindv=V("KindV", "KParameter"),
+                                   eln=[V("ELn", "EParamOf", V("Nm", "MkNm", ["Read"])), V("ELn", "EProj", word)]))
+
+
 def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     out = []
 
@@ -510,8 +515,8 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     lean = lambda n: run("RRefuse", a="act_2", cond=V("Cond", "COne", V("Prt", "PU", V("UPrt", "UIs", R("UIsArgs", r="rec_1", nmv=n)))), rfs="rfs_2_3")
     make_("a rule's condition leans on a name no line defines", lambda v: rs(v).append(lean("nmv_1")), [("definition-undefined", "nmv_1"), ("form-without-a-meaning", "act_2")])
     make_("a rule's condition leans on a name a line defines", lambda v: (v["lines"].append(defn("nmv_1", blank_of("fld_1_2"))), rs(v).append(lean("nmv_1"))), [("form-without-a-meaning", "act_2")])
-    make_("a check says a record MAY carry a field: a form no run gives a meaning", lambda v: rs(v).append(V("Rule", "PChk", V("Chk", "BMayCarry", R("BMayCarryArgs", r="rec_1", fld="fld_1_2")))),
-          [("form-without-a-meaning", f"act_{i}") for i in (1, 2, 3, 4)])
+    make_("a field is said both to be one a record MAY carry and one EVERY record MUST carry", lambda v: rs(v).append(V("Rule", "PChk", V("Chk", "BMayCarry", R("BMayCarryArgs", r="rec_1", fld="fld_1_2")))),
+          [("carry-both-ways", "")])
 
     # unit `spec-first: a rule is one condition and one effect, and a check is the rule it cites`, step 3
     make_("a rule that refuses and has no condition", lambda v: rs(v).append(run("RRefuse", a="act_2", rfs="rfs_2_3")), [("refusal-no-condition", "act_2")])
@@ -597,6 +602,8 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     def parameter(v):   # AI: an entry of Kind: Parameter, which the interpreter does not read
         v["entries"].append(V("Entry", "EntryKind", R("EntryKindArgs", hd=V("Hd", "H4", V("Nm", "MkNm", ["Probe"])), kindv=V("KindV", "KParameter"))))
     make_("an entry of Kind: Parameter", parameter, [("unread-form", "kind-parameter")])
+
+    make_("an entry of Kind: Parameter whose Projection is no word of a signature", lambda v: v["entries"].append(parameter_of("zzz")), [("unread-form", "kind-parameter")])
 
     def member_several(v):   # AJ: a Member entry whose Projection is of several words, which the interpreter's members leave out
         v["entries"].append(V("Entry", "EntryOf", R("EntryOfArgs", hd=V("Hd", "H4", V("Nm", "MkNm", ["Probe"])), kindv=V("KindV", "KMember"),
@@ -813,6 +820,11 @@ def answers(term: dict) -> list[dict]:
         (READ, ["L1"], "refused unknown-list"), (READ, ["L2"], "answered member none []"), (READ, ["abcd"], "refused unknown-list"), (READ, ["!x"], "refused invalid-request")], store=bang_store)
     case("a list EXISTS for the id and the id EXCEEDS the cap", read_refusing(andd(a_list, over_cap), False), [
         (READ, ["L1"], "answered member none []"), (READ, ["L2"], "answered member none []"), (READ, ["abcd"], "refused invalid-request"), (READ, ["!x"], "refused invalid-request")], store=bang_store)
+    # a record MAY carry a field: true of every outcome, it lays no duty on a call and no action is refused for it (step 2 of `spec-first: [Revoke] of Credential has its meaning, and both theorems are said of it`)
+    case("a record MAY carry a field no rule says every record carries", lambda v: (drop_carry(v, "fld_1_3"), rs(v).append(V("Rule", "PChk", V("Chk", "BMayCarry", R("BMayCarryArgs", r="rec_1", fld="fld_1_3"))))),
+         [(MAKE, ["x", "y"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x,fld_1_3=y)]"), (READ, ["L1"], "answered found found(a) []")])
+    case("an entry of Kind: Parameter whose Projection is a word of a signature, and one whose Projection is now", lambda v: v["entries"].extend([parameter_of("name"), parameter_of("now")]),
+         [(MAKE, ["x", "y"], "answered value N1 [put rec_1(fld_1_1=N1,fld_1_2=x,fld_1_3=y)]"), (READ, ["L1"], "answered found found(a,u) []")])
     return out
 
 
