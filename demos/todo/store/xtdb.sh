@@ -28,6 +28,20 @@ start() {
   echo "XTDB did not start" >&2; docker logs "$(name "$XTDB_PORT")" 2>&1 | tail -5 >&2; stop; return 1
 }
 stop() { docker rm -fv "$(name "$XTDB_PORT")" >/dev/null 2>&1 || true; }
+# Where the command of a run fails, say what the database's own log holds of a full heap before the container is taken away:
+# how many lines say `heap space` or `OutOfMemory`, the first of them, and the memory the container holds (unit `tests: the to-do
+# app's other jobs told as stories on its page`, step 11: a run that answered storage-failure after 144 seconds was read once the
+# database was gone, so a full heap was the likely cause and not a shown one).
+failed() {
+  local log lines first mem
+  log="$(docker logs "$(name "$XTDB_PORT")" 2>&1 || true)"
+  lines="$(printf '%s\n' "$log" | grep -ciE 'heap space|OutOfMemory' || true)"
+  first="$(printf '%s\n' "$log" | grep -iE 'heap space|OutOfMemory' | head -n 1 || true)"
+  mem="$(docker stats --no-stream --format '{{.MemUsage}}' "$(name "$XTDB_PORT")" 2>/dev/null || true)"
+  echo "xtdb.sh: the command failed with status $1; the database's log holds $lines line(s) of heap space or OutOfMemory" >&2
+  [ -z "$first" ] || echo "xtdb.sh: the first: $first" >&2
+  echo "xtdb.sh: the container holds ${mem:-no memory read (it is gone)}" >&2
+}
 free_port() {
   for p in $(seq 5439 5458); do
     held "$p" || { echo "$p"; return 0; }
@@ -37,6 +51,9 @@ free_port() {
 case "${1:-}" in
   start) export XTDB_PORT="${XTDB_PORT:-5439}"; start ;;
   stop) export XTDB_PORT="${XTDB_PORT:-5439}"; stop ;;
-  run) shift; export XTDB_PORT="${XTDB_PORT:-$(free_port)}"; start; export XTDB_CONTAINER="$(name "$XTDB_PORT")"; trap stop EXIT; "$@" ;;
+  run) shift; export XTDB_PORT="${XTDB_PORT:-$(free_port)}"; start; export XTDB_CONTAINER="$(name "$XTDB_PORT")"; trap stop EXIT
+       status=0; "$@" || status=$?
+       [ "$status" -eq 0 ] || failed "$status"
+       exit "$status" ;;
   *) echo "usage: bash store/xtdb.sh start|stop|run CMD" >&2; exit 2 ;;
 esac
