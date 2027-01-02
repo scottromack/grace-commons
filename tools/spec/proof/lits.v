@@ -44,32 +44,53 @@ Definition src_true (cx : Ctx) (s : Src) : bool :=
   | SEx r ref pos => Bool.eqb (existsFor cx r ref) pos
   end.
 
-Definition condSrcs (c : Cond) : list Src :=
-  match c with
-  | Cond_CCmp m => [SCmp m]
-  | Cond_CAnd x => SCmp (cAndArgs_cmp x) :: List.map (fun y => match y with Conj_ConjOf m => SCmp m end) (cAndArgs_conj x)
-  | Cond_COr _ => []
-  | Cond_CExists x => [SEx (cExistsArgs_r x) (cExistsArgs_ref x) true]
-  | Cond_CNoExists x => [SEx (cNoExistsArgs_r x) (cNoExistsArgs_ref x) false]
+(* a part of a condition is a literal's source: a comparison, EXISTS or no EXISTS, or a part no run gives a meaning yet, which is the source a comparison no run gives a meaning
+   yet is (the one word `?`, never true) *)
+Definition unk_src : Src := SCmp (Cmp_CLat (UCmp_UMal (Val_VBlank tt))).
+Definition partSrc (p : Prt) : Src :=
+  match p with
+  | Prt_PCmp m => SCmp m
+  | Prt_PEx x => SEx (pExArgs_r x) (pExArgs_ref x) true
+  | Prt_PNoEx x => SEx (pNoExArgs_r x) (pNoExArgs_ref x) false
+  | Prt_PU _ => unk_src
   end.
+Definition condSrcs (c : Cond) : list Src :=
+  match c with Cond_COr _ => [] | _ => List.map partSrc (condParts c) end.
+
+Lemma condParts_one : forall p, condParts (Cond_COne p) = [p]. Proof. reflexivity. Qed.
+Lemma condParts_and : forall x, condParts (Cond_CAnd x) = cAndArgs_prt x :: List.map (fun y => match y with PrtA_PrtAOf v => v end) (cAndArgs_prta x).
+Proof. reflexivity. Qed.
+Lemma partLit_src : forall p, partLit p = src_lit (partSrc p).
+Proof. intros [m|x|x|u]; reflexivity. Qed.
+Lemma partHolds_src : forall cx p, partHolds cx p = src_true cx (partSrc p).
+Proof.
+  intros cx [m|x|x|u]; try reflexivity.
+  all: try (simpl; destruct (existsFor cx (pExArgs_r x) (pExArgs_ref x)); reflexivity).
+Qed.
 
 Lemma condLits_srcs : forall c, condLits c = List.map src_lit (condSrcs c).
 Proof.
-  intros c. destruct c as [m|x|x|x|x]; try reflexivity.
-  simpl. f_equal. rewrite List.map_map. apply List.map_ext. intros [m]. reflexivity.
+  intros c. destruct c as [p|x|x].
+  - unfold condLits, condSrcs. cbv beta iota. assert (E : condParts (Cond_COne p) = [p]) by reflexivity. rewrite E. simpl.
+    unfold hydra.core.lib.lists.cons_. rewrite partLit_src. reflexivity.
+  - unfold condLits, condSrcs. cbv beta iota. unfold hydra.core.lib.lists.map. rewrite List.map_map. apply List.map_ext. intros p. apply partLit_src.
+  - reflexivity.
+Qed.
+
+Lemma condHolds_parts : forall cx c, condHolds cx c = true -> match c with Cond_COr _ => True | _ => forall p, In p (condParts c) -> partHolds cx p = true end.
+Proof.
+  intros cx c H. destruct c as [p|x|x]; try exact I.
+  - intros q Hq. simpl in Hq. destruct Hq as [<-|[]]. exact H.
+  - intros q Hq. unfold condHolds in H. cbv beta iota in H. unfold hydra.core.lib.lists.map in H.
+    change (all_b (List.map (fun p => partHolds cx p) (condParts (Cond_CAnd x))) = true) in H. rewrite all_b_map in H. rewrite forallb_forall in H. apply H. exact Hq.
 Qed.
 
 Lemma condHolds_srcs : forall cx c, condHolds cx c = true -> forall s, In s (condSrcs c) -> src_true cx s = true.
 Proof.
-  intros cx c H s Hs. destruct c as [m|x|x|x|x]; simpl in Hs.
-  - destruct Hs as [<-|[]]. exact H.
-  - unfold condHolds in H. simpl in H. unfold hydra.core.lib.lists.foldl in H. unfold hydra.core.lib.logic.and in H at 1. apply andb_prop in H. destruct H as [H1 H2].
-    unfold hydra.core.lib.lists.map in H2. rewrite fold_and in H2. apply andb_prop in H2. destruct H2 as [_ H2].
-    destruct Hs as [<-|Hs]; [exact H1|]. apply in_map_iff in Hs. destruct Hs as [[m] [<- Hin]].
-    rewrite forallb_forall in H2. simpl. apply H2. apply in_map_iff. exists (Conj_ConjOf m). split; [reflexivity|exact Hin].
+  intros cx c H s Hs. pose proof (condHolds_parts cx c H) as Hp. destruct c as [p|x|x]; unfold condSrcs in Hs; cbv beta iota in Hs.
+  - assert (E : condParts (Cond_COne p) = [p]) by reflexivity. rewrite E in Hs. simpl in Hs. destruct Hs as [<-|[]]. rewrite <- partHolds_src. exact (Hp p (or_introl eq_refl)).
+  - apply in_map_iff in Hs. destruct Hs as [q [<- Hq]]. rewrite <- partHolds_src. exact (Hp q Hq).
   - destruct Hs.
-  - destruct Hs as [<-|[]]. simpl. unfold condHolds in H. simpl in H. rewrite H. reflexivity.
-  - destruct Hs as [<-|[]]. simpl. unfold condHolds in H. simpl in H. unfold hydra.core.lib.logic.not in H. apply negb_true_iff in H. rewrite H. reflexivity.
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ the words of an atom *)
@@ -265,6 +286,18 @@ Definition cndSrcs (k : Cnd) : list Src := match k with Cnd_CNone _ => [] | Cnd_
 Lemma cndLits_srcs : forall k, cndLits k = List.map src_lit (cndSrcs k).
 Proof. intros [u|c]; [reflexivity|]. apply condLits_srcs. Qed.
 
+(* a refusal's guards: the literals of the parts that alone imply its condition, the one part, or any part under OR; a part under AND implies nothing alone *)
+Definition condGuardSrcs (c : Cond) : list Src :=
+  match c with Cond_COne p => [partSrc p] | Cond_CAnd _ => [] | Cond_COr _ => List.map partSrc (condParts c) end.
+Definition cndGuardSrcs (k : Cnd) : list Src := match k with Cnd_CNone _ => [] | Cnd_CIf c => condGuardSrcs c end.
+Lemma condGuards_srcs : forall c, condGuards c = List.map src_lit (condGuardSrcs c).
+Proof.
+  intros [p|x|x]; [simpl; rewrite partLit_src; reflexivity|reflexivity|].
+  unfold condGuards, condGuardSrcs. cbv beta iota. unfold hydra.core.lib.lists.map. rewrite List.map_map. apply List.map_ext. intros p. apply partLit_src.
+Qed.
+Lemma cndGuards_srcs : forall k, cndGuards k = List.map src_lit (cndGuardSrcs k).
+Proof. intros [u|c]; [reflexivity|]. apply condGuards_srcs. Qed.
+
 (* a rule's literals: its condition's, and for a replacement or a take out the record's existing *)
 Definition run_srcs (ds : Decls) (u : Run) : list Src :=
   match u with
@@ -286,10 +319,8 @@ Qed.
 Lemma condHeld_srcs : forall cx c, condHeld cx c = true -> forall s, In s (condSrcs c) -> src_true cx s = true.
 Proof.
   intros cx c H s Hs.
-  assert (Hh : match c with Cond_COr _ => True | _ => condHolds cx c = true end).
-  { destruct c as [m|x|x|x|x]; try exact I; unfold condHeld in H; cbv beta iota in H; unfold hydra.core.lib.logic.and in H; apply andb_prop in H; exact (proj1 H). }
-  destruct c as [m|x|x|x|x]; try exact (condHolds_srcs cx _ Hh s Hs).
-  simpl in Hs. destruct Hs.
+  destruct c as [p|x|x]; [|  |simpl in Hs; destruct Hs];
+    (apply (condHolds_srcs cx _ (proj1 (andb_prop _ _ (eq_ind _ (fun b => b = true) H _ (eq_refl _)))) s Hs)).
 Qed.
 
 Lemma on_action_eq : forall cx a, on_action cx a = true -> a = actDecl_name (ctx_act cx).

@@ -5134,92 +5134,6 @@
   },
   {
    "type": {
-    "name": "grace.spec_tree.LCndArgs",
-    "body": {
-     "variables": [],
-     "body": {
-      "annotated": {
-       "body": {
-        "record": [
-         {
-          "name": "ucnd",
-          "type": {
-           "variable": "grace.spec_tree.UCnd"
-          }
-         },
-         {
-          "name": "eff",
-          "type": {
-           "variable": "grace.spec_tree.Eff"
-          }
-         }
-        ]
-       },
-       "annotation": {
-        "map": [
-         {
-          "key": {
-           "variable": "description"
-          },
-          "value": {
-           "literal": {
-            "string": "The arguments of LCnd, in the order the grammar gives them"
-           }
-          }
-         }
-        ]
-       }
-      }
-     },
-     "constraints": []
-    }
-   }
-  },
-  {
-   "type": {
-    "name": "grace.spec_tree.LBothArgs",
-    "body": {
-     "variables": [],
-     "body": {
-      "annotated": {
-       "body": {
-        "record": [
-         {
-          "name": "ucnd",
-          "type": {
-           "variable": "grace.spec_tree.UCnd"
-          }
-         },
-         {
-          "name": "ueff",
-          "type": {
-           "variable": "grace.spec_tree.UEff"
-          }
-         }
-        ]
-       },
-       "annotation": {
-        "map": [
-         {
-          "key": {
-           "variable": "description"
-          },
-          "value": {
-           "literal": {
-            "string": "The arguments of LBoth, in the order the grammar gives them"
-           }
-          }
-         }
-        ]
-       }
-      }
-     },
-     "constraints": []
-    }
-   }
-  },
-  {
-   "type": {
     "name": "grace.spec_tree.LEffArgs",
     "body": {
      "variables": [],
@@ -5313,18 +5227,6 @@
       "annotated": {
        "body": {
         "union": [
-         {
-          "name": "LCnd",
-          "type": {
-           "variable": "grace.spec_tree.LCndArgs"
-          }
-         },
-         {
-          "name": "LBoth",
-          "type": {
-           "variable": "grace.spec_tree.LBothArgs"
-          }
-         },
          {
           "name": "LEff",
           "type": {
@@ -8751,16 +8653,16 @@
        "body": {
         "record": [
          {
-          "name": "cmp",
+          "name": "prt",
           "type": {
-           "variable": "grace.spec_tree.Cmp"
+           "variable": "grace.spec_tree.Prt"
           }
          },
          {
-          "name": "conj",
+          "name": "prta",
           "type": {
            "list": {
-            "variable": "grace.spec_tree.Conj"
+            "variable": "grace.spec_tree.PrtA"
            }
           }
          }
@@ -8796,16 +8698,16 @@
        "body": {
         "record": [
          {
-          "name": "cmp",
+          "name": "prt",
           "type": {
-           "variable": "grace.spec_tree.Cmp"
+           "variable": "grace.spec_tree.Prt"
           }
          },
          {
-          "name": "disj",
+          "name": "prto",
           "type": {
            "list": {
-            "variable": "grace.spec_tree.Disj"
+            "variable": "grace.spec_tree.PrtO"
            }
           }
          }
@@ -8833,92 +8735,6 @@
   },
   {
    "type": {
-    "name": "grace.spec_tree.CExistsArgs",
-    "body": {
-     "variables": [],
-     "body": {
-      "annotated": {
-       "body": {
-        "record": [
-         {
-          "name": "r",
-          "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "ref",
-          "type": {
-           "variable": "grace.spec_tree.Ref"
-          }
-         }
-        ]
-       },
-       "annotation": {
-        "map": [
-         {
-          "key": {
-           "variable": "description"
-          },
-          "value": {
-           "literal": {
-            "string": "The arguments of CExists, in the order the grammar gives them"
-           }
-          }
-         }
-        ]
-       }
-      }
-     },
-     "constraints": []
-    }
-   }
-  },
-  {
-   "type": {
-    "name": "grace.spec_tree.CNoExistsArgs",
-    "body": {
-     "variables": [],
-     "body": {
-      "annotated": {
-       "body": {
-        "record": [
-         {
-          "name": "r",
-          "type": {
-           "literal": "string"
-          }
-         },
-         {
-          "name": "ref",
-          "type": {
-           "variable": "grace.spec_tree.Ref"
-          }
-         }
-        ]
-       },
-       "annotation": {
-        "map": [
-         {
-          "key": {
-           "variable": "description"
-          },
-          "value": {
-           "literal": {
-            "string": "The arguments of CNoExists, in the order the grammar gives them"
-           }
-          }
-         }
-        ]
-       }
-      }
-     },
-     "constraints": []
-    }
-   }
-  },
-  {
-   "type": {
     "name": "grace.spec_tree.Cond",
     "body": {
      "variables": [],
@@ -8927,9 +8743,9 @@
        "body": {
         "union": [
          {
-          "name": "CCmp",
+          "name": "COne",
           "type": {
-           "variable": "grace.spec_tree.Cmp"
+           "variable": "grace.spec_tree.Prt"
           }
          },
          {
@@ -8943,18 +8759,6 @@
           "type": {
            "variable": "grace.spec_tree.COrArgs"
           }
-         },
-         {
-          "name": "CExists",
-          "type": {
-           "variable": "grace.spec_tree.CExistsArgs"
-          }
-         },
-         {
-          "name": "CNoExists",
-          "type": {
-           "variable": "grace.spec_tree.CNoExistsArgs"
-          }
          }
         ]
        },
@@ -8967,145 +8771,6 @@
           "value": {
            "literal": {
             "string": "A Cond of tools/grammar/GraceTyped.gf: one variant for each constructor"
-           }
-          }
-         }
-        ]
-       }
-      }
-     },
-     "constraints": []
-    }
-   }
-  },
-  {
-   "type": {
-    "name": "grace.spec_tree.UAndArgs",
-    "body": {
-     "variables": [],
-     "body": {
-      "annotated": {
-       "body": {
-        "record": [
-         {
-          "name": "prt",
-          "type": {
-           "variable": "grace.spec_tree.Prt"
-          }
-         },
-         {
-          "name": "prta",
-          "type": {
-           "list": {
-            "variable": "grace.spec_tree.PrtA"
-           }
-          }
-         }
-        ]
-       },
-       "annotation": {
-        "map": [
-         {
-          "key": {
-           "variable": "description"
-          },
-          "value": {
-           "literal": {
-            "string": "The arguments of UAnd, in the order the grammar gives them"
-           }
-          }
-         }
-        ]
-       }
-      }
-     },
-     "constraints": []
-    }
-   }
-  },
-  {
-   "type": {
-    "name": "grace.spec_tree.UOrArgs",
-    "body": {
-     "variables": [],
-     "body": {
-      "annotated": {
-       "body": {
-        "record": [
-         {
-          "name": "prt",
-          "type": {
-           "variable": "grace.spec_tree.Prt"
-          }
-         },
-         {
-          "name": "prto",
-          "type": {
-           "list": {
-            "variable": "grace.spec_tree.PrtO"
-           }
-          }
-         }
-        ]
-       },
-       "annotation": {
-        "map": [
-         {
-          "key": {
-           "variable": "description"
-          },
-          "value": {
-           "literal": {
-            "string": "The arguments of UOr, in the order the grammar gives them"
-           }
-          }
-         }
-        ]
-       }
-      }
-     },
-     "constraints": []
-    }
-   }
-  },
-  {
-   "type": {
-    "name": "grace.spec_tree.UCnd",
-    "body": {
-     "variables": [],
-     "body": {
-      "annotated": {
-       "body": {
-        "union": [
-         {
-          "name": "UOne",
-          "type": {
-           "variable": "grace.spec_tree.UPrt"
-          }
-         },
-         {
-          "name": "UAnd",
-          "type": {
-           "variable": "grace.spec_tree.UAndArgs"
-          }
-         },
-         {
-          "name": "UOr",
-          "type": {
-           "variable": "grace.spec_tree.UOrArgs"
-          }
-         }
-        ]
-       },
-       "annotation": {
-        "map": [
-         {
-          "key": {
-           "variable": "description"
-          },
-          "value": {
-           "literal": {
-            "string": "A UCnd of tools/grammar/GraceTyped.gf: one variant for each constructor"
            }
           }
          }
@@ -10176,80 +9841,6 @@
   },
   {
    "type": {
-    "name": "grace.spec_tree.Conj",
-    "body": {
-     "variables": [],
-     "body": {
-      "annotated": {
-       "body": {
-        "union": [
-         {
-          "name": "ConjOf",
-          "type": {
-           "variable": "grace.spec_tree.Cmp"
-          }
-         }
-        ]
-       },
-       "annotation": {
-        "map": [
-         {
-          "key": {
-           "variable": "description"
-          },
-          "value": {
-           "literal": {
-            "string": "A Conj of tools/grammar/GraceTyped.gf: one variant for each constructor"
-           }
-          }
-         }
-        ]
-       }
-      }
-     },
-     "constraints": []
-    }
-   }
-  },
-  {
-   "type": {
-    "name": "grace.spec_tree.Disj",
-    "body": {
-     "variables": [],
-     "body": {
-      "annotated": {
-       "body": {
-        "union": [
-         {
-          "name": "DisjOf",
-          "type": {
-           "variable": "grace.spec_tree.Cmp"
-          }
-         }
-        ]
-       },
-       "annotation": {
-        "map": [
-         {
-          "key": {
-           "variable": "description"
-          },
-          "value": {
-           "literal": {
-            "string": "A Disj of tools/grammar/GraceTyped.gf: one variant for each constructor"
-           }
-          }
-         }
-        ]
-       }
-      }
-     },
-     "constraints": []
-    }
-   }
-  },
-  {
-   "type": {
     "name": "grace.spec_tree.Cnd",
     "body": {
      "variables": [],
@@ -10723,12 +10314,6 @@
           "name": "CnnC",
           "type": {
            "variable": "grace.spec_tree.Cond"
-          }
-         },
-         {
-          "name": "CnnU",
-          "type": {
-           "variable": "grace.spec_tree.UCnd"
           }
          }
         ]

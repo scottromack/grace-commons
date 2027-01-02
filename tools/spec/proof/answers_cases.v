@@ -179,16 +179,15 @@ Print Assumptions answers_cases.
 Lemma forallb_id_map2 : forall {A} (f : A -> bool) ys, forallb (fun x => x) (List.map f ys) = forallb f ys.
 Proof. intros A f ys. induction ys as [|y ys IH]; simpl; [reflexivity|]. rewrite IH. reflexivity. Qed.
 
+Lemma and_fold_parts : forall cx x, hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.and a b) true (List.map (fun p => partHolds cx p) (condParts (Cond_CAnd x))) = forallb (fun p => partHolds cx p) (condParts (Cond_CAnd x)).
+Proof. intros cx x. exact (all_b_map _ _). Qed.
+
 (* a condition of the form the check decides holds where each of its literals is true (condHolds_srcs is the other way) *)
 Lemma cnd_holds_of_srcs : forall cx k, cndCanon k = true -> (forall s, In s (cndSrcs k) -> src_true cx s = true) -> cndHolds cx k = true.
 Proof.
-  intros cx [u|c] Hc H; [reflexivity|]. unfold cndCanon in Hc. cbn in Hc. unfold cndHolds. cbn [cndHolds]. destruct c as [m|x|x|x|x].
-  - cbn in H. exact (H _ (or_introl eq_refl)).
-  - unfold condHolds. cbn [cndSrcs condSrcs] in H. simpl. unfold hydra.core.lib.lists.foldl, hydra.core.lib.lists.map. rewrite fold_and. unfold hydra.core.lib.logic.and at 1.
-    apply andb_true_intro. split; [exact (H (SCmp (cAndArgs_cmp x)) (or_introl eq_refl))|]. simpl. rewrite forallb_id_map2. apply forallb_forall. intros [m] Hm.
-    change (src_true cx (SCmp m) = true). apply H. right. apply in_map_iff. exists (Conj_ConjOf m). auto.
+  intros cx [u|c] Hc H; [reflexivity|]. unfold cndCanon in Hc. cbn in Hc. unfold cndHolds. cbn [cndHolds]. destruct c as [p|x|x].
+  - cbn in H. specialize (H _ (or_introl eq_refl)). cbn in H. unfold condHolds. rewrite partHolds_src. exact H.
+  - unfold condHolds. cbv beta iota. unfold hydra.core.lib.lists.map. rewrite and_fold_parts. apply forallb_forall. intros p Hp.
+    rewrite partHolds_src. apply H. cbn [cndSrcs condSrcs]. apply in_map_iff. exists p. split; [reflexivity|exact Hp].
   - discriminate Hc.
-  - cbn in H. specialize (H _ (or_introl eq_refl)). cbn in H. unfold condHolds. simpl. destruct (existsFor cx (cExistsArgs_r x) (cExistsArgs_ref x)); [reflexivity|discriminate H].
-  - cbn in H. specialize (H _ (or_introl eq_refl)). cbn in H. unfold condHolds. simpl. unfold hydra.core.lib.logic.not.
-    destruct (existsFor cx (cNoExistsArgs_r x) (cNoExistsArgs_ref x)); [discriminate H|reflexivity].
 Qed.

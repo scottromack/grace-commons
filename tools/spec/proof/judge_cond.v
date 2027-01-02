@@ -101,18 +101,28 @@ Definition record_exists_m (cx : Ctx) (r : string) (ref : Ref) : bool :=
   | _ => false
   end.
 
-Definition conj_cmp (y : Conj) : Cmp := match y with Conj_ConjOf m => m end.
-Definition disj_cmp (y : Disj) : Cmp := match y with Disj_DisjOf m => m end.
-
-(* GRACE lang, a condition: one comparison; comparisons joined by AND (all hold); comparisons joined by OR (one holds); a record EXISTS; no record
-   EXISTS. *)
+(* GRACE lang, a condition: one part, or parts joined by AND (all hold), or parts joined by OR (one holds). A part is a comparison, a record EXISTS, or
+   no record EXISTS; a part no run gives a meaning yet holds nowhere (the check refuses a spec that has one, form-without-a-meaning). *)
+Definition part_holds_m (cx : Ctx) (p : Prt) : bool :=
+  match p with
+  | Prt_PCmp m => cmp_holds_m cx m
+  | Prt_PEx x => record_exists_m cx (pExArgs_r x) (pExArgs_ref x)
+  | Prt_PNoEx x => negb (record_exists_m cx (pNoExArgs_r x) (pNoExArgs_ref x))
+  | Prt_PU _ => false
+  end.
+Definition and_part (y : PrtA) : Prt := match y with PrtA_PrtAOf p => p end.
+Definition or_part (y : PrtO) : Prt := match y with PrtO_PrtOOf p => p end.
+Definition cond_parts_m (c : Cond) : list Prt :=
+  match c with
+  | Cond_COne p => [p]
+  | Cond_CAnd x => cAndArgs_prt x :: List.map and_part (cAndArgs_prta x)
+  | Cond_COr x => cOrArgs_prt x :: List.map or_part (cOrArgs_prto x)
+  end.
 Definition cond_holds_m (cx : Ctx) (c : Cond) : bool :=
   match c with
-  | Cond_CCmp m => cmp_holds_m cx m
-  | Cond_CAnd x => cmp_holds_m cx (cAndArgs_cmp x) && forallb (fun y => cmp_holds_m cx (conj_cmp y)) (cAndArgs_conj x)
-  | Cond_COr x => cmp_holds_m cx (cOrArgs_cmp x) || existsb (fun y => cmp_holds_m cx (disj_cmp y)) (cOrArgs_disj x)
-  | Cond_CExists x => record_exists_m cx (cExistsArgs_r x) (cExistsArgs_ref x)
-  | Cond_CNoExists x => negb (record_exists_m cx (cNoExistsArgs_r x) (cNoExistsArgs_ref x))
+  | Cond_COne p => part_holds_m cx p
+  | Cond_CAnd _ => forallb (part_holds_m cx) (cond_parts_m c)
+  | Cond_COr _ => existsb (part_holds_m cx) (cond_parts_m c)
   end.
 
 (* ------------------------------------------------------------------------------------------------ decided (Refusal 2) *)
@@ -122,14 +132,14 @@ Inductive Reads : Type := ReadsRecord (r : string) | ReadsId (ref : Ref).
 
 Definition side_reads (v : Val) : list Reads := match v with Val_VStored x => [ReadsRecord (vStoredArgs_r x)] | _ => [] end.
 Definition cmp_reads (c : Cmp) : list Reads := match c with Cmp_CmpOf x => side_reads (cmpOfArgs_val x) ++ side_reads (cmpOfArgs_val2 x) | Cmp_CLat _ => [] end.
-Definition cond_reads (c : Cond) : list Reads :=
-  match c with
-  | Cond_CCmp m => cmp_reads m
-  | Cond_CAnd x => cmp_reads (cAndArgs_cmp x) ++ flat_map (fun y => cmp_reads (conj_cmp y)) (cAndArgs_conj x)
-  | Cond_COr x => cmp_reads (cOrArgs_cmp x) ++ flat_map (fun y => cmp_reads (disj_cmp y)) (cOrArgs_disj x)
-  | Cond_CExists x => [ReadsId (cExistsArgs_ref x)]
-  | Cond_CNoExists x => [ReadsId (cNoExistsArgs_ref x)]
+Definition part_reads (p : Prt) : list Reads :=
+  match p with
+  | Prt_PCmp m => cmp_reads m
+  | Prt_PEx x => [ReadsId (pExArgs_ref x)]
+  | Prt_PNoEx x => [ReadsId (pNoExArgs_ref x)]
+  | Prt_PU _ => []
   end.
+Definition cond_reads (c : Cond) : list Reads := flat_map part_reads (cond_parts_m c).
 
 (* the constant a call's k-th input stands under, `inp_<action>_<k>` *)
 Definition input_constant (cx : Ctx) (k : Z) : string := "inp_" ++ actDecl_no (ctx_act cx) ++ "_" ++ hydra.core.lib.literals.printInt32 k.
@@ -148,10 +158,11 @@ Definition read_is_bad (cx : Ctx) (bad : string -> Input -> bool) (rd : Reads) :
 
 (* Refusal 2: a refusal rule's condition is decided where it holds and nothing it reads is put aside; a condition with OR is decided by each
    side apart: it holds where a side that holds is itself decided (a side put aside by a bad input leaves the other sides to answer). *)
+Definition part_decided_m (cx : Ctx) (bad : string -> Input -> bool) (p : Prt) : bool :=
+  part_holds_m cx p && negb (existsb (read_is_bad cx bad) (part_reads p)).
 Definition cond_decided_m (cx : Ctx) (bad : string -> Input -> bool) (c : Cond) : bool :=
-  let side_ok (m : Cmp) := cmp_holds_m cx m && negb (existsb (read_is_bad cx bad) (cmp_reads m)) in
   match c with
-  | Cond_COr x => side_ok (cOrArgs_cmp x) || existsb (fun y => side_ok (disj_cmp y)) (cOrArgs_disj x)
+  | Cond_COr _ => existsb (part_decided_m cx bad) (cond_parts_m c)
   | _ => cond_holds_m cx c && negb (existsb (read_is_bad cx bad) (cond_reads c))
   end.
 
@@ -183,18 +194,24 @@ Proof. intros A f xs. exact (all_b_map f xs). Qed.
 Lemma or_fold : forall {A} (f : A -> bool) xs, hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.or a b) false (hydra.core.lib.lists.map f xs) = existsb f xs.
 Proof. intros A f xs. exact (any_b_map f xs). Qed.
 
-Lemma cond_holds_eq : forall cx c, condHolds cx c = cond_holds_m cx c.
+Lemma condParts_eq : forall c, condParts c = cond_parts_m c.
+Proof. intros [p|x|x]; reflexivity. Qed.
+
+Lemma partHolds_eq : forall cx p, partHolds cx p = part_holds_m cx p.
 Proof.
-  intros cx c. destruct c as [m|x|x|x|x]; unfold condHolds, cond_holds_m; simpl.
+  intros cx [m|x|x|u]; unfold partHolds, part_holds_m.
   - apply cmpHolds_eq.
-  - rewrite cmpHolds_eq. unfold hydra.core.lib.logic.and. f_equal.
-    change (hydra.core.lib.lists.foldl _ true _) with (all_b (hydra.core.lib.lists.map (fun x2 => match x2 with Conj_ConjOf m => cmpHolds cx m end) (cAndArgs_conj x))).
-    rewrite all_b_map. apply forallb_congr. intros [m]. apply cmpHolds_eq.
-  - rewrite cmpHolds_eq. unfold hydra.core.lib.logic.or. f_equal.
-    change (hydra.core.lib.lists.foldl _ false _) with (any_b (hydra.core.lib.lists.map (fun x2 => match x2 with Disj_DisjOf m => cmpHolds cx m end) (cOrArgs_disj x))).
-    rewrite any_b_map. apply existsb_congr. intros [m]. apply cmpHolds_eq.
   - apply existsFor_eq.
   - unfold hydra.core.lib.logic.not. rewrite existsFor_eq. reflexivity.
+  - reflexivity.
+Qed.
+
+Lemma cond_holds_eq : forall cx c, condHolds cx c = cond_holds_m cx c.
+Proof.
+  intros cx c. destruct c as [p|x|x]; unfold condHolds, cond_holds_m; cbv beta iota.
+  - apply partHolds_eq.
+  - unfold hydra.core.lib.lists.map. rewrite and_fold. rewrite condParts_eq. apply forallb_congr. intros p. apply partHolds_eq.
+  - unfold hydra.core.lib.lists.map. rewrite or_fold. rewrite condParts_eq. apply existsb_congr. intros p. apply partHolds_eq.
 Qed.
 Print Assumptions cond_holds_eq.
 
@@ -226,30 +243,29 @@ Qed.
 Lemma flat_map_map : forall {A B C} (f : B -> list C) (g : A -> B) xs, flat_map f (List.map g xs) = flat_map (fun x => f (g x)) xs.
 Proof. intros A B C f g xs. induction xs as [|x xs IH]; simpl; [reflexivity|]. rewrite IH. reflexivity. Qed.
 
-Lemma bad_cmps : forall cx cs, hydra.core.lib.lists.foldl (fun a b => hydra.core.lib.logic.or a b) false (hydra.core.lib.lists.map (fun m => cmpBad cx m) cs)
-                               = existsb (read_is_bad cx (inputBad cx)) (flat_map cmp_reads cs).
+Lemma partBad_eq : forall cx p, partBad cx p = existsb (read_is_bad cx (inputBad cx)) (part_reads p).
 Proof.
-  intros cx cs. rewrite or_fold, existsb_flat_map. apply existsb_congr. intros m. apply cmpBad_eq.
+  intros cx [m|x|x|u]; unfold partBad, part_reads.
+  - apply cmpBad_eq.
+  - simpl. rewrite refBad_read. simpl. rewrite orb_false_r. reflexivity.
+  - simpl. rewrite refBad_read. simpl. rewrite orb_false_r. reflexivity.
+  - reflexivity.
 Qed.
 
 Lemma condBad_eq : forall cx c, condBad cx c = existsb (read_is_bad cx (inputBad cx)) (cond_reads c).
 Proof.
-  intros cx c. unfold condBad. destruct c as [m|x|x|x|x]; unfold hydra.core.lib.logic.or at 1.
-  - rewrite (bad_cmps cx (condCmps (Cond_CCmp m))). cbn [condCmps cond_reads]. rewrite orb_false_r. unfold hydra.core.lib.lists.cons_. simpl. rewrite app_nil_r. reflexivity.
-  - rewrite (bad_cmps cx (condCmps (Cond_CAnd x))). cbn [condCmps cond_reads]. rewrite orb_false_r.
-    unfold hydra.core.lib.lists.concat2, hydra.core.lib.lists.map. simpl. rewrite flat_map_map. f_equal.
-  - rewrite (bad_cmps cx (condCmps (Cond_COr x))). cbn [condCmps cond_reads]. rewrite orb_false_r.
-    unfold hydra.core.lib.lists.concat2, hydra.core.lib.lists.map. simpl. rewrite flat_map_map. f_equal.
-  - simpl. rewrite refBad_read. simpl. rewrite orb_false_r. reflexivity.
-  - simpl. rewrite refBad_read. simpl. rewrite orb_false_r. reflexivity.
+  intros cx c. unfold condBad, cond_reads. unfold hydra.core.lib.lists.map. rewrite or_fold, condParts_eq, existsb_flat_map.
+  apply existsb_congr. intros p. apply partBad_eq.
 Qed.
 
 Lemma cond_decided_eq : forall cx c, cond_decided_m cx (inputBad cx) c = condHeld cx c.
 Proof.
-  intros cx c. unfold cond_decided_m, condHeld. destruct c as [m|x|x|x|x]; cbn zeta;
+  intros cx c. unfold cond_decided_m, condHeld. destruct c as [p|x|x]; cbn zeta;
     try (rewrite <- cond_holds_eq, <- condBad_eq; reflexivity).
-  unfold hydra.core.lib.logic.or, hydra.core.lib.logic.and, hydra.core.lib.logic.not. rewrite !cmpHolds_eq, !cmpBad_eq. f_equal.
-  change (hydra.core.lib.lists.foldl _ false _) with (any_b (hydra.core.lib.lists.map (fun y => match y with Disj_DisjOf m => (cmpHolds cx m && negb (cmpBad cx m))%bool end) (cOrArgs_disj x))).
-  rewrite any_b_map. symmetry. apply existsb_congr. intros [m]. simpl. rewrite cmpHolds_eq, cmpBad_eq. reflexivity.
+  unfold hydra.core.lib.logic.or, hydra.core.lib.logic.and, hydra.core.lib.logic.not.
+  symmetry.
+  change (hydra.core.lib.lists.foldl _ false (List.map _ _)) with (any_b (List.map (fun p => (partHolds cx p && negb (partBad cx p))%bool) (cond_parts_m (Cond_COr x)))).
+  rewrite any_b_map. apply existsb_congr. intros p.
+  unfold part_decided_m. rewrite partHolds_eq, partBad_eq. reflexivity.
 Qed.
 Print Assumptions cond_decided_eq.

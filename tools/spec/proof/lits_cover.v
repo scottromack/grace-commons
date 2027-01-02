@@ -40,13 +40,12 @@ Qed.
 (* a condition of one literal holds where its literal is true *)
 Lemma condHolds_single : forall cx c s, condSrcs c = [s] -> condHolds cx c = src_true cx s.
 Proof.
-  intros cx c s H. destruct c as [m|x|x|x|x]; simpl in H.
-  - injection H as <-. reflexivity.
-  - destruct (cAndArgs_conj x) as [|y ys] eqn:Ec; simpl in H; [|discriminate]. injection H as <-.
-    unfold condHolds. simpl. rewrite Ec. unfold hydra.core.lib.logic.and. simpl. apply andb_true_r.
+  intros cx c s H. destruct c as [p|x|x]; unfold condSrcs in H; cbv beta iota in H.
+  - rewrite condParts_one in H. simpl in H. injection H as <-. exact (partHolds_src cx p).
+  - rewrite condParts_and in H. destruct (cAndArgs_prta x) as [|y ys] eqn:Ec; simpl in H; [|discriminate H]. injection H as <-.
+    unfold condHolds. cbv beta iota. unfold hydra.core.lib.lists.map. rewrite condParts_and, Ec. simpl. unfold hydra.core.lib.lists.foldl. simpl.
+    unfold hydra.core.lib.logic.and. exact (partHolds_src cx _).
   - discriminate.
-  - injection H as <-. unfold condHolds. simpl. destruct (existsFor cx (cExistsArgs_r x) (cExistsArgs_ref x)); reflexivity.
-  - injection H as <-. unfold condHolds. simpl. unfold hydra.core.lib.logic.not. destruct (existsFor cx (cNoExistsArgs_r x) (cNoExistsArgs_ref x)); reflexivity.
 Qed.
 
 Definition is_refuse (u : Run) : bool := match u with Run_RDo x => match rDoArgs_eff x with Eff_ERefuse _ => true | _ => false end end.
@@ -57,7 +56,9 @@ Proof. intros cx [u|c] s H; [discriminate H|]. exact (condHolds_single cx c s H)
 (* a rule with no literal of its own, whose condition is of the form the check decides, holds by its condition *)
 Lemma cnd_empty : forall cx k, cndSrcs k = [] -> cndCanon k = true -> cndHolds cx k = true.
 Proof.
-  intros cx [u|c] H Hc; [reflexivity|]. exfalso. unfold cndCanon in Hc. cbn in Hc. destruct c as [m|y|y|y|y]; simpl in H, Hc; try discriminate H; try discriminate Hc.
+  intros cx [u|c] H Hc; [reflexivity|]. exfalso. unfold cndCanon in Hc. cbn in Hc. destruct c as [p|y|y]; simpl in Hc; try discriminate Hc.
+  - unfold cndSrcs, condSrcs in H. cbv beta iota in H. rewrite condParts_one in H. discriminate H.
+  - unfold cndSrcs, condSrcs in H. cbv beta iota in H. rewrite condParts_and in H. discriminate H.
 Qed.
 
 (* a rule of one literal that is not a refusal is in force where that literal is true *)

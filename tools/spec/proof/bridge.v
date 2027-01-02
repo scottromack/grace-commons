@@ -29,11 +29,11 @@ Qed.
 Lemma cond_decided_cong : forall cx (b1 b2 : string -> Input -> bool),
   (forall n i, inputOf cx n = Some i -> b1 n i = b2 n i) -> forall c, cond_decided_m cx b1 c = cond_decided_m cx b2 c.
 Proof.
-  intros cx b1 b2 H c. unfold cond_decided_m. cbn zeta.
+  intros cx b1 b2 H c. unfold cond_decided_m, part_decided_m. cbn zeta.
   assert (E : forall rs, existsb (read_is_bad cx b1) rs = existsb (read_is_bad cx b2) rs).
   { intros rs. apply existsb_congr. intros rd. apply read_is_bad_cong. exact H. }
-  destruct c as [m|x|x|x|x]; try (rewrite ?E; reflexivity).
-  rewrite (E (cmp_reads (cOrArgs_cmp x))). f_equal. apply existsb_congr. intros y. rewrite E. reflexivity.
+  destruct c as [p|x|x]; try (rewrite ?E; reflexivity).
+  apply existsb_congr. intros y. rewrite E. reflexivity.
 Qed.
 
 Lemma decided_is : forall cx c, meaning.decided cx c = condHeld cx c.
