@@ -1821,6 +1821,16 @@ export function nameHolds (cx: Ctx, n: string) : any {
 }
 
 /**
+ * a line defines the name, and of this record
+ */
+export function nameOf (nrs: ReadonlyArray<NameRec>, n: string, r: string) : any {
+  return $mod_core_lib_lists.foldl (
+    (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+    false,
+    $mod_core_lib_lists.map ((nr: any) => $mod_core_lib_logic.and (eqStr (nr.name, n), eqStr (nr.rec, r)), nrs));
+}
+
+/**
  * the names the Term lines define, each with the record it is said of
  */
 export function nameRecs (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
@@ -1884,17 +1894,26 @@ export function nmWords (n: $type_spec_tree.Nm) : ReadonlyArray<string> {
 }
 
 /**
- * the names that are read: a name each of whose parts leans only on names an earlier line of the page defines and that are read themselves (a name that leans on itself, on a line below its own or on a name no line defines is not)
+ * the names that are read: a name one line alone defines, each of whose parts is said of the line's own record and leans only on names of that record an earlier line of the page defines and that are read themselves (a name two lines define, one that reads another record, one that leans on itself, on a line below its own or on a name no line defines is not)
  */
 export function okNames (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
   return $mod_core_lib_lists.foldl (
     (acc: any, nd: any) => $mod_core_lib_logic.ifElse (
-      $mod_core_lib_lists.foldl (
-        (a: any, b: any) => $mod_core_lib_logic.and (a, b),
-        true,
-        $mod_core_lib_lists.map (
-          (m: any) => $mod_core_lib_lists.foldl ((a: any, b: any) => $mod_core_lib_logic.or (a, b), false, $mod_core_lib_lists.map ((k: any) => eqStr (k, m), acc)),
-          $mod_core_lib_lists.bind (nd.body.parts, (p: any) => partLeans (p)))),
+      $mod_core_lib_logic.and (
+        $mod_core_lib_logic.and (
+          eqZ ($mod_core_lib_lists.length ($mod_core_lib_lists.filter ((nr: any) => eqStr (nr.name, nd.name), nameRecs (ls))), 1),
+          $mod_core_lib_lists.foldl (
+            (a: any, b: any) => $mod_core_lib_logic.and (a, b),
+            true,
+            $mod_core_lib_lists.map ((r: any) => eqStr (r, nd.rec), $mod_core_lib_lists.bind (nd.body.parts, (p: any) => partRecs (p))))),
+        $mod_core_lib_lists.foldl (
+          (a: any, b: any) => $mod_core_lib_logic.and (a, b),
+          true,
+          $mod_core_lib_lists.map (
+            (m: any) => $mod_core_lib_logic.and (
+              nameOf (nameRecs (ls), m, nd.rec),
+              $mod_core_lib_lists.foldl ((a: any, b: any) => $mod_core_lib_logic.or (a, b), false, $mod_core_lib_lists.map ((k: any) => eqStr (k, m), acc))),
+            $mod_core_lib_lists.bind (nd.body.parts, (p: any) => partLeans (p))))),
       () => $mod_core_lib_lists.concat2 (acc, [nd.name]),
       () => acc),
     ([] as any),
@@ -2236,6 +2255,64 @@ export function partNameCmps (p: $type_spec_tree.Prt) : any {
     switch ((u as any).tag) {
       case "PCmp" :
       return ((m: any) => [m]) ((u as any).value);
+      default:
+      return ([] as any);
+    }
+  }) (p);
+}
+
+/**
+ * the records a part of a definition is said of
+ */
+export function partRecs (p: $type_spec_tree.Prt) : any {
+  function _hoist_grace_spec_interp_partRecs_1 (v1: $type_spec_tree.Val) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VStored" :
+        return ((x2: any) => [x2.r]) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_partRecs_2 (v1: $type_spec_tree.Val) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "VStored" :
+        return ((x2: any) => [x2.r]) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_partRecs_3 (v1: $type_spec_tree.Cmp) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "CmpOf" :
+        return ((x: any) => $mod_core_lib_lists.concat2 (_hoist_grace_spec_interp_partRecs_1 (x.val), _hoist_grace_spec_interp_partRecs_2 (x.val2))) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_partRecs_4 (v1: $type_spec_tree.UPrt) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "UIs" :
+        return ((x: any) => [x.r]) ((u as any).value);
+        case "UIsNot" :
+        return ((x: any) => [x.r]) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "PCmp" :
+      return ((m: any) => _hoist_grace_spec_interp_partRecs_3 (m)) ((u as any).value);
+      case "PU" :
+      return ((u: any) => _hoist_grace_spec_interp_partRecs_4 (u)) ((u as any).value);
       default:
       return ([] as any);
     }

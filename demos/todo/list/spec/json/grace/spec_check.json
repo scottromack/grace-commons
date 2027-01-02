@@ -32348,98 +32348,170 @@
                                                                                       "body": {
                                                                                        "application": {
                                                                                         "function": {
-                                                                                         "variable": "hydra.core.lib.logic.not"
-                                                                                        },
-                                                                                        "argument": {
                                                                                          "application": {
                                                                                           "function": {
+                                                                                           "variable": "hydra.core.lib.logic.or"
+                                                                                          },
+                                                                                          "argument": {
                                                                                            "application": {
                                                                                             "function": {
+                                                                                             "variable": "hydra.core.lib.logic.not"
+                                                                                            },
+                                                                                            "argument": {
                                                                                              "application": {
                                                                                               "function": {
-                                                                                               "variable": "hydra.core.lib.lists.foldl"
-                                                                                              },
-                                                                                              "argument": {
-                                                                                               "lambda": {
-                                                                                                "parameter": "a",
-                                                                                                "domain": {
-                                                                                                 "literal": "boolean"
-                                                                                                },
-                                                                                                "body": {
-                                                                                                 "lambda": {
-                                                                                                  "parameter": "b",
-                                                                                                  "domain": {
-                                                                                                   "literal": "boolean"
+                                                                                               "application": {
+                                                                                                "function": {
+                                                                                                 "application": {
+                                                                                                  "function": {
+                                                                                                   "variable": "hydra.core.lib.lists.foldl"
                                                                                                   },
-                                                                                                  "body": {
-                                                                                                   "application": {
-                                                                                                    "function": {
-                                                                                                     "application": {
-                                                                                                      "function": {
-                                                                                                       "variable": "hydra.core.lib.logic.or"
+                                                                                                  "argument": {
+                                                                                                   "lambda": {
+                                                                                                    "parameter": "a",
+                                                                                                    "domain": {
+                                                                                                     "literal": "boolean"
+                                                                                                    },
+                                                                                                    "body": {
+                                                                                                     "lambda": {
+                                                                                                      "parameter": "b",
+                                                                                                      "domain": {
+                                                                                                       "literal": "boolean"
                                                                                                       },
-                                                                                                      "argument": {
-                                                                                                       "variable": "a"
+                                                                                                      "body": {
+                                                                                                       "application": {
+                                                                                                        "function": {
+                                                                                                         "application": {
+                                                                                                          "function": {
+                                                                                                           "variable": "hydra.core.lib.logic.or"
+                                                                                                          },
+                                                                                                          "argument": {
+                                                                                                           "variable": "a"
+                                                                                                          }
+                                                                                                         }
+                                                                                                        },
+                                                                                                        "argument": {
+                                                                                                         "variable": "b"
+                                                                                                        }
+                                                                                                       }
                                                                                                       }
                                                                                                      }
-                                                                                                    },
-                                                                                                    "argument": {
-                                                                                                     "variable": "b"
                                                                                                     }
                                                                                                    }
+                                                                                                  }
+                                                                                                 }
+                                                                                                },
+                                                                                                "argument": {
+                                                                                                 "literal": {
+                                                                                                  "boolean": false
+                                                                                                 }
+                                                                                                }
+                                                                                               }
+                                                                                              },
+                                                                                              "argument": {
+                                                                                               "application": {
+                                                                                                "function": {
+                                                                                                 "application": {
+                                                                                                  "function": {
+                                                                                                   "variable": "hydra.core.lib.lists.map"
+                                                                                                  },
+                                                                                                  "argument": {
+                                                                                                   "lambda": {
+                                                                                                    "parameter": "k",
+                                                                                                    "domain": {
+                                                                                                     "literal": "string"
+                                                                                                    },
+                                                                                                    "body": {
+                                                                                                     "application": {
+                                                                                                      "function": {
+                                                                                                       "application": {
+                                                                                                        "function": {
+                                                                                                         "variable": "grace.spec_interp.eqStr"
+                                                                                                        },
+                                                                                                        "argument": {
+                                                                                                         "variable": "k"
+                                                                                                        }
+                                                                                                       }
+                                                                                                      },
+                                                                                                      "argument": {
+                                                                                                       "application": {
+                                                                                                        "function": {
+                                                                                                         "project": {
+                                                                                                          "typeName": "grace.spec_tree.UIsArgs",
+                                                                                                          "fieldName": "nmv"
+                                                                                                         }
+                                                                                                        },
+                                                                                                        "argument": {
+                                                                                                         "variable": "x"
+                                                                                                        }
+                                                                                                       }
+                                                                                                      }
+                                                                                                     }
+                                                                                                    }
+                                                                                                   }
+                                                                                                  }
+                                                                                                 }
+                                                                                                },
+                                                                                                "argument": {
+                                                                                                 "application": {
+                                                                                                  "function": {
+                                                                                                   "project": {
+                                                                                                    "typeName": "grace.spec_interp.Decls",
+                                                                                                    "fieldName": "oks"
+                                                                                                   }
+                                                                                                  },
+                                                                                                  "argument": {
+                                                                                                   "variable": "ds"
                                                                                                   }
                                                                                                  }
                                                                                                 }
                                                                                                }
                                                                                               }
                                                                                              }
-                                                                                            },
-                                                                                            "argument": {
-                                                                                             "literal": {
-                                                                                              "boolean": false
-                                                                                             }
                                                                                             }
                                                                                            }
+                                                                                          }
+                                                                                         }
+                                                                                        },
+                                                                                        "argument": {
+                                                                                         "application": {
+                                                                                          "function": {
+                                                                                           "variable": "hydra.core.lib.logic.not"
                                                                                           },
                                                                                           "argument": {
                                                                                            "application": {
                                                                                             "function": {
                                                                                              "application": {
                                                                                               "function": {
-                                                                                               "variable": "hydra.core.lib.lists.map"
-                                                                                              },
-                                                                                              "argument": {
-                                                                                               "lambda": {
-                                                                                                "parameter": "k",
-                                                                                                "domain": {
-                                                                                                 "literal": "string"
+                                                                                               "application": {
+                                                                                                "function": {
+                                                                                                 "variable": "grace.spec_interp.nameOf"
                                                                                                 },
-                                                                                                "body": {
+                                                                                                "argument": {
                                                                                                  "application": {
                                                                                                   "function": {
-                                                                                                   "application": {
-                                                                                                    "function": {
-                                                                                                     "variable": "grace.spec_interp.eqStr"
-                                                                                                    },
-                                                                                                    "argument": {
-                                                                                                     "variable": "k"
-                                                                                                    }
+                                                                                                   "project": {
+                                                                                                    "typeName": "grace.spec_interp.Decls",
+                                                                                                    "fieldName": "nrecs"
                                                                                                    }
                                                                                                   },
                                                                                                   "argument": {
-                                                                                                   "application": {
-                                                                                                    "function": {
-                                                                                                     "project": {
-                                                                                                      "typeName": "grace.spec_tree.UIsArgs",
-                                                                                                      "fieldName": "nmv"
-                                                                                                     }
-                                                                                                    },
-                                                                                                    "argument": {
-                                                                                                     "variable": "x"
-                                                                                                    }
-                                                                                                   }
+                                                                                                   "variable": "ds"
                                                                                                   }
                                                                                                  }
+                                                                                                }
+                                                                                               }
+                                                                                              },
+                                                                                              "argument": {
+                                                                                               "application": {
+                                                                                                "function": {
+                                                                                                 "project": {
+                                                                                                  "typeName": "grace.spec_tree.UIsArgs",
+                                                                                                  "fieldName": "nmv"
+                                                                                                 }
+                                                                                                },
+                                                                                                "argument": {
+                                                                                                 "variable": "x"
                                                                                                 }
                                                                                                }
                                                                                               }
@@ -32449,12 +32521,12 @@
                                                                                              "application": {
                                                                                               "function": {
                                                                                                "project": {
-                                                                                                "typeName": "grace.spec_interp.Decls",
-                                                                                                "fieldName": "oks"
+                                                                                                "typeName": "grace.spec_tree.UIsArgs",
+                                                                                                "fieldName": "r"
                                                                                                }
                                                                                               },
                                                                                               "argument": {
-                                                                                               "variable": "ds"
+                                                                                               "variable": "x"
                                                                                               }
                                                                                              }
                                                                                             }
@@ -32478,98 +32550,170 @@
                                                                                       "body": {
                                                                                        "application": {
                                                                                         "function": {
-                                                                                         "variable": "hydra.core.lib.logic.not"
-                                                                                        },
-                                                                                        "argument": {
                                                                                          "application": {
                                                                                           "function": {
+                                                                                           "variable": "hydra.core.lib.logic.or"
+                                                                                          },
+                                                                                          "argument": {
                                                                                            "application": {
                                                                                             "function": {
+                                                                                             "variable": "hydra.core.lib.logic.not"
+                                                                                            },
+                                                                                            "argument": {
                                                                                              "application": {
                                                                                               "function": {
-                                                                                               "variable": "hydra.core.lib.lists.foldl"
-                                                                                              },
-                                                                                              "argument": {
-                                                                                               "lambda": {
-                                                                                                "parameter": "a",
-                                                                                                "domain": {
-                                                                                                 "literal": "boolean"
-                                                                                                },
-                                                                                                "body": {
-                                                                                                 "lambda": {
-                                                                                                  "parameter": "b",
-                                                                                                  "domain": {
-                                                                                                   "literal": "boolean"
+                                                                                               "application": {
+                                                                                                "function": {
+                                                                                                 "application": {
+                                                                                                  "function": {
+                                                                                                   "variable": "hydra.core.lib.lists.foldl"
                                                                                                   },
-                                                                                                  "body": {
-                                                                                                   "application": {
-                                                                                                    "function": {
-                                                                                                     "application": {
-                                                                                                      "function": {
-                                                                                                       "variable": "hydra.core.lib.logic.or"
+                                                                                                  "argument": {
+                                                                                                   "lambda": {
+                                                                                                    "parameter": "a",
+                                                                                                    "domain": {
+                                                                                                     "literal": "boolean"
+                                                                                                    },
+                                                                                                    "body": {
+                                                                                                     "lambda": {
+                                                                                                      "parameter": "b",
+                                                                                                      "domain": {
+                                                                                                       "literal": "boolean"
                                                                                                       },
-                                                                                                      "argument": {
-                                                                                                       "variable": "a"
+                                                                                                      "body": {
+                                                                                                       "application": {
+                                                                                                        "function": {
+                                                                                                         "application": {
+                                                                                                          "function": {
+                                                                                                           "variable": "hydra.core.lib.logic.or"
+                                                                                                          },
+                                                                                                          "argument": {
+                                                                                                           "variable": "a"
+                                                                                                          }
+                                                                                                         }
+                                                                                                        },
+                                                                                                        "argument": {
+                                                                                                         "variable": "b"
+                                                                                                        }
+                                                                                                       }
                                                                                                       }
                                                                                                      }
-                                                                                                    },
-                                                                                                    "argument": {
-                                                                                                     "variable": "b"
                                                                                                     }
                                                                                                    }
+                                                                                                  }
+                                                                                                 }
+                                                                                                },
+                                                                                                "argument": {
+                                                                                                 "literal": {
+                                                                                                  "boolean": false
+                                                                                                 }
+                                                                                                }
+                                                                                               }
+                                                                                              },
+                                                                                              "argument": {
+                                                                                               "application": {
+                                                                                                "function": {
+                                                                                                 "application": {
+                                                                                                  "function": {
+                                                                                                   "variable": "hydra.core.lib.lists.map"
+                                                                                                  },
+                                                                                                  "argument": {
+                                                                                                   "lambda": {
+                                                                                                    "parameter": "k",
+                                                                                                    "domain": {
+                                                                                                     "literal": "string"
+                                                                                                    },
+                                                                                                    "body": {
+                                                                                                     "application": {
+                                                                                                      "function": {
+                                                                                                       "application": {
+                                                                                                        "function": {
+                                                                                                         "variable": "grace.spec_interp.eqStr"
+                                                                                                        },
+                                                                                                        "argument": {
+                                                                                                         "variable": "k"
+                                                                                                        }
+                                                                                                       }
+                                                                                                      },
+                                                                                                      "argument": {
+                                                                                                       "application": {
+                                                                                                        "function": {
+                                                                                                         "project": {
+                                                                                                          "typeName": "grace.spec_tree.UIsNotArgs",
+                                                                                                          "fieldName": "nmv"
+                                                                                                         }
+                                                                                                        },
+                                                                                                        "argument": {
+                                                                                                         "variable": "x"
+                                                                                                        }
+                                                                                                       }
+                                                                                                      }
+                                                                                                     }
+                                                                                                    }
+                                                                                                   }
+                                                                                                  }
+                                                                                                 }
+                                                                                                },
+                                                                                                "argument": {
+                                                                                                 "application": {
+                                                                                                  "function": {
+                                                                                                   "project": {
+                                                                                                    "typeName": "grace.spec_interp.Decls",
+                                                                                                    "fieldName": "oks"
+                                                                                                   }
+                                                                                                  },
+                                                                                                  "argument": {
+                                                                                                   "variable": "ds"
                                                                                                   }
                                                                                                  }
                                                                                                 }
                                                                                                }
                                                                                               }
                                                                                              }
-                                                                                            },
-                                                                                            "argument": {
-                                                                                             "literal": {
-                                                                                              "boolean": false
-                                                                                             }
                                                                                             }
                                                                                            }
+                                                                                          }
+                                                                                         }
+                                                                                        },
+                                                                                        "argument": {
+                                                                                         "application": {
+                                                                                          "function": {
+                                                                                           "variable": "hydra.core.lib.logic.not"
                                                                                           },
                                                                                           "argument": {
                                                                                            "application": {
                                                                                             "function": {
                                                                                              "application": {
                                                                                               "function": {
-                                                                                               "variable": "hydra.core.lib.lists.map"
-                                                                                              },
-                                                                                              "argument": {
-                                                                                               "lambda": {
-                                                                                                "parameter": "k",
-                                                                                                "domain": {
-                                                                                                 "literal": "string"
+                                                                                               "application": {
+                                                                                                "function": {
+                                                                                                 "variable": "grace.spec_interp.nameOf"
                                                                                                 },
-                                                                                                "body": {
+                                                                                                "argument": {
                                                                                                  "application": {
                                                                                                   "function": {
-                                                                                                   "application": {
-                                                                                                    "function": {
-                                                                                                     "variable": "grace.spec_interp.eqStr"
-                                                                                                    },
-                                                                                                    "argument": {
-                                                                                                     "variable": "k"
-                                                                                                    }
+                                                                                                   "project": {
+                                                                                                    "typeName": "grace.spec_interp.Decls",
+                                                                                                    "fieldName": "nrecs"
                                                                                                    }
                                                                                                   },
                                                                                                   "argument": {
-                                                                                                   "application": {
-                                                                                                    "function": {
-                                                                                                     "project": {
-                                                                                                      "typeName": "grace.spec_tree.UIsNotArgs",
-                                                                                                      "fieldName": "nmv"
-                                                                                                     }
-                                                                                                    },
-                                                                                                    "argument": {
-                                                                                                     "variable": "x"
-                                                                                                    }
-                                                                                                   }
+                                                                                                   "variable": "ds"
                                                                                                   }
                                                                                                  }
+                                                                                                }
+                                                                                               }
+                                                                                              },
+                                                                                              "argument": {
+                                                                                               "application": {
+                                                                                                "function": {
+                                                                                                 "project": {
+                                                                                                  "typeName": "grace.spec_tree.UIsNotArgs",
+                                                                                                  "fieldName": "nmv"
+                                                                                                 }
+                                                                                                },
+                                                                                                "argument": {
+                                                                                                 "variable": "x"
                                                                                                 }
                                                                                                }
                                                                                               }
@@ -32579,12 +32723,12 @@
                                                                                              "application": {
                                                                                               "function": {
                                                                                                "project": {
-                                                                                                "typeName": "grace.spec_interp.Decls",
-                                                                                                "fieldName": "oks"
+                                                                                                "typeName": "grace.spec_tree.UIsNotArgs",
+                                                                                                "fieldName": "r"
                                                                                                }
                                                                                               },
                                                                                               "argument": {
-                                                                                               "variable": "ds"
+                                                                                               "variable": "x"
                                                                                               }
                                                                                              }
                                                                                             }

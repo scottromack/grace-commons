@@ -682,13 +682,28 @@ def definition_defs() -> list[dict]:
                      ("UIs", "x", TT("UIsArgs"), lst(tget("UIsArgs", "nmv", V("x")))), ("UIsNot", "x", TT("UIsNotArgs"), lst(tget("UIsNotArgs", "nmv", V("x"))))], default=lst()))],
                        default=lst()),
                  "the name a part of a condition says the record is (or is not)"))
+    val_recs = lambda v_: tcases("Val", v_, [("VStored", "x", TT("VStoredArgs"), lst(tget("VStoredArgs", "r", V("x"))))], default=lst())
+    out.append(F("partRecs", [("p", TT("Prt"))], L(S),
+                 tcases("Prt", V("p"), [
+                     ("PCmp", "m", TT("Cmp"), tcases("Cmp", V("m"), [("CmpOf", "x", TT("CmpOfArgs"), prim("lists.concat2", val_recs(tget("CmpOfArgs", "val", V("x"))), val_recs(tget("CmpOfArgs", "val2", V("x")))))], default=lst())),
+                     ("PU", "u", TT("UPrt"), tcases("UPrt", V("u"), [
+                         ("UIs", "x", TT("UIsArgs"), lst(tget("UIsArgs", "r", V("x")))), ("UIsNot", "x", TT("UIsNotArgs"), lst(tget("UIsNotArgs", "r", V("x"))))], default=lst()))],
+                       default=lst()),
+                 "the records a part of a definition is said of"))
+    out.append(F("nameOf", [("nrs", L(TY("NameRec"))), ("n", S), ("r", S)], B,
+                 any_of(prim("lists.map", lam("nr", TY("NameRec"), and_(eqs(get("NameRec", "name", V("nr")), V("n")), eqs(get("NameRec", "rec", V("nr")), V("r")))), V("nrs"))),
+                 "a line defines the name, and of this record"))
+    parts = get("DefParts", "parts", get("NameDef", "body", V("nd")))
+    once = call("eqZ", prim("lists.length", prim("lists.filter", lam("nr", TY("NameRec"), eqs(get("NameRec", "name", V("nr")), get("NameDef", "name", V("nd")))), call("nameRecs", V("ls")))), num(1))
+    own = all_of(prim("lists.map", lam("r", S, eqs(V("r"), get("NameDef", "rec", V("nd")))), prim("lists.bind", parts, lam("p", TT("Prt"), call("partRecs", V("p"))))))
+    above = all_of(prim("lists.map", lam("m", S, and_(call("nameOf", call("nameRecs", V("ls")), V("m"), get("NameDef", "rec", V("nd"))), any_of(prim("lists.map", lam("k", S, eqs(V("k"), V("m"))), V("acc"))))),
+                        prim("lists.bind", parts, lam("p", TT("Prt"), call("partLeans", V("p"))))))
     out.append(F("okNames", [("ls", L(TT("Line")))], L(S),
                  prim("lists.foldl", lam("acc", L(S), lam("nd", TY("NameDef"),
-                      ite(all_of(prim("lists.map", lam("m", S, any_of(prim("lists.map", lam("k", S, eqs(V("k"), V("m"))), V("acc")))),
-                                      prim("lists.bind", get("DefParts", "parts", get("NameDef", "body", V("nd"))), lam("p", TT("Prt"), call("partLeans", V("p")))))),
-                          prim("lists.concat2", V("acc"), lst(get("NameDef", "name", V("nd")))), V("acc")))),
+                      ite(and_(and_(once, own), above), prim("lists.concat2", V("acc"), lst(get("NameDef", "name", V("nd")))), V("acc")))),
                       lst(), call("definedLines", V("ls"))),
-                 "the names that are read: a name each of whose parts leans only on names an earlier line of the page defines and that are read themselves (a name that leans on itself, on a line below its own or on a name no line defines is not)"))
+                 "the names that are read: a name one line alone defines, each of whose parts is said of the line's own record and leans only on names of that record an earlier line of the page defines and that are read themselves "
+                 "(a name two lines define, one that reads another record, one that leans on itself, on a line below its own or on a name no line defines is not)"))
     # the names a Term line says as a list (step 7): each line's items, a name whose own line lists more said by that line's items (a name no line above lists says none)
     items_of = lambda acc, n: match(prim("lists.find", lam("d", TY("ListDecl"), eqs(get("ListDecl", "name", V("d")), n)), acc), lst(), "d", TY("ListDecl"), get("ListDecl", "items", V("d")))
     flat = lambda acc, is_: prim("lists.bind", is_, lam("i", TT("Ite"), tcases("Ite", V("i"), [("ItNmv", "m", S, items_of(acc, V("m")))], default=lst(V("i")))))

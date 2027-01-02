@@ -1661,15 +1661,19 @@ export function newFormPoints (ds: $type_spec_interp.Decls, act: string, rs: Rea
     return ((u) => {
       switch ((u as any).tag) {
         case "UIs" :
-        return ((x2: any) => $mod_core_lib_logic.not ($mod_core_lib_lists.foldl (
-          (a: any, b: any) => $mod_core_lib_logic.or (a, b),
-          false,
-          $mod_core_lib_lists.map ((k: any) => $mod_spec_interp.eqStr (k, x2.nmv), ds.oks)))) ((u as any).value);
+        return ((x2: any) => $mod_core_lib_logic.or (
+          $mod_core_lib_logic.not ($mod_core_lib_lists.foldl (
+            (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+            false,
+            $mod_core_lib_lists.map ((k: any) => $mod_spec_interp.eqStr (k, x2.nmv), ds.oks))),
+          $mod_core_lib_logic.not ($mod_spec_interp.nameOf (ds.nrecs, x2.nmv, x2.r)))) ((u as any).value);
         case "UIsNot" :
-        return ((x2: any) => $mod_core_lib_logic.not ($mod_core_lib_lists.foldl (
-          (a: any, b: any) => $mod_core_lib_logic.or (a, b),
-          false,
-          $mod_core_lib_lists.map ((k: any) => $mod_spec_interp.eqStr (k, x2.nmv), ds.oks)))) ((u as any).value);
+        return ((x2: any) => $mod_core_lib_logic.or (
+          $mod_core_lib_logic.not ($mod_core_lib_lists.foldl (
+            (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+            false,
+            $mod_core_lib_lists.map ((k: any) => $mod_spec_interp.eqStr (k, x2.nmv), ds.oks))),
+          $mod_core_lib_logic.not ($mod_spec_interp.nameOf (ds.nrecs, x2.nmv, x2.r)))) ((u as any).value);
         case "UFound" :
         return ((x2: any) => $mod_core_lib_logic.or (
           $mod_core_lib_logic.or (

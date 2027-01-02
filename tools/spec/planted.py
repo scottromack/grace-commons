@@ -519,6 +519,15 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     make_("a rule's condition leans on a name a line defines", lambda v: (v["lines"].append(defn("nmv_1", blank_of("fld_1_2"))), rs(v).append(lean("nmv_1"))), [("read-unguarded", "act_2")])
     make_("a rule's condition leans on a name a line defines by a name no line defines", lambda v: (v["lines"].append(defn("nmv_1", is_("nmv_2"))), rs(v).append(lean("nmv_1"))),
           [("definition-order", "nmv_1"), ("form-without-a-meaning", "act_2"), ("read-unguarded", "act_2")])
+    other = lambda n: V("Line", "LDef", V("Def", "DefOne", R("DefOneArgs", nmv=n, r="rec_2", dcn=V("Dcn", "DcOne", R("DcOneArgs", r="rec_2", dprt=V("DPrt", "DpCmp", R("DpCmpArgs", r="rec_2", fld="fld_2_1", op=V("Op", "OEq"), dval=V("DVal", "DvBlank", "rec_2"))))))))
+    filled = V("DPrt", "DpCmp", R("DpCmpArgs", r="rec_1", fld="fld_1_2", op=V("Op", "ONeq"), dval=V("DVal", "DvBlank", "rec_1")))
+    make_("a name two lines define, each the other's denial", lambda v: (v["lines"].extend([defn("nmv_1", blank_of("fld_1_2")), defn("nmv_1", filled)]), rs(v).append(lean("nmv_1"))),
+          [("definition-order", "nmv_1"), ("form-without-a-meaning", "act_2"), ("read-unguarded", "act_2")])
+    make_("a rule says of the list a name a line defines of another record", lambda v: (v["lines"].append(other("nmv_1")), rs(v).append(lean("nmv_1"))),
+          [("form-without-a-meaning", "act_2"), ("read-unguarded", "act_2")])
+    make_("a name of the list whose line reads another record", lambda v: v["lines"].append(V("Line", "LDef", V("Def", "DefOne", R("DefOneArgs", nmv="nmv_1", r="rec_1", dcn=V("Dcn", "DcOne", R("DcOneArgs", r="rec_1", dprt=V("DPrt", "DpCmp", R("DpCmpArgs", r="rec_2", fld="fld_2_1", op=V("Op", "OEq"), dval=V("DVal", "DvBlank", "rec_2"))))))))),
+          [("definition-order", "nmv_1")])
+    make_("a name of the list that leans on a name of another record", lambda v: v["lines"].extend([other("nmv_1"), defn("nmv_2", is_("nmv_1"))]), [("definition-order", "nmv_2")])
     found = lambda qn, n, i: run("RRefuse", a="act_2", cond=V("Cond", "COne", V("Prt", "PU", V("UPrt", "UFound", R("UFoundArgs", qn=V("Qn", qn), nmv=n, ref=V("Ref", "RBare", i))))), rfs="rfs_2_4")
     make_("a record found by an id that is not the record's key", lambda v: (v["lines"].append(defn("nmv_1", blank_of("fld_1_2"))), rs(v).append(found("QnNo", "nmv_1", "inp_2_2"))),
           [("form-without-a-meaning", "act_2")])

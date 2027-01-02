@@ -57,8 +57,9 @@ step 4; assets/design/spec-first/step-1.md, item 8).
                         condition and one effect`)
   replace-new-record    a rule replaces a field of a record the action gives: replace sets a field that holds a value (GRACE-lang, Term effect verbs), and a new record holds none
   definition-order      a name a Term line defines by a condition leans on a name no line above its own defines, or on one that does not itself stand so: a name that leans on itself, straight
-                        or by another name, on a name a line below its own defines, or on a name no line defines (the problem's action is the name's constant). The names are read in
-                        one pass down the page, each from its own parts and the names above it. A rule whose condition leans on a name so refused has no meaning either (form-without-a-meaning)
+                        or by another name, on a name a line below its own defines, or on a name no line defines; or two lines define it; or a part of its line is said of a record that is
+                        not the line's own (the problem's action is the name's constant). The names are read in
+                        one pass down the page, each from its own parts and the names above it. A rule whose condition leans on a name so refused, or says a name of a record its line does not define it of, has no meaning either (form-without-a-meaning)
                         (units `spec-first: a name a Term line defines by a condition is read as that condition` and `spec-first: [Revoke] of Credential has its meaning, and both theorems are said of it`, step 5)
   form-without-a-meaning an arm of an answers line is a form the grammar reads and no run gives a meaning yet (`every credential`, a record whole, a member and a
                         value set, a cited name, a term): the call has no outcome (unit `spec-first: what an action answers has one form for each thing`)
@@ -712,9 +713,10 @@ def chk_defs() -> list[dict]:
                                     not_(any_of(prim("lists.map", lam("e", TYI("ListDecl"), eqs(I.get("ListDecl", "name", V("e")), tget("UAnyArgs", "nmv", V("a")))), I.get("Decls", "lists", V("ds")))))))],
                                     default=TRUE))])
     unread_name = lambda n_: not_(any_of(prim("lists.map", lam("k", S, eqs(V("k"), n_)), I.get("Decls", "oks", V("ds")))))
+    unread_of = lambda n_, r_: or_(unread_name(n_), not_(icall("nameOf", I.get("Decls", "nrecs", V("ds")), n_, r_)))      # said of a record that is not the one its line defines it of
     part_new = lambda q_: tcases("Prt", q_, [("PCmp", "m", TT("Cmp"), cmp_new(V("m"))),
-                                             ("PU", "u", TT("UPrt"), tcases("UPrt", V("u"), [("UIs", "x", TT("UIsArgs"), unread_name(tget("UIsArgs", "nmv", V("x")))),
-                                                                                           ("UIsNot", "x", TT("UIsNotArgs"), unread_name(tget("UIsNotArgs", "nmv", V("x")))),
+                                             ("PU", "u", TT("UPrt"), tcases("UPrt", V("u"), [("UIs", "x", TT("UIsArgs"), unread_of(tget("UIsArgs", "nmv", V("x")), tget("UIsArgs", "r", V("x")))),
+                                                                                           ("UIsNot", "x", TT("UIsNotArgs"), unread_of(tget("UIsNotArgs", "nmv", V("x")), tget("UIsNotArgs", "r", V("x")))),
                                                                                            ("UFound", "x", TT("UFoundArgs"), or_(or_(tcases("Qn", tget("UFoundArgs", "qn", V("x")), [("QnAnother", "w", UNIT, TRUE)], default=FALSE),
                                                                                                                                       unread_name(tget("UFoundArgs", "nmv", V("x")))),
                                                                                                                                   match(prim("lists.find", lam("nr", I.TY("NameRec"), eqs(I.get("NameRec", "name", V("nr")), tget("UFoundArgs", "nmv", V("x")))),
