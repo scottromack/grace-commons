@@ -517,6 +517,13 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
     make_("a rule's condition leans on a name a line defines", lambda v: (v["lines"].append(defn("nmv_1", blank_of("fld_1_2"))), rs(v).append(lean("nmv_1"))), [("read-unguarded", "act_2")])
     make_("a rule's condition leans on a name a line defines by a name no line defines", lambda v: (v["lines"].append(defn("nmv_1", is_("nmv_2"))), rs(v).append(lean("nmv_1"))),
           [("definition-order", "nmv_1"), ("form-without-a-meaning", "act_2"), ("read-unguarded", "act_2")])
+    found = lambda qn, n, i: run("RRefuse", a="act_2", cond=V("Cond", "COne", V("Prt", "PU", V("UPrt", "UFound", R("UFoundArgs", qn=V("Qn", qn), nmv=n, ref=V("Ref", "RBare", i))))), rfs="rfs_2_4")
+    make_("a record found by an id that is not the record's key", lambda v: (v["lines"].append(defn("nmv_1", blank_of("fld_1_2"))), rs(v).append(found("QnNo", "nmv_1", "inp_2_2"))),
+          [("form-without-a-meaning", "act_2")])
+    make_("another record found by its id and a name", lambda v: (v["lines"].append(defn("nmv_1", blank_of("fld_1_2"))), rs(v).append(found("QnAnother", "nmv_1", "inp_2_1"))),
+          [("form-without-a-meaning", "act_2")])
+    make_("a record found by its id and a name no line defines", lambda v: rs(v).append(found("QnA", "nmv_1", "inp_2_1")),
+          [("form-without-a-meaning", "act_2")])
     make_("a field is said both to be one a record MAY carry and one EVERY record MUST carry", lambda v: rs(v).append(V("Rule", "PChk", V("Chk", "BMayCarry", R("BMayCarryArgs", r="rec_1", fld="fld_1_2")))),
           [("carry-both-ways", "")])
 
@@ -843,6 +850,7 @@ def answers(term: dict) -> list[dict]:
     is_ = lambda n: V("DPrt", "DpIs", R("DpIsArgs", r="rec_1", nmv=n))
     blank_of = lambda f: V("DPrt", "DpCmp", R("DpCmpArgs", r="rec_1", fld=f, op=V("Op", "OEq"), dval=V("DVal", "DvBlank", "rec_1")))
     defn = lambda n, *ps: V("Line", "LDef", V("Def", "DefOne", R("DefOneArgs", nmv=n, r="rec_1", dcn=V("Dcn", "DcAnd", R("DcAndArgs", r="rec_1", dprt=list(ps))))))
+    found = lambda qn, n, i: run("RRefuse", a=RENAME, cond=V("Cond", "COne", V("Prt", "PU", V("UPrt", "UFound", R("UFoundArgs", qn=V("Qn", qn), nmv=n, ref=V("Ref", "RBare", i))))), rfs="rfs_2_4")
     lean_is = lambda kind, n: run("RRefuse", a=RENAME, cond=V("Cond", "COne", V("Prt", "PU", V("UPrt", kind, R(kind + "Args", r="rec_1", nmv=n)))), rfs="rfs_2_4")
     unnamed = [{"rec": "rec_1", "cells": [["fld_1_1", "L1"], ["fld_1_2", ""], ["fld_1_3", "u"]]}]
     for what, kind, blank_says in (("is", "UIs", "refused invalid-name"), ("is not", "UIsNot", f"answered member ok [{put('L1', 'b', 'u')}]")):
@@ -850,6 +858,12 @@ def answers(term: dict) -> list[dict]:
             case(f"a refusal says the record {what} a name a line defines by a name above it, and {where}",
                  lambda v, k=kind: (refusals(v, [3, 0, 1, 2, 4]), v["lines"].extend([defn("nmv_1", blank_of("fld_1_2")), defn("nmv_2", is_("nmv_1"))]), rs(v).append(lean_is(k, "nmv_2"))),
                  [(RENAME, ["L1", "b"], says)], store=store)
+    for what, qn in (("a", "QnA"), ("no", "QnNo")):
+        for where, store in (("the record has a blank name", unnamed), ("the record has a name", STORE), ("no record stands under the id", [])):
+            holds = (where == "the record has a blank name") == (qn == "QnA")
+            case(f"a refusal says {what} record EXISTS for the list id and is a name a line defines, and {where}",
+                 lambda v, q=qn: (refusals(v, [3, 0, 1, 2, 4]), v["lines"].append(defn("nmv_1", blank_of("fld_1_2"))), rs(v).append(found(q, "nmv_1", "inp_2_1"))),
+                 [(RENAME, ["L1", "b"], "refused invalid-name" if holds and where != "no record stands under the id" else ("refused unknown-list" if where == "no record stands under the id" else f"answered member ok [{put('L1', 'b', 'u')}]"))], store=store)
     # a value that is a member of a value set is the member's word
     case("a refusal says a name EQUALS a member of a value set",
          lambda v: (refusals(v, [3, 0, 1, 2, 4]), rs(v).append(run("RRefuse", a=RENAME, cond=C1(cmp_(ref("inp_2_2"), "OEq", V("Val", "VLat", V("UVal", "UMember", "mem_1")))), rfs="rfs_2_4"))),

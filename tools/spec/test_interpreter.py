@@ -94,7 +94,7 @@ class Modules(unittest.TestCase):
     def test_the_modules_name_no_page_word_and_no_table_of_names(self):
         """The strings in the terms are the places a declaration is counted by, the contract's own words and the check's own: no word of List."""
         allowed_prefix = ("act_", "inp_", "rfs_", "pay_", "rec_", "fld_", "mem_", "bnd_", "_", "E ", "in:", "st:", "bnd:", "eq ", "exc ", ".", " ")
-        words = {"", "ok", "mem_ok", "now", "pre", "is", "lat", "blank", "in", "st", "bnd", "mem", "?", "E", "eq", "exc", "invalid-request", "storage-failure", "answer", "refuse", "give", "replace", "takeout", "nowrite", "giveval", "act_", "term-records-untied", "kind-parameter", "member-projection-several", "field-no-projection"}
+        words = {"", "ok", "mem_ok", "now", "pre", "is", "located", "lat", "blank", "in", "st", "bnd", "mem", "?", "E", "eq", "exc", "invalid-request", "storage-failure", "answer", "refuse", "give", "replace", "takeout", "nowrite", "giveval", "act_", "term-records-untied", "kind-parameter", "member-projection-several", "field-no-projection"}
         points = {"answer-missing", "answer-not-total", "answer-twice", "answer-uncovered", "answer-atoms-over-cap", "two-writes-one-field", "nowrite-over-effect", "read-unguarded",
                   "refusal-no-rule", "no-key-input", "not-canonical", "takeout-and-replace", "replace-not-text", "no-invalid-request", "carry-broken",
                   "take-from-caller", "identify-twice", "carry-both-ways", "bound-unnamed", "replace-key", "give-and-name", "host-gives-nonkey", "read-uncarried",
@@ -133,7 +133,7 @@ class Plants(unittest.TestCase):
             differ = [i for i in range(3) if field(t, i) != field(self.term, i)]
             # one part; two where a plant gives an action an input and has one rule name it (the two EXISTS plants), or takes a word off a
             # refuses line and moves the refusals' places in the rules after it
-            self.assertEqual(len(differ), 2 if name.startswith(("EXISTS", "an action with an effect rule", "a read that refuses", "one action gives", "the host gives", "an answer reads a field no rule", "an action gives a record no Term", "a rule's condition leans on a name a line defines", "a value given to a field of the new record reads", "two rules give one field of the new record", "a value is given in an action that makes no such record", "a replace of a field every record carries from an input", "the author may be left out or blank", "a default where the author is blank", "the author given the author, which may be left out")) else 1, f"{name}: parts that differ {differ}")
+            self.assertEqual(len(differ), 2 if name.startswith(("EXISTS", "an action with an effect rule", "a read that refuses", "one action gives", "the host gives", "an answer reads a field no rule", "an action gives a record no Term", "a rule's condition leans on a name a line defines", "a record found by an id that is not", "another record found by", "a value given to a field of the new record reads", "two rules give one field of the new record", "a value is given in an action that makes no such record", "a replace of a field every record carries from an input", "the author may be left out or blank", "a default where the author is blank", "the author given the author, which may be left out")) else 1, f"{name}: parts that differ {differ}")
             self.assertTrue(expect, name)
 
     def test_each_plant_is_refused_for_a_point_of_its_own_unless_it_is_one_the_unit_before_named(self):
@@ -173,9 +173,15 @@ class Plants(unittest.TestCase):
                                                       "a refusal says the record is a name a line defines by a name above it, and the record has a name",
                                                       "a refusal says the record is not a name a line defines by a name above it, and the record has a blank name",
                                                       "a refusal says the record is not a name a line defines by a name above it, and the record has a name",
+                                                      "a refusal says a record EXISTS for the list id and is a name a line defines, and the record has a blank name",
+                                                      "a refusal says a record EXISTS for the list id and is a name a line defines, and the record has a name",
+                                                      "a refusal says a record EXISTS for the list id and is a name a line defines, and no record stands under the id",
+                                                      "a refusal says no record EXISTS for the list id and is a name a line defines, and the record has a blank name",
+                                                      "a refusal says no record EXISTS for the list id and is a name a line defines, and the record has a name",
+                                                      "a refusal says no record EXISTS for the list id and is a name a line defines, and no record stands under the id",
                                                       "a refusal says a name EQUALS a member of a value set",
                                                       "an entry of Kind: Parameter whose Projection is a word of a signature, and one whose Projection is now"])
-        self.assertEqual(sum(len(c["calls"]) for c in cases), 126)
+        self.assertEqual(sum(len(c["calls"]) for c in cases), 132)
 
     def test_lists_term_has_the_rules_the_grammar_read(self):
         n = len(planted.rules_of(self.term))

@@ -169,7 +169,11 @@ def lit_defs() -> list[dict]:
                       ("PNoEx", "x", TT("PNoExArgs"), crec("Lit", atom=lst(lit("E"), tget("PNoExArgs", "r", V("x")), icall("refName", tget("PNoExArgs", "ref", V("x")))), positive=FALSE)),
                       ("PU", "u", TT("UPrt"), tcases("UPrt", V("u"), [
                           ("UIs", "x", TT("UIsArgs"), crec("Lit", atom=lst(lit("is"), tget("UIsArgs", "nmv", V("x"))), positive=TRUE)),
-                          ("UIsNot", "x", TT("UIsNotArgs"), crec("Lit", atom=lst(lit("is"), tget("UIsNotArgs", "nmv", V("x"))), positive=FALSE))],
+                          ("UIsNot", "x", TT("UIsNotArgs"), crec("Lit", atom=lst(lit("is"), tget("UIsNotArgs", "nmv", V("x"))), positive=FALSE)),
+                          ("UFound", "x", TT("UFoundArgs"), tcases("Qn", tget("UFoundArgs", "qn", V("x")), [
+                              ("QnA", "w", UNIT, crec("Lit", atom=lst(lit("located"), tget("UFoundArgs", "nmv", V("x")), icall("refName", tget("UFoundArgs", "ref", V("x")))), positive=TRUE)),
+                              ("QnNo", "w", UNIT, crec("Lit", atom=lst(lit("located"), tget("UFoundArgs", "nmv", V("x")), icall("refName", tget("UFoundArgs", "ref", V("x")))), positive=FALSE))],
+                              default=crec("Lit", atom=lst(lit("?")), positive=TRUE)))],
                           default=crec("Lit", atom=lst(lit("?")), positive=TRUE)))]),
                   "a part of a condition as a literal: a comparison's, an EXISTS (its sign the part's), a name the record is (its sign the part's), a part no run gives a meaning yet an atom of its own"))
     part_lit = lambda: lam("p", TT("Prt"), ccall("partLit", V("p")))
@@ -693,7 +697,13 @@ def chk_defs() -> list[dict]:
     unread_name = lambda n_: not_(any_of(prim("lists.map", lam("k", S, eqs(V("k"), n_)), I.get("Decls", "oks", V("ds")))))
     part_new = lambda q_: tcases("Prt", q_, [("PCmp", "m", TT("Cmp"), cmp_new(V("m"))),
                                              ("PU", "u", TT("UPrt"), tcases("UPrt", V("u"), [("UIs", "x", TT("UIsArgs"), unread_name(tget("UIsArgs", "nmv", V("x")))),
-                                                                                           ("UIsNot", "x", TT("UIsNotArgs"), unread_name(tget("UIsNotArgs", "nmv", V("x"))))], default=TRUE))], default=FALSE)
+                                                                                           ("UIsNot", "x", TT("UIsNotArgs"), unread_name(tget("UIsNotArgs", "nmv", V("x")))),
+                                                                                           ("UFound", "x", TT("UFoundArgs"), or_(or_(tcases("Qn", tget("UFoundArgs", "qn", V("x")), [("QnAnother", "w", UNIT, TRUE)], default=FALSE),
+                                                                                                                                      unread_name(tget("UFoundArgs", "nmv", V("x")))),
+                                                                                                                                  match(prim("lists.find", lam("nr", I.TY("NameRec"), eqs(I.get("NameRec", "name", V("nr")), tget("UFoundArgs", "nmv", V("x")))),
+                                                                                                                                              I.get("Decls", "nrecs", V("ds"))), TRUE, "nr", I.TY("NameRec"),
+                                                                                                                                        not_(eqs(icall("refName", tget("UFoundArgs", "ref", V("x"))), ccall("keyOf", V("ds"), act, I.get("NameRec", "rec", V("nr"))))))))],
+                                                                                           default=TRUE))], default=FALSE)
     cond_new = lambda c_: any_of(prim("lists.map", lam("q", TT("Prt"), part_new(V("q"))), icall("condParts", c_)))
     # a verb sets a field in the one sense GRACE-lang's Term effect verbs gives it: replace sets a field that holds a value to another value, so it is of a record that stands and
     # not of one the action makes; give sets a field from an input or the host, so it is not of a field every record of its kind carries, unless the action makes the record

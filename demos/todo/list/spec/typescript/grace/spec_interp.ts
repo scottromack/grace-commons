@@ -13,20 +13,31 @@ import * as $mod_core_lib_optionals from "./core/overlay/typescript/lib/optional
 import * as $mod_core_lib_strings from "./core/overlay/typescript/lib/strings.js";
 
 /**
- * what a name a Term line defines comes to on one call: the name (the constant the rules say it by) and whether the record the call names is what the name says
+ * what a name a Term line defines comes to on one call: the name (the constant the rules say it by), the record it is said of and whether the record the call names is what the name says
  */
 export interface NameVal {
   readonly name: string;
+  readonly rec: string;
   readonly holds: boolean;
 }
 
 
 /**
- * a Term line that defines a name by a condition: the name and the condition's parts and joiner
+ * a Term line that defines a name by a condition: the name, the record it is said of, and the condition's parts and joiner
  */
 export interface NameDef {
   readonly name: string;
+  readonly rec: string;
   readonly body: DefParts;
+}
+
+
+/**
+ * a name a Term line defines and the record it is said of
+ */
+export interface NameRec {
+  readonly name: string;
+  readonly rec: string;
 }
 
 
@@ -228,6 +239,7 @@ export interface Decls {
   readonly keys: ReadonlyArray<Keyed>;
   readonly bounds: ReadonlyArray<string>;
   readonly oks: ReadonlyArray<string>;
+  readonly nrecs: ReadonlyArray<NameRec>;
 }
 
 
@@ -784,7 +796,8 @@ export function declsOf (sp: Spec) : Decls {
     mems : memsOf (sp.entries),
     keys : keysOf (sp.rules),
     bounds : boundsOf (sp.lines),
-    oks : okNames (sp.lines)};
+    oks : okNames (sp.lines),
+    nrecs : nameRecs (sp.lines)};
 }
 
 /**
@@ -821,14 +834,17 @@ export function definedLines (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
         case "DefOne" :
         return ((x: any) => [{
           name : x.nmv,
+          rec : x.r,
           body : definedBody (x.dcn)}]) ((u as any).value);
         case "DefAll" :
         return ((x: any) => [{
           name : x.nmv,
+          rec : x.r,
           body : definedBody (x.dcn)}]) ((u as any).value);
         case "DefAllOf" :
         return ((x: any) => [{
           name : x.nmv,
+          rec : x.r,
           body : definedBody (x.dcn)}]) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
@@ -1114,6 +1130,16 @@ export function fieldWords (cx: Ctx, r: string, f: string) : any {
       (g: any) => ({
         tag : "given",
         value : g.words} as any)));
+}
+
+/**
+ * a record found by its id and a name: the record of the name's kind the id names is there, and it is what the name says (the name's own value on the record the call names, which the check holds to be the one the id names)
+ */
+export function foundHolds (cx: Ctx, n: string, r: $type_spec_tree.Ref) : any {
+  return $mod_core_lib_optionals.match (
+    $mod_core_lib_lists.find ((v: any) => eqStr (v.name, n), cx.names),
+    () => false,
+    (v: any) => $mod_core_lib_logic.and (existsFor (cx, v.rec, r), v.holds));
 }
 
 /**
@@ -1663,6 +1689,17 @@ export function nameHolds (cx: Ctx, n: string) : any {
 }
 
 /**
+ * the names the Term lines define, each with the record it is said of
+ */
+export function nameRecs (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
+  return $mod_core_lib_lists.map (
+    (nd: any) => ({
+      name : nd.name,
+      rec : nd.rec}),
+    definedLines (ls));
+}
+
+/**
  * the names the page defines, worked out in one pass down its lines: each name from its own parts, read of the record the call names and of now, and the names above it
  */
 export function nameTable (cx: Ctx, ls: ReadonlyArray<$type_spec_tree.Line>) : any {
@@ -1674,6 +1711,7 @@ export function nameTable (cx: Ctx, ls: ReadonlyArray<$type_spec_tree.Line>) : a
         acc,
         [{
           name : nd.name,
+          rec : nd.rec,
           holds : $mod_core_lib_logic.ifElse (
             b.andJoin,
             () => $mod_core_lib_lists.foldl (
@@ -1963,6 +2001,8 @@ export function partBad (cx: Ctx, p: $type_spec_tree.Prt) : any {
         return ((x: any) => keyBad (cx, x.r)) ((u as any).value);
         case "UIsNot" :
         return ((x: any) => keyBad (cx, x.r)) ((u as any).value);
+        case "UFound" :
+        return ((x: any) => refBad (cx, x.ref)) ((u as any).value);
         default:
         return false;
       }
@@ -1988,13 +2028,27 @@ export function partBad (cx: Ctx, p: $type_spec_tree.Prt) : any {
  * a part of a rule's condition holds; a name a Term line defines holds where the record is what the name says (the call's own table of names), a part no run gives a meaning yet holds nowhere
  */
 export function partHolds (cx: Ctx, p: $type_spec_tree.Prt) : any {
-  function _hoist_grace_spec_interp_partHolds_1 (cx: Ctx, v1: $type_spec_tree.UPrt) : boolean {
+  function _hoist_grace_spec_interp_partHolds_1 (cx: Ctx, x: $type_spec_tree.UFoundArgs, v1: $type_spec_tree.Qn) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "QnA" :
+        return ((w: any) => foundHolds (cx, x.nmv, x.ref)) ((u as any).value);
+        case "QnNo" :
+        return ((w: any) => $mod_core_lib_logic.not (foundHolds (cx, x.nmv, x.ref))) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_partHolds_2 (cx: Ctx, v1: $type_spec_tree.UPrt) : any {
     return ((u) => {
       switch ((u as any).tag) {
         case "UIs" :
         return ((x: any) => nameHolds (cx, x.nmv)) ((u as any).value);
         case "UIsNot" :
         return ((x: any) => $mod_core_lib_logic.not (nameHolds (cx, x.nmv))) ((u as any).value);
+        case "UFound" :
+        return ((x: any) => _hoist_grace_spec_interp_partHolds_1 (cx, x, x.qn)) ((u as any).value);
         default:
         return false;
       }
@@ -2009,7 +2063,7 @@ export function partHolds (cx: Ctx, p: $type_spec_tree.Prt) : any {
       case "PNoEx" :
       return ((x: any) => $mod_core_lib_logic.not (existsFor (cx, x.r, x.ref))) ((u as any).value);
       case "PU" :
-      return ((u: any) => _hoist_grace_spec_interp_partHolds_1 (cx, u)) ((u as any).value);
+      return ((u: any) => _hoist_grace_spec_interp_partHolds_2 (cx, u)) ((u as any).value);
       default:
       return (() => { throw new Error('unmatched case'); }) ();
     }

@@ -186,6 +186,10 @@ end) (m)) (v_)
 | grace.spec_tree.Prt_PU v_ => (fun (u2 : grace.spec_tree.UPrt) => (fun x_ => match x_ with
 | grace.spec_tree.UPrt_UIs v_ => (fun (x2 : grace.spec_tree.UIsArgs) => (hydra.core.lib.logic.not) ((((hydra.core.lib.lists.foldl) (fun (a : bool) => fun (b : bool) => ((hydra.core.lib.logic.or) (a)) (b))) (false)) (((hydra.core.lib.lists.map) (fun (k : string) => ((grace.spec_interp.eqStr) (k)) ((fun r_ => (uIsArgs_nmv) (r_)) (x2)))) ((fun r_ => (decls_oks) (r_)) (ds))))) (v_)
 | grace.spec_tree.UPrt_UIsNot v_ => (fun (x2 : grace.spec_tree.UIsNotArgs) => (hydra.core.lib.logic.not) ((((hydra.core.lib.lists.foldl) (fun (a : bool) => fun (b : bool) => ((hydra.core.lib.logic.or) (a)) (b))) (false)) (((hydra.core.lib.lists.map) (fun (k : string) => ((grace.spec_interp.eqStr) (k)) ((fun r_ => (uIsNotArgs_nmv) (r_)) (x2)))) ((fun r_ => (decls_oks) (r_)) (ds))))) (v_)
+| grace.spec_tree.UPrt_UFound v_ => (fun (x2 : grace.spec_tree.UFoundArgs) => ((hydra.core.lib.logic.or) (((hydra.core.lib.logic.or) ((fun x_ => match x_ with
+| grace.spec_tree.Qn_QnAnother _ => true
+| _ => false
+end) ((fun r_ => (uFoundArgs_qn) (r_)) (x2)))) ((hydra.core.lib.logic.not) ((((hydra.core.lib.lists.foldl) (fun (a : bool) => fun (b : bool) => ((hydra.core.lib.logic.or) (a)) (b))) (false)) (((hydra.core.lib.lists.map) (fun (k : string) => ((grace.spec_interp.eqStr) (k)) ((fun r_ => (uFoundArgs_nmv) (r_)) (x2)))) ((fun r_ => (decls_oks) (r_)) (ds))))))) ((((match_) (((hydra.core.lib.lists.find) (fun (nr : grace.spec_interp.NameRec) => ((grace.spec_interp.eqStr) ((fun r_ => (nameRec_name) (r_)) (nr))) ((fun r_ => (uFoundArgs_nmv) (r_)) (x2)))) ((fun r_ => (decls_nrecs) (r_)) (ds)))) (true)) (fun (nr : grace.spec_interp.NameRec) => (hydra.core.lib.logic.not) (((grace.spec_interp.eqStr) ((grace.spec_interp.refName) ((fun r_ => (uFoundArgs_ref) (r_)) (x2)))) ((((grace.spec_check.keyOf) (ds)) (act)) ((fun r_ => (nameRec_rec) (r_)) (nr))))))) (v_)
 | _ => true
 end) (u2)) (v_)
 | _ => false
@@ -412,6 +416,11 @@ Definition partLit : forall (_ : grace.spec_tree.Prt) , grace.spec_check.Lit := 
 | grace.spec_tree.Prt_PU v_ => (fun (u : grace.spec_tree.UPrt) => (fun x_ => match x_ with
 | grace.spec_tree.UPrt_UIs v_ => (fun (x : grace.spec_tree.UIsArgs) => (grace.spec_check.Build_Lit) ((cons) ("is"%string) ((cons) ((fun r_ => (uIsArgs_nmv) (r_)) (x)) (nil))) (true)) (v_)
 | grace.spec_tree.UPrt_UIsNot v_ => (fun (x : grace.spec_tree.UIsNotArgs) => (grace.spec_check.Build_Lit) ((cons) ("is"%string) ((cons) ((fun r_ => (uIsNotArgs_nmv) (r_)) (x)) (nil))) (false)) (v_)
+| grace.spec_tree.UPrt_UFound v_ => (fun (x : grace.spec_tree.UFoundArgs) => (fun x_ => match x_ with
+| grace.spec_tree.Qn_QnA _ => (grace.spec_check.Build_Lit) ((cons) ("located"%string) ((cons) ((fun r_ => (uFoundArgs_nmv) (r_)) (x)) ((cons) ((grace.spec_interp.refName) ((fun r_ => (uFoundArgs_ref) (r_)) (x))) (nil)))) (true)
+| grace.spec_tree.Qn_QnNo _ => (grace.spec_check.Build_Lit) ((cons) ("located"%string) ((cons) ((fun r_ => (uFoundArgs_nmv) (r_)) (x)) ((cons) ((grace.spec_interp.refName) ((fun r_ => (uFoundArgs_ref) (r_)) (x))) (nil)))) (false)
+| _ => (grace.spec_check.Build_Lit) ((cons) ("?"%string) (nil)) (true)
+end) ((fun r_ => (uFoundArgs_qn) (r_)) (x))) (v_)
 | _ => (grace.spec_check.Build_Lit) ((cons) ("?"%string) (nil)) (true)
 end) (u)) (v_)
 end) (p).

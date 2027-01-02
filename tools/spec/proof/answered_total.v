@@ -964,10 +964,12 @@ Qed.
 (* ------------------------------------------------------------------------------------------------ the check's literals, back to the rule's condition *)
 Lemma lit_src : forall cond rec k pos l, In l (List.map src_lit (condSrcs cond)) -> lit_says rec k pos l -> exists ref, In (SEx rec ref pos) (condSrcs cond) /\ refName ref = k.
 Proof.
-  intros cond rec k pos l H [Hs Hp]. apply in_map_iff in H. destruct H as [s [<- Hs']]. destruct s as [[[v op v2]|y]|r ref p|n p].
+  intros cond rec k pos l H [Hs Hp]. apply in_map_iff in H. destruct H as [s [<- Hs']]. destruct s as [[[v op v2]|y]|r ref p|n p|n0 rf p0].
   - exfalso. cbn [src_lit lit_atom] in Hs. rewrite litOfCmp_cmp in Hs. cbn [lit_atom] in Hs. apply eqWords_spec in Hs. destruct op; simpl in Hs; discriminate Hs.
   - exfalso. cbn [src_lit lit_atom] in Hs. rewrite litOfCmp_lat in Hs. cbn [lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.
   - cbn [src_lit lit_atom lit_positive] in Hs, Hp. apply eqWords_spec in Hs. injection Hs as E1 E2. subst r p. exists ref. split; [exact Hs'|exact E2].
+
+  - exfalso. cbn [src_lit lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.
 
   - exfalso. cbn [src_lit lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.
 Qed.
@@ -1003,10 +1005,12 @@ Qed.
 
 Lemma lit_src_list : forall ss rec k pos l, In l (List.map src_lit ss) -> lit_says rec k pos l -> exists ref, In (SEx rec ref pos) ss /\ refName ref = k.
 Proof.
-  intros ss rec k pos l H [Hs Hp]. apply in_map_iff in H. destruct H as [s [<- Hs']]. destruct s as [[[v op v2]|y]|r ref p|n p].
+  intros ss rec k pos l H [Hs Hp]. apply in_map_iff in H. destruct H as [s [<- Hs']]. destruct s as [[[v op v2]|y]|r ref p|n p|n0 rf p0].
   - exfalso. cbn [src_lit lit_atom] in Hs. rewrite litOfCmp_cmp in Hs. cbn [lit_atom] in Hs. apply eqWords_spec in Hs. destruct op; simpl in Hs; discriminate Hs.
   - exfalso. cbn [src_lit lit_atom] in Hs. rewrite litOfCmp_lat in Hs. cbn [lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.
   - cbn [src_lit lit_atom lit_positive] in Hs, Hp. apply eqWords_spec in Hs. injection Hs as E1 E2. subst r p. exists ref. split; [exact Hs'|exact E2].
+
+  - exfalso. cbn [src_lit lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.
 
   - exfalso. cbn [src_lit lit_atom] in Hs. apply eqWords_spec in Hs. discriminate Hs.
 Qed.
@@ -1015,9 +1019,9 @@ Lemma guard_noexists : forall cond r ref, In (SEx r ref false) (condGuardSrcs co
   In (Prt_PNoEx (Build_PNoExArgs r ref)) (condParts cond) /\ (forall y, cond <> Cond_CAnd y).
 Proof.
   intros cond r ref H. destruct cond as [p|x|x]; cbn [condGuardSrcs] in H.
-  - destruct H as [H|[]]. destruct p as [m|y|y|u]; simpl in H; try discriminate H; try (destruct u; simpl in H; discriminate H). injection H as E1 E2. subst. destruct y. split; [left; reflexivity|intros; discriminate].
+  - destruct H as [H|[]]. destruct p as [m|y|y|u]; simpl in H; try discriminate H; try (destruct u; simpl in H; try discriminate H; try (destruct u as [qn nm rf]; simpl in H; destruct qn; discriminate H)). injection H as E1 E2. subst. destruct y. split; [left; reflexivity|intros; discriminate].
   - destruct H.
-  - apply in_map_iff in H. destruct H as [p [Hp Hin]]. destruct p as [m|y|y|u]; simpl in Hp; try discriminate Hp; try (destruct u; simpl in Hp; discriminate Hp). injection Hp as E1 E2. subst. destruct y. split; [exact Hin|intros; discriminate].
+  - apply in_map_iff in H. destruct H as [p [Hp Hin]]. destruct p as [m|y|y|u]; simpl in Hp; try discriminate Hp; try (destruct u; simpl in Hp; try discriminate Hp; try (destruct u as [qn nm rf]; simpl in Hp; destruct qn; discriminate Hp)). injection Hp as E1 E2. subst. destruct y. split; [exact Hin|intros; discriminate].
 Qed.
 
 Lemma case_nothing : forall (P : Prop), P -> P. Proof. auto. Qed.

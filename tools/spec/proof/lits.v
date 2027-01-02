@@ -31,19 +31,21 @@ Qed.
 
 (* ------------------------------------------------------------------------------------------------ the literals' sources *)
 (* A literal of the check is one of two things: a comparison with its sign, or EXISTS/no EXISTS of a record for an input. *)
-Inductive Src : Type := SCmp (m : Cmp) | SEx (r : string) (ref : Ref) (pos : bool) | SIs (nmv : string) (pos : bool).
+Inductive Src : Type := SCmp (m : Cmp) | SEx (r : string) (ref : Ref) (pos : bool) | SIs (nmv : string) (pos : bool) | SFound (nmv : string) (ref : Ref) (pos : bool).
 
 Definition src_lit (s : Src) : Lit :=
   match s with
   | SCmp m => litOfCmp m
   | SEx r ref pos => Build_Lit ["E"; r; refName ref] pos
   | SIs nmv pos => Build_Lit ["is"; nmv] pos
+  | SFound nmv ref pos => Build_Lit ["located"; nmv; refName ref] pos
   end.
 Definition src_true (cx : Ctx) (s : Src) : bool :=
   match s with
   | SCmp m => cmpHolds cx m
   | SEx r ref pos => Bool.eqb (existsFor cx r ref) pos
   | SIs nmv pos => Bool.eqb (nameHolds cx nmv) pos
+  | SFound nmv ref pos => Bool.eqb (foundHolds cx nmv ref) pos
   end.
 
 (* a part of a condition is a literal's source: a comparison, EXISTS or no EXISTS, or a part no run gives a meaning yet, which is the source a comparison no run gives a meaning
@@ -56,6 +58,7 @@ Definition partSrc (p : Prt) : Src :=
   | Prt_PNoEx x => SEx (pNoExArgs_r x) (pNoExArgs_ref x) false
   | Prt_PU (UPrt_UIs x) => SIs (uIsArgs_nmv x) true
   | Prt_PU (UPrt_UIsNot x) => SIs (uIsNotArgs_nmv x) false
+  | Prt_PU (UPrt_UFound x) => match uFoundArgs_qn x with Qn_QnA _ => SFound (uFoundArgs_nmv x) (uFoundArgs_ref x) true | Qn_QnNo _ => SFound (uFoundArgs_nmv x) (uFoundArgs_ref x) false | _ => unk_src end
   | Prt_PU _ => unk_src
   end.
 Definition condSrcs (c : Cond) : list Src :=
@@ -65,12 +68,13 @@ Lemma condParts_one : forall p, condParts (Cond_COne p) = [p]. Proof. reflexivit
 Lemma condParts_and : forall x, condParts (Cond_CAnd x) = cAndArgs_prt x :: List.map (fun y => match y with PrtA_PrtAOf v => v end) (cAndArgs_prta x).
 Proof. reflexivity. Qed.
 Lemma partLit_src : forall p, partLit p = src_lit (partSrc p).
-Proof. intros [m|x|x|u]; try reflexivity. destruct u; reflexivity. Qed.
+Proof. intros [m|x|x|u]; try reflexivity. destruct u; try reflexivity. destruct u as [qn nm rf]. simpl. destruct qn; reflexivity. Qed.
 Lemma partHolds_src : forall cx p, partHolds cx p = src_true cx (partSrc p).
 Proof.
   intros cx [m|x|x|u]; try reflexivity.
   all: try (simpl; destruct (existsFor cx (pExArgs_r x) (pExArgs_ref x)); reflexivity).
-  destruct u; try reflexivity; simpl; repeat match goal with |- context [nameHolds cx ?n] => destruct (nameHolds cx n) end; reflexivity.
+  destruct u; try reflexivity; simpl; repeat match goal with |- context [nameHolds cx ?n] => destruct (nameHolds cx n) end; try reflexivity.
+  destruct u as [qn nm rf]; simpl; destruct qn; simpl; repeat match goal with |- context [foundHolds cx ?n ?r] => destruct (foundHolds cx n r) end; reflexivity.
 Qed.
 
 Lemma condLits_srcs : forall c, condLits c = List.map src_lit (condSrcs c).
@@ -122,6 +126,26 @@ Lemma litOfCmp_lat : forall y, litOfCmp (Cmp_CLat y) = Build_Lit ["?"] true. Pro
 Lemma src_lit_ex : forall r ref p, src_lit (SEx r ref p) = Build_Lit ["E"; r; refName ref] p.
 Proof. intros. reflexivity. Qed.
 
+
+(* the words of a comparison's atom begin with its operator's word: never the words of EXISTS, of a name, of a found record *)
+Lemma cmp_not_E : forall m r i, lit_atom (litOfCmp m) <> ["E"; r; i].
+Proof. intros [[v op v2]|y] r i; [rewrite litOfCmp_cmp; destruct op|rewrite litOfCmp_lat]; simpl; intros H; discriminate H. Qed.
+Lemma cmp_not_is : forall m n, lit_atom (litOfCmp m) <> ["is"; n].
+Proof. intros [[v op v2]|y] n; [rewrite litOfCmp_cmp; destruct op|rewrite litOfCmp_lat]; simpl; intros H; discriminate H. Qed.
+Lemma cmp_not_found : forall m n i, lit_atom (litOfCmp m) <> ["located"; n; i].
+Proof. intros [[v op v2]|y] n i; [rewrite litOfCmp_cmp; destruct op|rewrite litOfCmp_lat]; simpl; intros H; discriminate H. Qed.
+Ltac cross A :=
+  cbn [src_lit lit_atom] in A;
+  first [ discriminate A
+        | exact (False_rect _ (cmp_not_E _ _ _ A)) | exact (False_rect _ (cmp_not_E _ _ _ (eq_sym A)))
+        | exact (False_rect _ (cmp_not_is _ _ A)) | exact (False_rect _ (cmp_not_is _ _ (eq_sym A)))
+        | exact (False_rect _ (cmp_not_found _ _ _ A)) | exact (False_rect _ (cmp_not_found _ _ _ (eq_sym A))) ].
+Lemma found_same_ref : forall cx n r1 r2, refName r1 = refName r2 -> foundHolds cx n r1 = foundHolds cx n r2.
+Proof.
+  intros cx n r1 r2 E. unfold foundHolds, hydra.core.lib.optionals.match_. destruct (hydra.core.lib.lists.find _ _) as [v|]; [|reflexivity].
+  assert (H : existsFor cx (nameVal_rec v) r1 = existsFor cx (nameVal_rec v) r2) by (unfold existsFor, refOperand; rewrite E; reflexivity). rewrite H. reflexivity.
+Qed.
+
 (* two comparisons of one atom compare the same operator, and each side's operand is the same *)
 Lemma cmp_atom_inj : forall cx v op v2 w op' w2,
   lit_atom (litOfCmp (Cmp_CmpOf (Build_CmpOfArgs v op v2))) = lit_atom (litOfCmp (Cmp_CmpOf (Build_CmpOfArgs w op' w2))) ->
@@ -140,7 +164,7 @@ Lemma src_excl : forall cx s1 s2,
   src_true cx s1 = true -> src_true cx s2 = true -> False.
 Proof.
   intros cx s1 s2 A P T1 T2.
-  destruct s1 as [m|r ref p|n p]; destruct s2 as [m'|r' ref' p'|n' p''].
+  destruct s1 as [m|r ref p|n p|n0 rf p0]; destruct s2 as [m'|r' ref' p'|n' p''|n0' rf' p0']; try (cross A).
   - destruct m as [[v op v2]|y]; destruct m' as [[w op' w2]|y'].
     + cbn [src_lit] in A, P. destruct (cmp_atom_inj cx _ _ _ _ _ _ A) as [Hn [E3 E4]].
       rewrite !litOfCmp_cmp in P. cbn [lit_positive] in P. cbn [src_true cmpHolds cmpOfArgs_val cmpOfArgs_op cmpOfArgs_val2] in T1, T2.
@@ -150,22 +174,14 @@ Proof.
     + simpl in T2. discriminate T2.
     + simpl in T1. discriminate T1.
     + simpl in T1. discriminate T1.
-  - destruct m as [[v op v2]|y]; [| simpl in T1; discriminate T1].
-    cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
-  - destruct m as [[v op v2]|y]; [| simpl in T1; discriminate T1].
-    cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
-  - destruct m' as [[v op v2]|y]; [| simpl in T2; discriminate T2].
-    cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
   - cbn [src_lit lit_atom lit_positive] in A, P. injection A as E1 E2. subst r'.
     assert (Ee : existsFor cx r ref = existsFor cx r ref').
     { unfold existsFor, refOperand. rewrite E2. reflexivity. }
     simpl in T1, T2. rewrite <- Ee in T2. apply P. apply Bool.eqb_prop in T1. apply Bool.eqb_prop in T2. congruence.
-  - cbn [src_lit lit_atom] in A. discriminate A.
-  - destruct m' as [[v op v2]|y]; [| simpl in T2; discriminate T2].
-    cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
-  - cbn [src_lit lit_atom] in A. discriminate A.
   - cbn [src_lit lit_atom lit_positive] in A, P. injection A as E1. subst n'.
     simpl in T1, T2. apply P. apply Bool.eqb_prop in T1. apply Bool.eqb_prop in T2. congruence.
+  - cbn [src_lit lit_atom lit_positive] in A, P. injection A as E1 E2. subst n0'. simpl in T1, T2. rewrite (found_same_ref cx n0 rf rf' E2) in T1.
+    apply P. apply Bool.eqb_prop in T1. apply Bool.eqb_prop in T2. congruence.
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ the call as it is read *)
