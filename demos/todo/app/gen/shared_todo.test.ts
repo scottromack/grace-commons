@@ -7717,13 +7717,14 @@ test("given ana has the list home, home holds milk and bo is on home, when bo: c
   }
 });
 
-test("given ana has the list home, ana has the list work, home holds milk, bo is on home, cy is invited to home, ana made the agent bot, bot has a key, milk is held by ana and milk carries fire from ana, when bo: rename list(home, \"mine\") answers denied, then bo: delete list(home) answers denied, then bo: edit task(home, milk, \"oat milk\") answers denied, then bo: move task(home, milk, 1) answers denied, then bo: reassign(home, milk, bo) answers denied, then bo: invite(home, \"dee@example.org\") answers denied, then bo: cancel invitation(home, cy's invitation to home) answers denied, then bo: read invitations(home) answers denied, then bo: add agent(home, bot) answers denied, then bo: remove agent(home, bot) answers denied, then bo: remove person(home, ana) answers denied, then bo: move to list(home, milk, work) answers denied, then bo: set due date(home, milk, \"2026-12-01\") answers denied, then bo: clear due date(home, milk) answers denied, then bo: unassign(home, milk) answers denied, then bo: drop(home, milk) answers not-held, then bo: replace reaction(home, milk, \"ice\") answers denied, then bo: clear any reaction(home, milk) answers denied, then bo: clear reaction(home, milk) answers ok, then bo: issue agent key(bot) answers denied, then bo: revoke agent key(bot) answers denied, then bo: add task(home, \"eggs\") answers the new task's id, then ana: read invitations(home) answers the invitations: cy@example.org (the story of Job 4, Keep it the author's list)", async () => {
+test("given ana has the list home, ana has the list work, home holds milk, bo is on home, dee is on home, cy is invited to home, ana made the agent bot, bot has a key, milk is held by ana and milk carries fire from ana, when bo: rename list(home, \"mine\") answers denied, then bo: delete list(home) answers denied, then bo: edit task(home, milk, \"oat milk\") answers denied, then bo: move task(home, milk, 1) answers denied, then bo: reassign(home, milk, bo) answers denied, then bo: invite(home, \"dee@example.org\") answers denied, then bo: cancel invitation(home, cy's invitation to home) answers denied, then bo: read invitations(home) answers denied, then bo: add agent(home, bot) answers denied, then bo: remove agent(home, bot) answers denied, then bo: remove person(home, ana) answers denied, then bo: move to list(home, milk, work) answers denied, then bo: set due date(home, milk, \"2026-12-01\") answers denied, then bo: clear due date(home, milk) answers denied, then bo: unassign(home, milk) answers denied, then bo: drop(home, milk) answers not-held, then bo: replace reaction(home, milk, \"ice\") answers denied, then bo: clear any reaction(home, milk) answers denied, then bo: clear reaction(home, milk) answers ok, then bo: issue agent key(bot) answers denied, then bo: revoke agent key(bot) answers denied, then bo: add task(home, \"eggs\") answers the new task's id, then ana: remove person(home, dee) answers ok, then dee: read list(home) answers denied, then dee: take(home, milk) answers denied, then ana: read invitations(home) answers the invitations: cy@example.org (the story of Job 4, Keep it the author's list)", async () => {
   // Job 4's story, the page's own table, one run after another on one store
   const w = await Stand.make();
   await w.has("ana", "home");
   await w.has("ana", "work");
   await w.holds("home", ["milk"]);
   await w.joins("bo", "home");
+  await w.joins("dee", "home");
   await w.invites("cy", "home");
   await w.makesAgent("ana", "bot");
   await w.keys("bot");
@@ -7931,7 +7932,36 @@ test("given ana has the list home, ana has the list work, home holds milk, bo is
   w.tasks.set("eggs", { list: "home", id });
   assert.deepEqual(await w.reads("home"), [{ place: 1, words: "milk", note: null, doneBy: null, heldBy: "ana", due: null, mark: null, reaction: "fire by ana" }, { place: 2, words: "eggs", note: null, doneBy: null, heldBy: null, due: null, mark: null, reaction: null }]);
   }
-  { // row 23: ana: read invitations(home)
+  { // row 23: ana: remove person(home, dee)
+  const session = await w.session("ana");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), person: w.actorOf("dee") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "remove person", session, input, (m) => sent.push(m));
+  const answer = w.ok(out);
+  assert.ok(answer === "ok" || answer?.tag === "ok", JSON.stringify(answer));
+  assert.deepEqual(await w.listsOf("dee"), []);
+  assert.deepEqual(await w.peopleOf("home"), ["ana", "bo"]);
+  }
+  { // row 24: dee: read list(home)
+  const session = await w.session("dee");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "read list", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 25: dee: take(home, milk)
+  const session = await w.session("dee");
+  const before = await w.everything();
+  const input: any = { "list id": w.list("home"), "task id": w.task("milk") };
+  const sent: any[] = [];
+  const out = await act(w.s, w.deps(), "take", session, input, (m) => sent.push(m));
+  assert.equal(w.refused(out), "denied");
+  assert.deepEqual(await w.everything(), before);
+  }
+  { // row 26: ana: read invitations(home)
   const session = await w.session("ana");
   const before = await w.everything();
   const input: any = { "list id": w.list("home") };
