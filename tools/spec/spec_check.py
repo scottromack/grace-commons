@@ -496,12 +496,18 @@ def chk_defs() -> list[dict]:
                         or_(not_(match(I.nth(I.get("ActDecl", "opts", V("d")), V("j")), FALSE, "o", B, V("o"))),
                             ccall("blankShut", V("act"), V("infos"), cat(lit("inp_"), I.get("ActDecl", "no", V("d")), lit("_"), prim("literals.printInt32", V("j")))))),
                   "an input is spelled with these words, and it is not blank on any call the action admits: the signature does not mark it optional, or a refusal names the blank"))
+    out.append(CF("refGiven", [("d", TYI("ActDecl")), ("act", S), ("infos", L(TYC("RInfo"))), ("n", S)], B,
+                  any_of(prim("lists.map", lam("j", I32, and_(eqs(cat(lit("inp_"), I.get("ActDecl", "no", V("d")), lit("_"), prim("literals.printInt32", V("j"))), V("n")),
+                                                              or_(not_(match(I.nth(I.get("ActDecl", "opts", V("d")), V("j")), FALSE, "o", B, V("o"))), ccall("blankShut", V("act"), V("infos"), V("n"))))),
+                               I.indices(prim("lists.length", I.get("ActDecl", "ins", V("d")))))),
+                  "the input constant names an input of the action, and it is not blank on any call the action admits: the signature does not mark it optional, or a refusal names the blank"))
     out.append(CF("givesOf", [("act", S), ("infos", L(TYC("RInfo"))), ("r", S), ("f", S)], L(TYC("RInfo")),
                   prim("lists.filter", lam("v", TYC("RInfo"), and_(and_(eqs(cget("RInfo", "action", V("v")), V("act")), eqs(cget("RInfo", "kind", V("v")), lit("giveval"))),
                                                                    and_(eqs(cget("RInfo", "rec", V("v")), V("r")), eqs(cget("RInfo", "fld", V("v")), V("f"))))), V("infos")),
                   "the rules of the action that give this field of the record it makes a value"))
+    # the value the rule gives is an input of the action (its source names one, and only a reference does) that no call the action admits leaves blank: text the contract lets pass
     always = lambda v: and_(and_(cget("RInfo", "canon", v), ccall("holdsIn", cget("RInfo", "lits", V("g")), cget("RInfo", "lits", v))),
-                            or_(not_(cget("RInfo", "nothing", v)), and_(not_(eqs(cget("RInfo", "vname", v), lit(""))), ccall("blankShut", V("act"), V("infos"), cget("RInfo", "vname", v)))))
+                            and_(not_(eqs(cget("RInfo", "vname", v), lit(""))), ccall("refGiven", V("d"), V("act"), V("infos"), cget("RInfo", "vname", v))))
     out.append(CF("fieldGiven", [("ds", TYI("Decls")), ("d", TYI("ActDecl")), ("act", S), ("infos", L(TYC("RInfo"))), ("g", TYC("RInfo")), ("f", S)], B,
                   or_(eqs(V("f"), cget("RInfo", "fld", V("g"))),
                       let([("gs", ccall("givesOf", V("act"), V("infos"), cget("RInfo", "rec", V("g")), V("f")))],

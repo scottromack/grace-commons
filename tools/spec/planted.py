@@ -522,6 +522,9 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
           author_gives(give_author(ref("inp_1_1"), author_is("OEq")), give_author(ref("inp_1_2"), author_is("ONeq"))), [("carry-broken", "act_1")])
     make_("the author given the author, which may be left out or blank", author_gives(give_author(ref("inp_1_2"))), [("carry-broken", "act_1")])
     make_("the author given the word blank", lambda v: rs(v).append(give_author(V("Val", "VBlank"))), [("carry-broken", "act_1")])
+    # a value that is no text the call carries: a bound (the interpreter gives a field no operand that is not a text) and an input the action does not have (no call carries it)
+    make_("the author given a bound", lambda v: rs(v).append(give_author(V("Val", "VBound", "bnd_1"))), [("carry-broken", "act_1")])
+    make_("the author given an input the action has not", lambda v: rs(v).append(give_author(ref("inp_1_9"))), [("carry-broken", "act_1")])
     # the record made under a condition (Task's [Add]): a field given under the same one is given wherever the record is made, and under another it is not. The answer then reads a list
     # no rule is sure to have made, which is the point every one of them has
     differ = lambda op: V("Cond", "CCmp", cmp_(ref("inp_1_1"), op, ref("inp_1_2")))

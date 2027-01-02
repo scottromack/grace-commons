@@ -370,6 +370,20 @@ export function atomsOf (lits: ReadonlyArray<Lit>) : any {
 }
 
 /**
+ * a refusal of the action names an answer for this input where it is blank
+ */
+export function blankShut (act: string, infos: ReadonlyArray<RInfo>, i: string) : any {
+  return $mod_core_lib_lists.foldl (
+    (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+    false,
+    $mod_core_lib_lists.bind (
+      $mod_core_lib_lists.filter (
+        (q: any) => $mod_core_lib_logic.and ($mod_spec_interp.eqStr (q.action, act), $mod_spec_interp.eqStr (q.kind, "refuse")),
+        infos),
+      (q: any) => $mod_core_lib_lists.map ((m: any) => $mod_spec_interp.cmpSays (m, i, true), q.cmps)));
+}
+
+/**
  * point 29: a refusal rule that names an answer for an input over a bound names a bound the page declares
  */
 export function boundNamePoints (ds: $type_spec_interp.Decls, act: string, infos: ReadonlyArray<RInfo>) : any {
@@ -502,18 +516,7 @@ export function carryPoints (ds: $type_spec_interp.Decls, act: string, rs: Reado
     return ((u) => {
       switch ((u as any).tag) {
         case "FaOf" :
-        return ((y: any) => $mod_core_lib_logic.not ($mod_core_lib_logic.or (
-          $mod_spec_interp.eqStr (y.fld, g.fld),
-          $mod_core_lib_logic.and (
-            $mod_core_lib_optionals.match (fldWords (ds, g.rec, y.fld), () => false, (w: any) => spelled (d, w)),
-            $mod_core_lib_logic.not ($mod_core_lib_lists.foldl (
-              (a: any, b: any) => $mod_core_lib_logic.or (a, b),
-              false,
-              $mod_core_lib_lists.map (
-                (v: any) => $mod_core_lib_logic.and (
-                  $mod_core_lib_logic.and ($mod_spec_interp.eqStr (v.action, act), $mod_spec_interp.eqStr (v.kind, "giveval")),
-                  $mod_core_lib_logic.and ($mod_spec_interp.eqStr (v.rec, g.rec), $mod_spec_interp.eqStr (v.fld, y.fld))),
-                infos))))))) ((u as any).value);
+        return ((y: any) => $mod_core_lib_logic.not (fieldGiven (ds, d, act, infos, g, y.fld))) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
       }
@@ -1187,6 +1190,34 @@ export function exclusive (a: ReadonlyArray<Lit>, b: ReadonlyArray<Lit>) : any {
 }
 
 /**
+ * the record the action makes has this field on every call it admits
+ */
+export function fieldGiven (
+  ds: $type_spec_interp.Decls,
+  d: $type_spec_interp.ActDecl,
+  act: string,
+  infos: ReadonlyArray<RInfo>,
+  g: RInfo,
+  f: string) : any {
+  return $mod_core_lib_logic.or (
+    $mod_spec_interp.eqStr (f, g.fld),
+    (() => {
+      const gs = givesOf (act, infos, g.rec, f);
+      return $mod_core_lib_logic.ifElse (
+        $mod_spec_interp.eqZ ($mod_core_lib_lists.length (gs), 0),
+        () => $mod_core_lib_optionals.match (fldWords (ds, g.rec, f), () => false, (w: any) => inputGives (d, act, infos, w)),
+        () => $mod_core_lib_lists.foldl (
+          (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+          false,
+          $mod_core_lib_lists.map (
+            (v: any) => $mod_core_lib_logic.and (
+              $mod_core_lib_logic.and (v.canon, holdsIn (g.lits, v.lits)),
+              $mod_core_lib_logic.and ($mod_core_lib_logic.not ($mod_spec_interp.eqStr (v.vname, "")), refGiven (d, act, infos, v.vname))),
+            gs)));
+    }) ());
+}
+
+/**
  * the words of a record's field
  */
 export function fldWords (ds: $type_spec_interp.Decls, r: string, f: string) : any {
@@ -1276,6 +1307,17 @@ export function formPoints (a: $type_spec_interp.ActDecl) : any {
     }) (v1);
   }
   return $mod_core_lib_lists.bind (a.arms, (m: any) => _hoist_grace_spec_check_formPoints_1 (a, m));
+}
+
+/**
+ * the rules of the action that give this field of the record it makes a value
+ */
+export function givesOf (act: string, infos: ReadonlyArray<RInfo>, r: string, f: string) : any {
+  return $mod_core_lib_lists.filter (
+    (v: any) => $mod_core_lib_logic.and (
+      $mod_core_lib_logic.and ($mod_spec_interp.eqStr (v.action, act), $mod_spec_interp.eqStr (v.kind, "giveval")),
+      $mod_core_lib_logic.and ($mod_spec_interp.eqStr (v.rec, r), $mod_spec_interp.eqStr (v.fld, f))),
+    infos);
 }
 
 /**
@@ -1412,6 +1454,23 @@ export function infosOf (ds: $type_spec_interp.Decls, rs: ReadonlyArray<$type_sp
       $mod_spec_interp.indices ($mod_core_lib_lists.length (rs)),
       rs),
     (x: any) => x);
+}
+
+/**
+ * an input is spelled with these words, and it is not blank on any call the action admits: the signature does not mark it optional, or a refusal names the blank
+ */
+export function inputGives (d: $type_spec_interp.ActDecl, act: string, infos: ReadonlyArray<RInfo>, w: ReadonlyArray<string>) : any {
+  return $mod_core_lib_optionals.match (
+    $mod_core_lib_lists.find (
+      (j: any) => $mod_core_lib_optionals.match (
+        $mod_core_lib_lists.at ($mod_core_lib_math.sub (j, 1), d.ins),
+        () => false,
+        (x: any) => $mod_spec_interp.eqWords (x, w)),
+      $mod_spec_interp.indices ($mod_core_lib_lists.length (d.ins))),
+    () => false,
+    (j: any) => $mod_core_lib_logic.or (
+      $mod_core_lib_logic.not ($mod_core_lib_optionals.match ($mod_core_lib_lists.at ($mod_core_lib_math.sub (j, 1), d.opts), () => false, (o: any) => o)),
+      blankShut (act, infos, $mod_core_lib_strings.concat (["inp_", d.no, "_", $mod_core_lib_literals.printInt32 (j)]))));
 }
 
 /**
@@ -2131,6 +2190,22 @@ export function readPoints (ds: $type_spec_interp.Decls, act: string, infos: Rea
 }
 
 /**
+ * the input constant names an input of the action, and it is not blank on any call the action admits: the signature does not mark it optional, or a refusal names the blank
+ */
+export function refGiven (d: $type_spec_interp.ActDecl, act: string, infos: ReadonlyArray<RInfo>, n: string) : any {
+  return $mod_core_lib_lists.foldl (
+    (a: any, b: any) => $mod_core_lib_logic.or (a, b),
+    false,
+    $mod_core_lib_lists.map (
+      (j: any) => $mod_core_lib_logic.and (
+        $mod_spec_interp.eqStr ($mod_core_lib_strings.concat (["inp_", d.no, "_", $mod_core_lib_literals.printInt32 (j)]), n),
+        $mod_core_lib_logic.or (
+          $mod_core_lib_logic.not ($mod_core_lib_optionals.match ($mod_core_lib_lists.at ($mod_core_lib_math.sub (j, 1), d.opts), () => false, (o: any) => o)),
+          blankShut (act, infos, n))),
+      $mod_spec_interp.indices ($mod_core_lib_lists.length (d.ins))));
+}
+
+/**
  * point 29: a rule that refuses has a condition: a refusal that holds of every call gives the call no other outcome
  */
 export function refusalCondPoints (ds: $type_spec_interp.Decls, act: string, rs: ReadonlyArray<$type_spec_tree.Rule>) : any {
@@ -2284,7 +2359,12 @@ export function ruleNames (r: $type_spec_tree.Rule) : any {
  * what the check takes of a rule of one call, placed at n
  */
 export function runInfo (ds: $type_spec_interp.Decls, n: number, u: $type_spec_tree.Run) : any {
-  function _hoist_grace_spec_check_runInfo_1 (n: number, x: $type_spec_tree.RDoArgs, y: $type_spec_tree.ESetArgs, v1: $type_spec_tree.Src) : any {
+  function _hoist_grace_spec_check_runInfo_1 (
+    ds: $type_spec_interp.Decls,
+    n: number,
+    x: $type_spec_tree.RDoArgs,
+    y: $type_spec_tree.ESetArgs,
+    v1: $type_spec_tree.Src) : any {
     return ((u) => {
       switch ((u as any).tag) {
         case "SHost" :
@@ -2318,8 +2398,8 @@ export function runInfo (ds: $type_spec_interp.Decls, n: number, u: $type_spec_t
           addr : $mod_core_lib_lists.concat2 (cndAddr (x.cnd), srcReads (y.src)),
           cmps : $mod_spec_interp.cndNameCmps (x.cnd),
           textual : true,
-          nothing : false,
-          vname : "",
+          nothing : srcNothing (ds, x.a, y.src),
+          vname : srcName (y.src),
           guard : ""})) ((u as any).value);
         default:
         return (() => { throw new Error('unmatched case'); }) ();
@@ -2335,7 +2415,7 @@ export function runInfo (ds: $type_spec_interp.Decls, n: number, u: $type_spec_t
     return ((u) => {
       switch ((u as any).tag) {
         case "VGive" :
-        return ((u2: any) => _hoist_grace_spec_check_runInfo_1 (n, x, y, y.src)) ((u as any).value);
+        return ((u2: any) => _hoist_grace_spec_check_runInfo_1 (ds, n, x, y, y.src)) ((u as any).value);
         case "VReplace" :
         return ((u2: any) => ({
           at : n,
@@ -2480,16 +2560,7 @@ export function showVal (v: $type_spec_tree.Val) : ReadonlyArray<string> {
  * a refusal of the action names an answer for the blank input the value of the rule is
  */
 export function shutOut (act: string, infos: ReadonlyArray<RInfo>, g: RInfo) : boolean {
-  return $mod_core_lib_logic.and (
-    $mod_core_lib_logic.not ($mod_spec_interp.eqStr (g.vname, "")),
-    $mod_core_lib_lists.foldl (
-      (a: any, b: any) => $mod_core_lib_logic.or (a, b),
-      false,
-      $mod_core_lib_lists.bind (
-        $mod_core_lib_lists.filter (
-          (q: any) => $mod_core_lib_logic.and ($mod_spec_interp.eqStr (q.action, act), $mod_spec_interp.eqStr (q.kind, "refuse")),
-          infos),
-        (q: any) => $mod_core_lib_lists.map ((m: any) => $mod_spec_interp.cmpSays (m, g.vname, true), q.cmps))));
+  return $mod_core_lib_logic.and ($mod_core_lib_logic.not ($mod_spec_interp.eqStr (g.vname, "")), blankShut (act, infos, g.vname));
 }
 
 /**
