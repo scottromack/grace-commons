@@ -48,6 +48,7 @@ Exposes:
   rt.defaultValidityFor: Credential: Term default validity, per credential type; Capability requirement 7; Operation 13, 62, 87, 88
   rt.noExpiry: Credential: Term no expiry; Operation 85, 86
   rt.defaultLifespan: Invitation: Term default lifespan; Capability requirement 4; Operation 4
+  rt.memoWindow: Idempotency Result Memo: Term memo window; Capability requirement 4; Operation 3, 4
   rt.inLifespanBounds: Invitation: Term lifespan bounds; Capability requirement 5; Operation 3
   rt.tokenDigest: Invitation: Term token digest; Term filter; Operation 42
   rt.invitationFilterMatches: Invitation: Term filter; Operation 42, 44

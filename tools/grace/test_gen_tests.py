@@ -404,6 +404,44 @@ def atom_one_table_runs_tests() -> list[str]:
     return fails
 
 
+def atom_lowered_runs_tests() -> list[str]:
+    """An atom the lowering printed (unit `build: Idempotency Result Memo is printed for the to-do app, with its tests`,
+    step 3): its service and store are the ones under gen/, its keys quoted as JSON has them; an Answer that is the id of
+    a memo of Before prints as that id; a member that carries nothing is its tag alone in the answer; and an id no record
+    of Before holds is an Answer in no form."""
+    import tempfile
+    fails = []
+    page = ROOT / "library" / "atoms" / "idempotency-result-memo.idd"
+    out = ROOT / "demos" / "todo" / "idempotency-result-memo"
+    src, stops = GT.gen_atom_runs(page, out)
+    held = (out / "idempotency-result-memo.test.ts").read_text(encoding="utf-8")
+    if stops:
+        fails.append(f"memo: stops {stops}")
+    if src != held:
+        fails.append("memo: the page prints another file than demos/todo/idempotency-result-memo/idempotency-result-memo.test.ts holds")
+    for want, why in (
+            ('import * as service from "./idempotency-result-memo.service.js";', "the service beside the test"),
+            ('assert.equal(out.value.answer, "m_77");', "an Answer that is the id of a memo of Before"),
+            ('assert.equal(out.value.answer.tag, "none");', "a member that carries nothing, its tag"),
+            ('assert.equal(out.value.answer, "the new memo id");', "the id the host supplies")):
+        if want not in src:
+            fails.append(f"memo: missing {why}: {want}")
+    if src.count("\ntest(") != 45:
+        fails.append(f"memo: {src.count(chr(10) + 'test(')} tests, not 45 (one for each row of the page)")
+    text = page.read_text(encoding="utf-8")
+    old = '| (m_77, k1, d1, c7, now - 86400 seconds, now) | `keep_result("k1", "d2", "c8")` | m_77 |'
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "idempotency-result-memo.idd"
+        if old not in text:
+            fails.append("memo: the page no longer holds the row the stop test plants a fault in")
+        else:
+            p.write_text(text.replace(old, old.replace("| m_77 |", "| m_99 |"), 1), encoding="utf-8")
+            _, st = GT.gen_atom_runs(p, out)
+            if not st:
+                fails.append("memo: an id no memo of Before holds did not stop the generation")
+    return fails
+
+
 def credential_seam_functions() -> list[str]:
     """Credential's three functions at the seam (unit `atom: Credential, found by the id it presents`): the check function
     taking the record's verifier given or absent, whether the deployment names one for the type, the renewal test (a
@@ -612,13 +650,14 @@ def main() -> int:
     fails += atom_hosted_runs_tests()
     fails += atom_kinded_runs_tests()
     fails += atom_one_table_runs_tests()
+    fails += atom_lowered_runs_tests()
     fails += credential_seam_functions()
     fails += event_log_append()
     fails += event_log_cases()
     fails += permissions_cases()
     for f in fails:
         print("FAIL", f)
-    print(f"test_gen_tests: {31 - min(31, len(fails))} of 31")
+    print(f"test_gen_tests: {32 - min(32, len(fails))} of 32")
     return 1 if fails else 0
 
 

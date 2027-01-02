@@ -9,7 +9,9 @@ form`, step 5; assets/design/lowering-task.md, *Files and their spec types*), wi
 
 - gen/: the generated files as Hydra and gen_tests.py wrote them, never edited (their import shims included).
 - <atom>.model.ts and <atom>.service.ts: the design's names, each a re-export of the generated module, a file
-  beside it as the import shims are; <atom>.test.ts runs the generated tests.
+  beside it as the import shims are; <atom>.test.ts runs the generated tests. A page with a table of runs in its
+  `## Example` has no test in gen/ and no test runtime of its own: gen_tests.py prints its <atom>.test.ts beside the
+  service, once gen/ is there (the tests are the page's rows, run through the store's own runner, as Reaction's).
 - <atom>.model.sdd (model), <atom>.service.sdd (service) and <atom>.store.sdd (schema): `Owns` and `Can modify`
   their own files and nothing else; with <atom>.sdd (module), which names the folder and owns no file, each has one
   `Must` line: built from the named pattern at its pin (the last commit of the page, which must have no uncommitted
@@ -38,6 +40,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import resolve as R  # noqa: E402
 import lower_types as LT  # noqa: E402
+import gen_tests as GT  # noqa: E402
 
 # The runtime pieces (Runtime in the seam), each with the form that would replace it.
 PIECES = [
@@ -102,6 +105,8 @@ PIECES = [
      "a spelling the Execution Contract gives a Term's value on the wire (none yet), in place of the runtime's"),
     ("defaultLifespan", "Invitation: Term default lifespan; Capability requirement 4; Operation 4",
      "a bound read from the deployment's declarations, at the page's default (7 days)"),
+    ("memoWindow", "Idempotency Result Memo: Term memo window; Capability requirement 4; Operation 3, 4",
+     "a bound read from the deployment's declarations, at the page's default (24 hours), in whole seconds"),
     ("inLifespanBounds", "Invitation: Term lifespan bounds; Capability requirement 5; Operation 3",
      "a range read from the deployment's declarations, at the page's default (1 hour through 90 days)"),
     ("tokenDigest", "Invitation: Term token digest; Term filter; Operation 42",
@@ -169,6 +174,8 @@ def main(argv: list[str]) -> int:
             shutil.rmtree(child) if child.is_dir() else child.unlink()
     gen = d / "gen"
     shutil.copytree(built, gen)
+    # an atom whose page is tested by its table of runs (gen_tests.py, gen_atom_runs) has its test beside its service
+    by_runs = bool(GT.runs_of(page.read_text(encoding="utf-8")))
     rt_dir = render / "runtime"
     rt_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy(HERE / "testdata" / "test-runtime.ts.txt", rt_dir / "runtime.ts")
@@ -180,23 +187,25 @@ def main(argv: list[str]) -> int:
         m = re.search(r"(\d[\d,]*) (?:code ?points|codepoints|bytes) where a deployment declares none", defn or "")
         if t.endswith(" cap") and m:
             caps.append(f"{LT.lower_camel(t)}: {int(m.group(1).replace(',', ''))}")
-    (gen / f"{atom}-test-runtime.ts").write_text(
-        "// A shim the build writes: the generated tests' runtime, pointed at the render's runtime (AI-built),\n"
-        "// with each bound the page declares at the page's own default.\n"
-        'import { rt as shared } from "../../runtime/runtime.js";\n'
-        f"export const rt = {{ ...shared{''.join(', ' + c for c in caps)} }};\n", encoding="utf-8")
+    if not by_runs:
+        (gen / f"{atom}-test-runtime.ts").write_text(
+            "// A shim the build writes: the generated tests' runtime, pointed at the render's runtime (AI-built),\n"
+            "// with each bound the page declares at the page's own default.\n"
+            'import { rt as shared } from "../../runtime/runtime.js";\n'
+            f"export const rt = {{ ...shared{''.join(', ' + c for c in caps)} }};\n", encoding="utf-8")
     # Hydra names a module's file by its namespace, so a dash in the page's name is an underscore there
     mod = atom.replace("-", "_")
     model_src, seam_src, service_src, store_src = f"{mod}.ts", f"{mod}_seam.ts", f"{mod}_service.ts", f"{mod}_store.ts"
-    for f in (model_src, seam_src, service_src, f"{atom}.test.ts", store_src):
+    for f in (model_src, seam_src, service_src, store_src) if by_runs else (model_src, seam_src, service_src, f"{atom}.test.ts", store_src):
         if not (gen / f).exists():
             raise SystemExit(f"stop: the built dir holds no {f}")
     note = "A file the build writes beside the generated module (lowering-task.md, the design's name); never edited."
     (d / f"{atom}.model.ts").write_text(f"// {note}\nexport * from \"./gen/{mod}.js\";\n", encoding="utf-8")
     (d / f"{atom}.service.ts").write_text(f"// {note}\nexport * from \"./gen/{mod}_service.js\";\n"
                                           f"export type * from \"./gen/{mod}_seam.js\";\n", encoding="utf-8")
-    (d / f"{atom}.test.ts").write_text(f"// {note} It runs the generated tests.\nimport \"./gen/{atom}.test.js\";\n",
-                                       encoding="utf-8")
+    if not by_runs:
+        (d / f"{atom}.test.ts").write_text(f"// {note} It runs the generated tests.\nimport \"./gen/{atom}.test.js\";\n",
+                                           encoding="utf-8")
     (d / f"{atom}.store.ts").write_text(f"// {note}\nexport * from \"./gen/{store_src[:-3]}.js\";\n", encoding="utf-8")
     # the generated service run through the store's runner: what the generated tests import under GRACE_STORE
     fns = re.findall(r"^export function (\w+) ", (gen / service_src).read_text(encoding="utf-8"), re.M)
@@ -211,6 +220,12 @@ def main(argv: list[str]) -> int:
         f"const s = stored({{ service, table, plans{tables} }}, Object.keys(plans));\n"
         + "".join(f"export const {fn} = s[{json.dumps(fn.rstrip('_'))}];\n" for fn in fns), encoding="utf-8")
 
+    if by_runs:
+        # the page's rows, one test each, through the service, table and read plans just written beside it
+        tests, stops = GT.gen_atom_runs(page, d)
+        if stops:
+            raise SystemExit("stop: " + "; ".join(stops))
+        (d / f"{atom}.test.ts").write_text(tests, encoding="utf-8")
     src = f"library/atoms/{page.name}"
     head = [f"Built from {src} at {pin} by tools/grace/emit_demo.py; never edited."]
     must = [("Must", [f"Be built from {src} at {pin} and never edited: change the pattern and build again."])]

@@ -490,6 +490,11 @@ class Lowering:
                 rec(self.read_t, read, "What the transaction read and the host injected for one call"),
                 event, write]
 
+    def string_cap_binds_every_input(self) -> bool:
+        """Whether the page's Term string cap says it bounds every string input, so that one of them malformed includes
+        one over the cap (Idempotency Result Memo: `the bound on every string input's length`)."""
+        return "string cap" in self.bounds and "every string input" in self.lx.terms.get("string cap", "")
+
     def input_type(self, inp: str) -> dict:
         """An input's type: a field's declared type where it is bytes or an integer (lower_types.field_type), else
         text, as every input of Task's and List's."""
@@ -1303,6 +1308,14 @@ class Lowering:
                 v = self.value(of, label, env)
                 return prim("logic.and", prim("logic.not", app(project(self.rt_t, "isBlank", V("rt")), v)),
                             app(project(self.rt_t, "isMalformed", V("rt")), v))
+            elif d["predicate"] == "malformed" and of["shape"] == "input" and self.string_cap_binds_every_input():
+                # `IF the key is malformed` on a page whose Term string cap bounds every string input (Idempotency
+                # Result Memo Operation 1, 2): malformed is the runtime's well-formed test, or a length over the string
+                # cap (Shared vocabulary Term malformed: `over a cap`, Execution Contract Input 2)
+                v = self.value(of, label, env)
+                # (the length is asked of a string only: an input that is no string is malformed and is not measured)
+                return if_else(app(project(self.rt_t, "isMalformed", V("rt")), v), {"literal": {"boolean": True}},
+                               prim("ordering.gt", prim("strings.length", v), project(self.rt_t, "stringCap", V("rt"))))
             elif d["predicate"] == "malformed":
                 piece = "isMalformed"
             else:

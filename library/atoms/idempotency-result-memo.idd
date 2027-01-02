@@ -353,9 +353,77 @@ NOTE: composing patterns — none yet.
 
 ## Example
 
-### A payment sent twice, then a day later
+A run is one call on the memos of Before (none where there are none). A memo is written as its values between brackets, in the order of the fields: `(memo id, key, request digest, result, kept instant, memo end)`; the memos of a cell are joined by `; `. Now is the clock reading of the call, `2026-12-16T12:00:00Z`; an instant is now, `now + <n> seconds` or `now - <n> seconds`; an input the call leaves out is `omitted`. The host supplies a memo id for every [Keep Result] call, `the new memo id`. After is the memos the store then holds, or `unchanged`. A request digest stands here as the word the deployment's digest mechanism gives the call, `d1` for one payment and `d2` for another.
 
-With the memo window at 24 hours: at 09:00 a caller sends a payment with the key `k1`. The app's action calls `read_result("k1", "d1")`, which answers none, makes the charge `c7`, and calls `keep_result("k1", "d1", "c7")`, which keeps the memo end at 09:00 the next day and answers the memo id `m-77`, all in one app action; the charge record keeps `m-77`. The connection drops before the caller hears back, so at 09:01 it sends the payment again with `k1`: `read_result("k1", "d1")` answers kept, `c7`, and the app answers `c7` and makes no second charge. Had the app charged again without reading, its `keep_result("k1", "d1", "c8")` would answer already-settled, and its app action, the second charge with it, would commit nothing. At 09:02 a buggy client sends a different amount under `k1`: `read_result("k1", "d2")` answers mismatch, and the app charges nothing. Had the deployment restarted at 10:00 with a memo window of 1 hour, the memo kept at 09:00 would still end at 09:00 the next day. The next day at 09:00 the window has passed: `read_result("k1", "d1")` answers none, and a payment under `k1` is a new payment; the week after, `read_memo("m-77")` still answers found. `keep_result("", "d1", "c7")` answers invalid-request and keeps nothing.
+The runs of keep result, with no setting:
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| none | `keep_result("k1", "d1", "c7")` | the new memo id | (the new memo id, k1, d1, c7, now, now + 86400 seconds) |
+| (m_77, k1, d1, c7, now - 60 seconds, now + 86340 seconds) | `keep_result("k2", "d1", "c8")` | the new memo id | (m_77, k1, d1, c7, now - 60 seconds, now + 86340 seconds); (the new memo id, k2, d1, c8, now, now + 86400 seconds) |
+| (m_77, k1, d1, c7, now - 60 seconds, now + 86340 seconds) | `keep_result("k1", "d1", "c8")` | already-settled | unchanged |
+| (m_77, k1, d1, c7, now - 60 seconds, now + 86340 seconds) | `keep_result("k1", "d2", "c8")` | already-settled | unchanged |
+| (m_77, k1, d1, c7, now - 86399 seconds, now + 1 second) | `keep_result("k1", "d1", "c8")` | already-settled | unchanged |
+| (m_77, k1, d1, c7, now - 86400 seconds, now) | `keep_result("k1", "d2", "c8")` | m_77 | (m_77, k1, d2, c8, now, now + 86400 seconds) |
+| (m_77, k1, d1, c7, now - 604800 seconds, now - 518400 seconds) | `keep_result("k1", "d1", "c7")` | m_77 | (m_77, k1, d1, c7, now, now + 86400 seconds) |
+| (m_77, k1, d1, c7, now - 604800 seconds, now - 518400 seconds); (m_78, k2, d1, c9, now - 60 seconds, now + 86340 seconds) | `keep_result("k1", "d1", "c8")` | m_77 | (m_77, k1, d1, c8, now, now + 86400 seconds); (m_78, k2, d1, c9, now - 60 seconds, now + 86340 seconds) |
+| (m_77, k1, d1, c7, now - 60 seconds, now + 86340 seconds) | `keep_result("K1", "d1", "c7")` | the new memo id | (m_77, k1, d1, c7, now - 60 seconds, now + 86340 seconds); (the new memo id, K1, d1, c7, now, now + 86400 seconds) |
+| none | `keep_result(a string at the cap, "d1", a string at the cap)` | the new memo id | (the new memo id, a string at the cap, d1, a string at the cap, now, now + 86400 seconds) |
+| none | `keep_result("", "d1", "c7")` | invalid-request | unchanged |
+| none | `keep_result("  ", "d1", "c7")` | invalid-request | unchanged |
+| none | `keep_result(omitted, "d1", "c7")` | invalid-request | unchanged |
+| none | `keep_result("k1", "", "c7")` | invalid-request | unchanged |
+| none | `keep_result("k1", omitted, "c7")` | invalid-request | unchanged |
+| none | `keep_result("k1", "d1", "")` | invalid-request | unchanged |
+| none | `keep_result("k1", "d1", omitted)` | invalid-request | unchanged |
+| none | `keep_result(a string one over the cap, "d1", "c7")` | invalid-request | unchanged |
+| none | `keep_result("k1", a string one over the cap, "c7")` | invalid-request | unchanged |
+| none | `keep_result("k1", "d1", a string one over the cap)` | invalid-request | unchanged |
+| none | `keep_result(an ill-formed string, "d1", "c7")` | invalid-request | unchanged |
+| none | `keep_result("k1", not a string, "c7")` | invalid-request | unchanged |
+| (m_77, k1, d1, c7, now - 60 seconds, now + 86340 seconds) | `keep_result("k1", "d1", "")` | invalid-request | unchanged |
+
+The runs of keep result, with memo window 3600:
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| none | `keep_result("k1", "d1", "c7")` | the new memo id | (the new memo id, k1, d1, c7, now, now + 3600 seconds) |
+| (m_77, k1, d1, c7, now - 7200 seconds, now + 79200 seconds) | `keep_result("k1", "d1", "c8")` | already-settled | unchanged |
+
+The runs of read result, with no setting:
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| none | `read_result("k1", "d1")` | none | unchanged |
+| (m_77, k1, d1, c7, now - 60 seconds, now + 86340 seconds) | `read_result("k1", "d1")` | kept(c7) | unchanged |
+| (m_77, k1, d1, c7, now - 120 seconds, now + 86280 seconds) | `read_result("k1", "d2")` | mismatch | unchanged |
+| (m_77, k1, d1, c7, now - 60 seconds, now + 86340 seconds) | `read_result("k2", "d1")` | none | unchanged |
+| (m_77, k1, d1, c7, now - 60 seconds, now + 86340 seconds); (m_78, k2, d1, c9, now - 60 seconds, now + 86340 seconds) | `read_result("k2", "d1")` | kept(c9) | unchanged |
+| (m_77, k1, d1, c7, now - 86399 seconds, now + 1 second) | `read_result("k1", "d1")` | kept(c7) | unchanged |
+| (m_77, k1, d1, c7, now - 86400 seconds, now) | `read_result("k1", "d1")` | none | unchanged |
+| (m_77, k1, d1, c7, now - 86400 seconds, now) | `read_result("k1", "d2")` | none | unchanged |
+| (m_77, k1, d1, c7, now - 60 seconds, now + 86340 seconds) | `read_result("", "d1")` | invalid-request | unchanged |
+| (m_77, k1, d1, c7, now - 60 seconds, now + 86340 seconds) | `read_result("k1", "  ")` | invalid-request | unchanged |
+| (m_77, k1, d1, c7, now - 60 seconds, now + 86340 seconds) | `read_result(a string one over the cap, "d1")` | invalid-request | unchanged |
+| (m_77, k1, d1, c7, now - 60 seconds, now + 86340 seconds) | `read_result("k1", an ill-formed string)` | invalid-request | unchanged |
+
+The runs of read result, with memo window 3600:
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| (m_77, k1, d1, c7, now - 7200 seconds, now + 79200 seconds) | `read_result("k1", "d1")` | kept(c7) | unchanged |
+
+The runs of read memo, with no setting:
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| (m_77, k1, d1, c7, now - 60 seconds, now + 86340 seconds) | `read_memo("m_77")` | found | unchanged |
+| (m_77, k1, d1, c7, now - 604800 seconds, now - 518400 seconds) | `read_memo("m_77")` | found | unchanged |
+| (m_77, k1, d1, c7, now - 60 seconds, now + 86340 seconds) | `read_memo("m_99")` | none | unchanged |
+| (m_77, k1, d1, c7, now - 60 seconds, now + 86340 seconds) | `read_memo("k1")` | none | unchanged |
+| (m_77, k1, d1, c7, now - 60 seconds, now + 86340 seconds) | `read_memo("")` | none | unchanged |
+| none | `read_memo(a string one over the cap)` | none | unchanged |
+| none | `read_memo(an ill-formed string)` | none | unchanged |
 
 ## Source
 
