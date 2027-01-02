@@ -38,7 +38,7 @@ The render has not run, so no finding or preference yet; they come with the buil
 ## AI-built
 
     ai-built: runtime/runtime.ts rt.isBlank (GRACE-lang Term blank) · form: a lowering of GRACE-lang's Term blank (White_Space code points) to a predicate · replace when: its lowering exists
-    ai-built: runtime/runtime.ts rt.isMalformed (Execution Contract Input 1, Input 2 where the runtime holds a string cap) · form: a lowering of Input 1's well-formed text, and Input 2's cap on a string, to a predicate · replace when: its lowering exists
+    ai-built: runtime/runtime.ts rt.isMalformed (Execution Contract Input 1) · form: a lowering of Input 1's well-formed text to a predicate · replace when: its lowering exists
     ai-built: runtime/runtime.ts rt.normalize (Term description; Description 1, 2, 3, 8 (the description policy)) · form: a lowering of the description policy: trim by Term blank, then normal form C (Term normal form C, Unicode 16.0) · replace when: its lowering exists
     ai-built: runtime/runtime.ts rt.descriptionCap (Term description cap; Capability requirement 5) · form: a bound read from the deployment's declarations · replace when: its lowering exists
     ai-built: runtime/runtime.ts rt.noteCap (Task: Term note cap; Capability requirement 6) · form: a bound read from the deployment's declarations, at the page's default (4096 code points) · replace when: its lowering exists

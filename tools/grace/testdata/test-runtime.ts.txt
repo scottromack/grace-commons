@@ -38,13 +38,9 @@ const VALID_EMAIL = /^[a-zA-Z0-9.!#$%&'*+\/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9
 export const rt = {
   // GRACE-lang Term blank: absent, empty, or White_Space only
   isBlank: blank,
-  // Execution Contract Input 1 and Input 3: no string, or text that is not well-formed (a lone surrogate); and, where the
-  // runtime it is called on holds a string cap, a string over it (Term malformed, over a cap: Input 2)
-  isMalformed(this: any, s: string) {
-    return typeof s !== "string" ||
-      /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(s) ||
-      (typeof this?.stringCap === "number" && [...s].length > this.stringCap);
-  },
+  // Execution Contract Input 1 and Input 3: no string, or text that is not well-formed (a lone surrogate)
+  isMalformed: (s: string) => typeof s !== "string" ||
+    /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(s),
   // the description policy (Term description): trim, then normal form C
   normalize: (s: string) => s.trim().normalize("NFC"),
   descriptionCap: 1024,

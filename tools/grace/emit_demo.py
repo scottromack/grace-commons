@@ -45,8 +45,7 @@ import gen_tests as GT  # noqa: E402
 # The runtime pieces (Runtime in the seam), each with the form that would replace it.
 PIECES = [
     ("isBlank", "GRACE-lang Term blank", "a lowering of GRACE-lang's Term blank (White_Space code points) to a predicate"),
-    ("isMalformed", "Execution Contract Input 1, Input 2 where the runtime holds a string cap",
-     "a lowering of Input 1's well-formed text, and Input 2's cap on a string, to a predicate"),
+    ("isMalformed", "Execution Contract Input 1", "a lowering of Input 1's well-formed text to a predicate"),
     ("normalize", "Term description; Description 1, 2, 3, 8 (the description policy)",
      "a lowering of the description policy: trim by Term blank, then normal form C (Term normal form C, Unicode 16.0)"),
     ("descriptionCap", "Term description cap; Capability requirement 5", "a bound read from the deployment's declarations"),

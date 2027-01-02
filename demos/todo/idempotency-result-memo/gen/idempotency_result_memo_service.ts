@@ -11,6 +11,7 @@ import * as $mod_core_lib_lists from "./core/overlay/typescript/lib/lists.js";
 import * as $mod_core_lib_logic from "./core/overlay/typescript/lib/logic.js";
 import * as $mod_core_lib_optionals from "./core/overlay/typescript/lib/optionals.js";
 import * as $mod_core_lib_ordering from "./core/overlay/typescript/lib/ordering.js";
+import * as $mod_core_lib_strings from "./core/overlay/typescript/lib/strings.js";
 
 /**
  * Keep Result (keep_result): Operation 1 (guard, invalid-request); Operation 2 (guard, invalid-request); Identity 2 (the lookup by the key, which Invariant's `MUST NOT share` keeps to one); Operation 3 (effect, record: where the lookup by the key finds none, one new memo carrying each value the rule names); Operation 4 (effect, set: where the memo found has its window passed, the fields the rule names, every other as it stands); Operation 12 (guard, already-settled: where the memo found has its window yet to pass, no write); Operation 6 (answer: the memo id of the memo recorded or re-kept); answer: memo id (Keep Result's signature block)
@@ -23,14 +24,29 @@ export function keepResult (
   result: string) : any {
   return $mod_core_lib_logic.ifElse (
     $mod_core_lib_logic.or (
-      $mod_core_lib_logic.or ($mod_core_lib_logic.or (rt.isBlank (key), rt.isMalformed (key)), rt.isBlank (requestDigest)),
-      rt.isMalformed (requestDigest)),
+      $mod_core_lib_logic.or (
+        $mod_core_lib_logic.or (
+          rt.isBlank (key),
+          $mod_core_lib_logic.ifElse (
+            rt.isMalformed (key),
+            () => true,
+            () => $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (key), rt.stringCap))),
+        rt.isBlank (requestDigest)),
+      $mod_core_lib_logic.ifElse (
+        rt.isMalformed (requestDigest),
+        () => true,
+        () => $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (requestDigest), rt.stringCap))),
     () => ({
       tag : "left",
       value : ({
         tag : "invalidRequest"} as any)} as any),
     () => $mod_core_lib_logic.ifElse (
-      $mod_core_lib_logic.or (rt.isBlank (result), rt.isMalformed (result)),
+      $mod_core_lib_logic.or (
+        rt.isBlank (result),
+        $mod_core_lib_logic.ifElse (
+          rt.isMalformed (result),
+          () => true,
+          () => $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (result), rt.stringCap))),
       () => ({
         tag : "left",
         value : ({
@@ -108,8 +124,18 @@ export function readResult (
   requestDigest: string) : any {
   return $mod_core_lib_logic.ifElse (
     $mod_core_lib_logic.or (
-      $mod_core_lib_logic.or ($mod_core_lib_logic.or (rt.isBlank (key), rt.isMalformed (key)), rt.isBlank (requestDigest)),
-      rt.isMalformed (requestDigest)),
+      $mod_core_lib_logic.or (
+        $mod_core_lib_logic.or (
+          rt.isBlank (key),
+          $mod_core_lib_logic.ifElse (
+            rt.isMalformed (key),
+            () => true,
+            () => $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (key), rt.stringCap))),
+        rt.isBlank (requestDigest)),
+      $mod_core_lib_logic.ifElse (
+        rt.isMalformed (requestDigest),
+        () => true,
+        () => $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (requestDigest), rt.stringCap))),
     () => ({
       tag : "left",
       value : ({
