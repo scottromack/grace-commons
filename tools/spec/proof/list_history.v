@@ -18,7 +18,7 @@ Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdl
 From Stdlib Require Import micromega.Lia.
 Require Import grace.spec_tree grace.spec_interp grace.spec_data meaning_i reading writes answers theorems.
 Require meaning bridge the_two_theorems lits.
-Require Import wf_link stores_kept answered_total judge_new.
+Require Import wf_link writes_link stores_kept answered_total judge_new.
 Import ListNotations. Open Scope string_scope. Open Scope Z_scope.
 Definition lst : Spec := grace.spec_data.List.
 Definition rules := spec_rules lst.
@@ -406,7 +406,7 @@ Theorem shape_of_interpret : forall h st c ans ws, interpret lst h c st = Outcom
 Proof.
   intros h st c ans ws H. destruct (interpret_answered h st c ans ws H) as [cx [Er [Ef Hw]]].
   destruct (read_facts h st c cx Er) as [Hr [Hd [Hs [Hal [Hin [Hn Hact]]]]]].
-  assert (RKc : ReplKeeps cx) by exact (repl_keeps_of_check lst h st c cx list_passes_the_check Er Ef).
+  assert (RKc : ReplKeeps cx) by exact (repl_keeps_of_check lst h st c cx (clear_of_read lst h st c cx list_passes_the_check Er) Er Ef).
   rewrite <- Hw. rewrite writesOf_split, (eff_flat cx Hr). destruct (repl_part cx Hr RKc) as [Rp|[s0 [t [Ra [Rh Rp]]]]]; rewrite Rp.
   - (* no replacement *)
     destruct Hact as [Ha|[Ha|[Ha|Ha]]]; destruct A_facts as [F0 [F1 [F2 F3]]]; rewrite Ha in Hn.

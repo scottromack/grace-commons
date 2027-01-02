@@ -210,6 +210,8 @@ Definition WfMeant (cx : Ctx) : Prop :=
   (forall x, In (Rule_PRun (Run_RDo x)) (ctx_rules cx) -> unmeant_eff (rDoArgs_eff x) = true -> on_action cx (rDoArgs_a x) = false) /\
   (forall l, In (Rule_PLat l) (ctx_rules cx) -> on_action cx (pLatArgs_a l) = false).
 Definition WfCall (cx : Ctx) : Prop := WfRefusals cx /\ WfWrites cx /\ WfAnswers cx /\ WfCover cx /\ WfMeant cx.
+(* the call at hand is well-formed (its action's points of the check are none, wf_link.v); of every call of a spec, WfSpec *)
+Definition WfAt (sp : Spec) (h : Host) (st : list Stored) (c : Call) : Prop := forall cx, read_call sp h st c = Some cx -> WfCall cx.
 Definition WfSpec (sp : Spec) : Prop := forall h st c cx, read_call sp h st c = Some cx -> WfCall cx.
 
 Lemma Hpay_of : forall cx, WfWrites cx -> Hpay cx.
@@ -286,13 +288,17 @@ Proof.
 Qed.
 
 (* THE FIRST THEOREM: for a spec the check passes, the interpreter keeps every run rule, on every host, every snapshot and every call. *)
-Theorem interpreter_keeps_every_rule : forall sp, WfSpec sp -> keeps_every_rule sp (fun h st c => interpret sp h c st).
+Theorem interpreter_keeps_every_rule_at : forall sp h st c, WfAt sp h st c -> kept sp h st c (interpret sp h c st) = true.
 Proof.
-  intros sp Wf h st c. unfold kept. destruct (read_call sp h st c) as [cx|] eqn:Er.
-  - rewrite (interpret_some sp h c st cx Er). pose proof (Wf h st c cx Er) as W.
+  intros sp h st c Wf. unfold kept. destruct (read_call sp h st c) as [cx|] eqn:Er.
+  - rewrite (interpret_some sp h c st cx Er). pose proof (Wf cx Er) as W.
     apply andb_true_intro. split; [apply forallb_forall; intros ru Hin; apply (rule_kept cx W ru Hin)|apply lines_kept, W].
   - rewrite (interpret_none sp h c st Er). reflexivity.
 Qed.
+Print Assumptions interpreter_keeps_every_rule_at.
+
+Theorem interpreter_keeps_every_rule : forall sp, WfSpec sp -> keeps_every_rule sp (fun h st c => interpret sp h c st).
+Proof. intros sp Wf h st c. exact (interpreter_keeps_every_rule_at sp h st c (Wf h st c)). Qed.
 Print Assumptions interpreter_keeps_every_rule.
 
 (* THE SECOND THEOREM: for a spec the check passes, a build that keeps every run rule gives the interpreter's outcome on every call: the same
@@ -310,14 +316,14 @@ Proof.
   intros cx o H. unfold keeps_lines in H. apply andb_prop in H. destruct H as [H H3]. apply andb_prop in H. destruct H as [H1 H2]. auto.
 Qed.
 
-Theorem keeping_every_rule_gives_the_interpreters_outcome : forall sp, WfSpec sp -> forall (b : Build), keeps_every_rule sp b ->
-  forall h st c, same_outcome sp h st c (b h st c) (interpret sp h c st) = true.
+Theorem an_outcome_that_keeps_every_rule_gives_the_interpreters_at : forall sp h st c, WfAt sp h st c -> forall o,
+  kept sp h st c o = true -> same_outcome sp h st c o (interpret sp h c st) = true.
 Proof.
-  intros sp Wf b Hb h st c. pose proof (Hb h st c) as Hk. unfold same_outcome.
+  intros sp h st c Wf o Hk. unfold same_outcome.
   destruct (read_call sp h st c) as [cx|] eqn:Er.
-  - rewrite (interpret_some sp h c st cx Er). pose proof (Wf h st c cx Er) as W. destruct W as [Wr [Ww [Wa [Wcv Wm]]]].
+  - rewrite (interpret_some sp h c st cx Er). pose proof (Wf cx Er) as W. destruct W as [Wr [Ww [Wa [Wcv Wm]]]].
     destruct (kept_parts sp h st c _ cx Er Hk) as [Hrules Hlines]. destruct (lines_parts _ _ Hlines) as [Hrl [Hwn Hao]].
-    destruct (b h st c) as [w|a|u] eqn:Eb.
+    destruct o as [w|a|u] eqn:Eb.
     + unfold run_cx. rewrite (refused_agree cx w Hrl). apply eqb_reflx_str.
     + assert (Hno : forall w, Outcome_Answered a <> Outcome_Refused w) by (intros w H; discriminate).
       pose proof (unrefused_agree cx _ Hno Hrl) as Hu. rewrite (run_cx_none cx Hu).
@@ -331,4 +337,9 @@ Proof.
       unfold oI in *. destruct (answerOf cx (writesOf cx)) as [ans|]; [discriminate Hc|reflexivity].
   - rewrite (interpret_none sp h c st Er). unfold kept in Hk. rewrite Er in Hk. rewrite Hk. reflexivity.
 Qed.
+Print Assumptions an_outcome_that_keeps_every_rule_gives_the_interpreters_at.
+
+Theorem keeping_every_rule_gives_the_interpreters_outcome : forall sp, WfSpec sp -> forall (b : Build), keeps_every_rule sp b ->
+  forall h st c, same_outcome sp h st c (b h st c) (interpret sp h c st) = true.
+Proof. intros sp Wf b Hb h st c. exact (an_outcome_that_keeps_every_rule_gives_the_interpreters_at sp h st c (Wf h st c) _ (Hb h st c)). Qed.
 Print Assumptions keeping_every_rule_gives_the_interpreters_outcome.

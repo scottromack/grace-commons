@@ -6,6 +6,7 @@
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool hydra.lib.base.
 Require Import grace.spec_tree grace.spec_interp grace.spec_check grace.spec_data theorems main wf_link.
 Require meaning.
+Require Import meaning_i iface writes_link.
 Import ListNotations.
 
 (* what the check says of a spec: it finds nothing wrong *)
@@ -30,6 +31,30 @@ Proof.
   intros sp Hc b Hb h st c. apply (an_outcome_that_keeps_every_run_rule_is_the_interpreters sp Hc h st c (b h st c)). apply Hb.
 Qed.
 Print Assumptions a_build_that_keeps_every_run_rule_gives_the_interpreters_outcome.
+
+(* AT ONE CALL (step 3 of `spec-first: [Revoke] of Credential has its meaning, and both theorems are said of it`): the two theorems need of a call no
+   more than that the check finds no point of the call's own action. A spec on which the check finds a point of another action keeps the run rules
+   of the calls of an action it finds none of, and a build that keeps them gives the interpreter's outcome there. *)
+Definition the_action_of_the_call_passes_the_check (sp : Spec) (h : Host) (st : list Stored) (c : Call) : Prop :=
+  forall cx, read_call sp h st c = Some cx -> ActClear sp (ctx_act cx).
+
+Lemma the_call_of_a_spec_the_check_passes : forall sp, passes_the_check sp -> forall h st c, the_action_of_the_call_passes_the_check sp h st c.
+Proof. intros sp Hc h st c cx Hr. exact (clear_of_read sp h st c cx Hc Hr). Qed.
+
+Lemma wf_at_of_the_call : forall sp h st c, the_action_of_the_call_passes_the_check sp h st c -> WfAt sp h st c.
+Proof. intros sp h st c Hc cx Hr. exact (wf_of_clear sp h st c cx (Hc cx Hr) Hr). Qed.
+
+(* FIRST, at one call *)
+Theorem the_interpreter_keeps_every_run_rule_at : forall sp h st c, the_action_of_the_call_passes_the_check sp h st c ->
+  meaning.kept sp h st c (interpret sp h c st) = true.
+Proof. intros sp h st c Hc. exact (interpreter_keeps_every_rule_in_the_contracts_words_at sp h st c (wf_at_of_the_call sp h st c Hc)). Qed.
+Print Assumptions the_interpreter_keeps_every_run_rule_at.
+
+(* SECOND, at one call *)
+Theorem an_outcome_that_keeps_every_run_rule_is_the_interpreters_at : forall sp h st c, the_action_of_the_call_passes_the_check sp h st c -> forall o,
+  meaning.kept sp h st c o = true -> meaning.same_outcome sp h st c o (interpret sp h c st) = true.
+Proof. intros sp h st c Hc o Hk. exact (kept_outcome_is_the_interpreters_at sp h st c (wf_at_of_the_call sp h st c Hc) o Hk). Qed.
+Print Assumptions an_outcome_that_keeps_every_run_rule_is_the_interpreters_at.
 
 (* List *)
 Theorem list_interpreter_keeps_every_run_rule : meaning.keeps_every_rule grace.spec_data.List (fun h st c => interpret grace.spec_data.List h c st).

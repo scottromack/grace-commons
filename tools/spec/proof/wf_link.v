@@ -26,10 +26,10 @@ Proof.
   cbn [snd]. cbn iota. unfold hydra.core.lib.logic.ifElse. rewrite Ha. left. reflexivity.
 Qed.
 
-Lemma meant_of_check : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx -> WfMeant cx.
+Lemma meant_of_check : forall sp h st c cx, ActClear sp (ctx_act cx) -> read_call sp h st c = Some cx -> WfMeant cx.
 Proof.
   intros sp h st c cx Hc Hr. destruct (read_call_ctx sp h st c cx Hr) as [Hd [Hru [Ha _]]].
-  pose proof (check_action sp _ Hc Ha) as CA.
+  pose proof Hc as CA; unfold ActClear in CA.
   assert (Hin_check : forall n, In (Build_Problem "form-without-a-meaning" (actDecl_name (ctx_act cx)) [n] []) (newFormPoints (declsOf sp) (actDecl_name (ctx_act cx)) (spec_rules sp)) -> False).
   { intros n Hq. assert (Hq2 : In (Build_Problem "form-without-a-meaning" (actDecl_name (ctx_act cx)) [n] []) (checkAction (declsOf sp) (spec_rules sp) (ctx_act cx) (infosOf (declsOf sp) (spec_rules sp)))).
     { unfold checkAction. unfold hydra.core.lib.lists.concat2. rewrite !in_app_iff. tauto. }
@@ -45,13 +45,18 @@ Qed.
 
 Print Assumptions meant_of_check.
 
-Theorem wf_of_check : forall sp, check sp = [] -> WfSpec sp.
+(* the call's own action is clear: the call is well-formed (its rules have their meanings, its answers are one, its writes and refusals are in their places) *)
+Theorem wf_of_clear : forall sp h st c cx, ActClear sp (ctx_act cx) -> read_call sp h st c = Some cx -> WfCall cx.
 Proof.
-  intros sp Hc h st c cx Hr.
+  intros sp h st c cx K Hr.
   pose proof (hexcl sp h st c cx Hr) as Hx.
-  destruct (writes_link sp h st c cx Hc Hr Hx) as [Lr Ww].
-  exact (conj Lr (conj Ww (conj (answers_link sp h st c cx Hc Hr Hx) (conj (cover_of_check sp Hc h st c cx Hr) (meant_of_check sp h st c cx Hc Hr))))).
+  destruct (writes_link sp h st c cx K Hr Hx) as [Lr Ww].
+  exact (conj Lr (conj Ww (conj (answers_link sp h st c cx K Hr Hx) (conj (cover_of_check sp h st c cx K Hr) (meant_of_check sp h st c cx K Hr))))).
 Qed.
+Print Assumptions wf_of_clear.
+
+Theorem wf_of_check : forall sp, check sp = [] -> WfSpec sp.
+Proof. intros sp Hc h st c cx Hr. exact (wf_of_clear sp h st c cx (clear_of_read sp h st c cx Hc Hr) Hr). Qed.
 Print Assumptions wf_of_check.
 
 (* List passes the check by computing, so it is well-formed *)

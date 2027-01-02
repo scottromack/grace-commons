@@ -31,26 +31,30 @@ Proof.
    rewrite forallb_forall in Hk; rewrite <- bridge.keeps_rule_is; apply Hk, Hin).
 Qed.
 
-Lemma kept_is_i : forall sp, WfSpec sp -> forall h st c o, meaning.kept sp h st c o = true -> meaning_i.kept sp h st c o = true.
+Lemma kept_is_i : forall sp h st c, WfAt sp h st c -> forall o, meaning.kept sp h st c o = true -> meaning_i.kept sp h st c o = true.
 Proof.
-  intros sp Wf h st c o Hk. rewrite bridge.kept_is. rewrite Hk.
-  destruct (meaning_i.read_call sp h st c) as [cx|] eqn:Er; [|reflexivity]. destruct (Wf h st c cx Er) as [_ [_ [_ [Wcv _]]]].
+  intros sp h st c Wf o Hk. rewrite bridge.kept_is. rewrite Hk.
+  destruct (meaning_i.read_call sp h st c) as [cx|] eqn:Er; [|reflexivity]. destruct (Wf cx Er) as [_ [_ [_ [Wcv _]]]].
   rewrite (answers_only_derived sp h st c o cx Er Wcv Hk). reflexivity.
 Qed.
 
-Theorem interpreter_keeps_every_rule_in_the_contracts_words : forall sp, WfSpec sp -> meaning.keeps_every_rule sp (fun h st c => interpret sp h c st).
+Theorem interpreter_keeps_every_rule_in_the_contracts_words_at : forall sp h st c, WfAt sp h st c -> meaning.kept sp h st c (interpret sp h c st) = true.
 Proof.
-  intros sp Wf h st c. pose proof (interpreter_keeps_every_rule sp Wf h st c) as H. rewrite bridge.kept_is in H.
+  intros sp h st c Wf. pose proof (interpreter_keeps_every_rule_at sp h st c Wf) as H. rewrite bridge.kept_is in H.
   apply andb_prop in H. exact (proj1 H).
 Qed.
+Print Assumptions interpreter_keeps_every_rule_in_the_contracts_words_at.
+
+Theorem interpreter_keeps_every_rule_in_the_contracts_words : forall sp, WfSpec sp -> meaning.keeps_every_rule sp (fun h st c => interpret sp h c st).
+Proof. intros sp Wf h st c. exact (interpreter_keeps_every_rule_in_the_contracts_words_at sp h st c (Wf h st c)). Qed.
 Print Assumptions interpreter_keeps_every_rule_in_the_contracts_words.
 
-Lemma call_outcome_i : forall sp, WfSpec sp -> forall h st c o, meaning_i.kept sp h st c o = true ->
+Lemma call_outcome_i : forall sp h st c, WfAt sp h st c -> forall o, meaning_i.kept sp h st c o = true ->
   meaning_i.same_outcome sp h st c o (interpret sp h c st) = true.
 Proof.
-  intros sp Wf h st c o Hk. unfold same_outcome.
+  intros sp h st c Wf o Hk. unfold same_outcome.
   destruct (read_call sp h st c) as [cx|] eqn:Er.
-  - rewrite (interpret_some sp h c st cx Er). pose proof (Wf h st c cx Er) as W. destruct W as [Wr [Ww [Wa [Wcv Wm]]]].
+  - rewrite (interpret_some sp h c st cx Er). pose proof (Wf cx Er) as W. destruct W as [Wr [Ww [Wa [Wcv Wm]]]].
     destruct (kept_parts sp h st c _ cx Er Hk) as [Hrules Hlines]. destruct (lines_parts _ _ Hlines) as [Hrl [Hwn Hao]].
     destruct o as [w|a|u].
     + unfold run_cx. rewrite (refused_agree cx w Hrl). apply eqb_reflx_str.
@@ -67,11 +71,16 @@ Proof.
   - rewrite (interpret_none sp h c st Er). unfold kept in Hk. rewrite Er in Hk. rewrite Hk. reflexivity.
 Qed.
 
-Theorem kept_outcome_is_the_interpreters : forall sp, WfSpec sp -> forall h st c o,
+Theorem kept_outcome_is_the_interpreters_at : forall sp h st c, WfAt sp h st c -> forall o,
   meaning.kept sp h st c o = true -> meaning.same_outcome sp h st c o (interpret sp h c st) = true.
 Proof.
-  intros sp Wf h st c o Hk. rewrite bridge.same_outcome_is. apply call_outcome_i; [exact Wf|]. apply kept_is_i; assumption.
+  intros sp h st c Wf o Hk. rewrite bridge.same_outcome_is. apply call_outcome_i; [exact Wf|]. apply kept_is_i; assumption.
 Qed.
+Print Assumptions kept_outcome_is_the_interpreters_at.
+
+Theorem kept_outcome_is_the_interpreters : forall sp, WfSpec sp -> forall h st c o,
+  meaning.kept sp h st c o = true -> meaning.same_outcome sp h st c o (interpret sp h c st) = true.
+Proof. intros sp Wf h st c o Hk. exact (kept_outcome_is_the_interpreters_at sp h st c (Wf h st c) o Hk). Qed.
 Print Assumptions kept_outcome_is_the_interpreters.
 
 Theorem keeping_every_rule_gives_the_interpreters_outcome_in_the_contracts_words : forall sp, WfSpec sp -> forall (b : meaning.Build),

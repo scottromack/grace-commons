@@ -71,17 +71,6 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ the check, taken apart *)
-Lemma check_action : forall sp a, check sp = [] -> In a (decls_acts (declsOf sp)) ->
-  checkAction (declsOf sp) (spec_rules sp) a (infosOf (declsOf sp) (spec_rules sp)) = [].
-Proof.
-  intros sp a H Ha. unfold check in H. cbv zeta in H. unfold hydra.core.lib.lists.concat2, hydra.core.lib.lists.bind in H.
-  apply app_eq_nil in H. destruct H as [H _].
-  destruct (checkAction (declsOf sp) (spec_rules sp) a (infosOf (declsOf sp) (spec_rules sp))) as [|x t] eqn:E; [reflexivity|].
-  exfalso. assert (Hin : In x (List.flat_map (fun a0 => checkAction (declsOf sp) (spec_rules sp) a0 (infosOf (declsOf sp) (spec_rules sp))) (decls_acts (declsOf sp)))).
-  { apply in_flat_map. exists a. split; [exact Ha|]. rewrite E. left. reflexivity. }
-  rewrite H in Hin. contradiction.
-Qed.
-
 Lemma in_filter_ak : forall (infos : list RInfo) act k i, In i infos -> rInfo_action i = act -> rInfo_kind i = k ->
   In i (hydra.core.lib.lists.filter (fun r => hydra.core.lib.logic.and (eqStr (rInfo_action r) act) (eqStr (rInfo_kind r) k)) infos).
 Proof.
@@ -258,6 +247,10 @@ Proof.
   exact (conj eq_refl (conj eq_refl (conj Hi (conj He eq_refl)))).
 Qed.
 
+(* the whole check finds nothing: so it finds nothing of the action a call reads *)
+Lemma clear_of_read : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx -> ActClear sp (ctx_act cx).
+Proof. intros sp h st c cx Hc Hr. destruct (read_call_ctx sp h st c cx Hr) as [_ [_ [Ha _]]]. exact (check_clear sp _ Hc Ha). Qed.
+
 (* the points of the call's action that are empty where the check is *)
 Definition Pts (cx : Ctx) : Prop :=
   writePoints (actDecl_name (ctx_act cx)) (infosOf (ctx_decls cx) (ctx_rules cx)) = [] /\
@@ -266,10 +259,10 @@ Definition Pts (cx : Ctx) : Prop :=
 Lemma nil_sub : forall {A} (L M : list A), M = [] -> (forall x, In x L -> In x M) -> L = [].
 Proof. intros A L M H Hs. destruct L as [|x t]; [reflexivity|]. exfalso. specialize (Hs x (or_introl eq_refl)). rewrite H in Hs. contradiction. Qed.
 
-Lemma pts_of_check : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx -> Pts cx.
+Lemma pts_of_check : forall sp h st c cx, ActClear sp (ctx_act cx) -> read_call sp h st c = Some cx -> Pts cx.
 Proof.
   intros sp h st c cx Hc Hr. destruct (read_call_ctx sp h st c cx Hr) as [Hd [Hru [Ha [_ _]]]].
-  pose proof (check_action sp _ Hc Ha) as CA. unfold Pts. rewrite Hd, Hru. split.
+  pose proof Hc as CA; unfold ActClear in CA. unfold Pts. rewrite Hd, Hru. split.
   - eapply nil_sub; [exact CA|]. intros x Hx. unfold checkAction. unfold hydra.core.lib.lists.concat2. rewrite !in_app_iff. tauto.
   - eapply nil_sub; [exact CA|]. intros x Hx. unfold checkAction. unfold hydra.core.lib.lists.concat2. rewrite !in_app_iff. tauto.
 Qed.
@@ -618,10 +611,10 @@ Definition Pts_names (cx : Ctx) : Prop :=
   offLinePoints (ctx_act cx) (infosOf (ctx_decls cx) (ctx_rules cx)) = [] /\
   undeclaredPoints (ctx_decls cx) (ctx_act cx) (infosOf (ctx_decls cx) (ctx_rules cx)) = [].
 
-Lemma names_of_check : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx -> Pts_names cx.
+Lemma names_of_check : forall sp h st c cx, ActClear sp (ctx_act cx) -> read_call sp h st c = Some cx -> Pts_names cx.
 Proof.
   intros sp h st c cx Hc Hr. destruct (read_call_ctx sp h st c cx Hr) as [Hd [Hru [Ha [_ _]]]].
-  pose proof (check_action sp _ Hc Ha) as CA. unfold Pts_names. rewrite Hd, Hru. split.
+  pose proof Hc as CA; unfold ActClear in CA. unfold Pts_names. rewrite Hd, Hru. split.
   - eapply nil_sub; [exact CA|]. intros x Hx. unfold checkAction. unfold hydra.core.lib.lists.concat2. rewrite !in_app_iff. tauto.
   - eapply nil_sub; [exact CA|]. intros x Hx. unfold checkAction. unfold hydra.core.lib.lists.concat2. rewrite !in_app_iff. tauto.
 Qed.
@@ -675,7 +668,7 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ the link *)
-Theorem writes_link : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx -> Hexcl cx ->
+Theorem writes_link : forall sp h st c cx, ActClear sp (ctx_act cx) -> read_call sp h st c = Some cx -> Hexcl cx ->
   (forall x w, In (Rule_PRun (Run_RDo x)) (ctx_rules cx) -> rDoArgs_eff x = Eff_ERefuse w -> on_action cx (rDoArgs_a x) = true ->
      exists j, In j (places cx) /\ rfs_name cx j = w) /\ WfWrites cx.
 Proof.

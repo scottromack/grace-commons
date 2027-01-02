@@ -218,7 +218,7 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ the theorem *)
-Theorem answers_cover : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx ->
+Theorem answers_cover : forall sp h st c cx, ActClear sp (ctx_act cx) -> read_call sp h st c = Some cx ->
   exists q, In q (answer_rules cx) /\ fst q = true.
 Proof.
   intros sp h st c cx Hc Hrc. pose proof Hrc as Hrc0. unfold read_call in Hrc.
@@ -227,7 +227,7 @@ Proof.
   set (cx := Build_Ctx h (declsOf sp) (spec_rules sp) a (callInputs a (call_inputs c)) st (call_allocated c)) in *.
   assert (Hr : ctx_rules cx = spec_rules sp) by reflexivity. assert (Hd : ctx_decls cx = declsOf sp) by reflexivity.
   assert (Hact : In (ctx_act cx) (decls_acts (declsOf sp))) by exact Ha.
-  pose proof (check_answerPoints sp _ Hc Hact) as Hp.
+  pose proof (clear_answerPoints sp _ Hc) as Hp.
   destruct (answers_shape _ _ Hp (infos_sorted _ _)) as [[r [Hans [Hcan Hl]]]|[r0 [r1 [rest [Hans [Hcan Hunc]]]]]].
   - assert (Hin : In r (ans_of (actDecl_name (ctx_act cx)) (infosOf (declsOf sp) (spec_rules sp)))) by (rewrite Hans; left; reflexivity).
     destruct (ans_origin sp cx r Hr Hd Hin) as [n [u [Hu [Er [Hk Ho]]]]]. subst r.

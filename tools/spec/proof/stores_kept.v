@@ -145,7 +145,7 @@ Proof.
   destruct (read_call_facts sp h st c cx Hr) as [_ [Hru _]].
   assert (Hcf : carried_in cx (stored_rec q) f).
   { destruct Hf as [x [Hx [Hxr Hy]]]. exists x. rewrite Hru. split; [exact Hx|]. split; [rewrite <- Hrq; exact Hxr|exact Hy]. }
-  destruct (puts_carry cx Hw Hcar (gives_carry_of_check sp h st c cx Hc Hr Ef) (repl_keeps_of_check sp h st c cx Hc Hr Ef) q f Hq Hcf) as [v Hv].
+  destruct (puts_carry cx Hw Hcar (gives_carry_of_check sp h st c cx (clear_of_read sp h st c cx Hc Hr) Hr Ef) (repl_keeps_of_check sp h st c cx (clear_of_read sp h st c cx Hc Hr) Hr Ef) q f Hq Hcf) as [v Hv].
   exists v. rewrite Hcq. exact Hv.
 Qed.
 
@@ -216,5 +216,5 @@ Print Assumptions stores_kept.
 (* the corollary: a call of the spec is refused or answered after every such history *)
 Theorem answered_or_refused_after_history : forall sp, check sp = [] -> forall st, HistS sp st -> forall h c cx, read_call sp h st c = Some cx ->
   (exists w, run_cx cx = Outcome_Refused w) \/ (exists ans, run_cx cx = Outcome_Answered (Build_Answered ans (writesOf cx))).
-Proof. intros sp Hc st H h c cx Hr. exact (answered_or_refused sp Hc h st c cx Hr (stores_kept sp Hc st H)). Qed.
+Proof. intros sp Hc st H h c cx Hr. exact (answered_or_refused sp h st c cx (clear_of_read sp h st c cx Hc Hr) Hr (stores_kept sp Hc st H)). Qed.
 Print Assumptions answered_or_refused_after_history.

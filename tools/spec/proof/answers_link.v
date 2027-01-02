@@ -103,19 +103,10 @@ Proof.
   destruct (rInfo_canon r0), (rInfo_canon r1), (exclusive (rInfo_lits r0) (rInfo_lits r1)); simpl in P2, P3; try discriminate; auto.
 Qed.
 
-Lemma flat_map_nil_each : forall {A B} (f : A -> list B) l, flat_map f l = [] -> forall a, In a l -> f a = [].
-Proof.
-  intros A B f l H a Ha. destruct (f a) as [|x xs] eqn:E; [reflexivity|]. exfalso.
-  assert (In x (flat_map f l)) by (apply in_flat_map; exists a; split; [exact Ha|rewrite E; left; reflexivity]).
-  rewrite H in H0. exact H0.
-Qed.
-
-Lemma check_answerPoints : forall sp a, check sp = [] -> In a (decls_acts (declsOf sp)) ->
+Lemma clear_answerPoints : forall sp a, ActClear sp a ->
   answerPoints (actDecl_name a) (infosOf (declsOf sp) (spec_rules sp)) = [].
 Proof.
-  intros sp a H Ha. unfold check in H. cbv zeta in H. unfold hydra.core.lib.lists.concat2 in H. apply app_eq_nil in H. destruct H as [H _].
-  unfold hydra.core.lib.lists.bind in H. pose proof (flat_map_nil_each _ _ H a Ha) as H'. clear H. rename H' into H. cbv beta in H.
-  unfold checkAction in H. cbv zeta in H. unfold hydra.core.lib.lists.concat2 in H. apply app_eq_nil in H. destruct H as [H _]. exact H.
+  intros sp a H. unfold ActClear, checkAction in H. cbv zeta in H. unfold hydra.core.lib.lists.concat2 in H. apply app_eq_nil in H. destruct H as [H _]. exact H.
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ two answer rules at two places *)
@@ -128,14 +119,14 @@ Proof.
   destruct y as [v r f sr]. destruct v as [v|v]; destruct sr as [sr|sr]; simpl; repeat split; try reflexivity; intros H; discriminate H.
 Qed.
 
-Lemma excl_pair : forall (sp : Spec) (cx : Ctx), check sp = [] -> ctx_rules cx = spec_rules sp -> ctx_decls cx = declsOf sp ->
+Lemma excl_pair : forall (sp : Spec) (cx : Ctx), ActClear sp (ctx_act cx) -> ctx_rules cx = spec_rules sp -> ctx_decls cx = declsOf sp ->
   In (ctx_act cx) (decls_acts (declsOf sp)) -> Hexcl cx ->
   forall i j u1 u2, (i < j)%nat -> nth_error (ctx_rules cx) i = Some (Rule_PRun u1) -> nth_error (ctx_rules cx) j = Some (Rule_PRun u2) ->
     is_ans u1 = true -> is_ans u2 = true -> on_action cx (run_act u1) = true -> on_action cx (run_act u2) = true ->
     rule_holds cx u1 = false \/ rule_holds cx u2 = false.
 Proof.
   intros sp cx Hc Hr Hd Ha Hx i j u1 u2 Hij H1 H2 K1 K2 O1 O2.
-  pose proof (check_answerPoints sp _ Hc Ha) as Hp. rewrite <- Hd, <- Hr in Hp.
+  pose proof (clear_answerPoints sp _ Hc) as Hp. rewrite <- Hd, <- Hr in Hp.
   pose proof (infos_in (ctx_decls cx) (ctx_rules cx) i u1 H1) as I1. pose proof (infos_in (ctx_decls cx) (ctx_rules cx) j u2 H2) as I2.
   destruct (runInfo_fields (ctx_decls cx) (Z.of_nat i + 1) u1) as [F1a [F1b F1c]]. destruct (runInfo_fields (ctx_decls cx) (Z.of_nat j + 1) u2) as [F2a [F2b F2c]].
   pose proof O1 as O1'. pose proof O2 as O2'. unfold on_action in O1, O2. rewrite <- eqStr_spec in O1, O2.
@@ -168,7 +159,7 @@ Proof.
   split; [exact Hn|]. split; [reflexivity|]. split; [simpl; rewrite Ee; reflexivity|]. split; [exact Ha|]. split; [simpl; rewrite Ee; exact Hf|]. split; [exact Ee|]. reflexivity.
 Qed.
 
-Theorem answers_link : forall sp h st c cx, check sp = [] -> read_call sp h st c = Some cx -> Hexcl cx -> WfAnswers cx.
+Theorem answers_link : forall sp h st c cx, ActClear sp (ctx_act cx) -> read_call sp h st c = Some cx -> Hexcl cx -> WfAnswers cx.
 Proof.
   intros sp h st c cx Hc Hrc Hx. unfold read_call in Hrc.
   destruct (List.find (fun a => String.eqb (actDecl_name a) (call_action c)) (decls_acts (declsOf sp))) as [a|] eqn:Hf; [|discriminate].
