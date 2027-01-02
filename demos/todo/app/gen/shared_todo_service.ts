@@ -4298,7 +4298,7 @@ export function finishSignUpOverEntries (
 }
 
 /**
- * invite: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Actor Identity's Read Actor (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); refuse (App answer 8); refuse (App answer 31); call Actor Identity's Read Actor (Invitation's key need of actor id that pairs inviters and accepters, Bonds Key 22); call List's Read List (Invitation's key need of list id that pairs invitations, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Invitation's key need of list id that pairs invitations, Bonds Key 22)); call Profile's Find By Email (the invite row); call Actor Identity's Mint Actor Id (the invite row); call Invitation's Initiate (the invite row); call Notification's Create (the invite row); call list Ordering's Place Item (the invite row, Bond instance 7); answer (the invite row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * invite: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Actor Identity's Read Actor (App check 43); refuse (App check 43); call Permissions's Permitted (Term need permission); refuse (Term need permission, App answer 33); refuse (App answer 10); refuse (App answer 10); refuse (App answer 10); refuse (App answer 8); refuse (App answer 31); call Actor Identity's Read Actor (Invitation's key need of actor id that pairs inviters and accepters, Bonds Key 22); call List's Read List (Invitation's key need of list id that pairs invitations, Bonds Key 22); refuse (Bonds Key 24, Execution Contract Refusal 3 (Invitation's key need of list id that pairs invitations, Bonds Key 22)); call Idempotency Result Memo's Read Result (the invite row); answer if (App answer 40); refuse (App answer 39); call Profile's Find By Email (the invite row); call Actor Identity's Mint Actor Id (the invite row); call Invitation's Initiate (the invite row); call Notification's Create (the invite row); call list Ordering's Place Item (the invite row, Bond instance 7); call Idempotency Result Memo's Keep Result (the invite row); answer (the invite row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function inviteOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -4403,19 +4403,21 @@ export function inviteOverEntries (
                         carries : ({
                           tag : "none"} as any)}} as any),
                     () => $mod_core_lib_logic.ifElse (
-                      $mod_core_lib_logic.or (
-                        $mod_core_lib_logic.or (
-                          rt.isBlank (rt.normalizedEmail (rt.field ("email", input))),
-                          $mod_core_lib_logic.not (rt.inValidEmails (rt.normalizedEmail (rt.field ("email", input))))),
-                        rt.longerThan (rt.normalizedEmail (rt.field ("email", input)), 254)),
+                      $mod_core_lib_logic.and (
+                        $mod_core_lib_logic.not (rt.isAbsent (rt.field ("request key", input))),
+                        $mod_core_lib_logic.not (rt.isText (rt.field ("request key", input)))),
                       () => ({
                         tag : "refuse",
                         value : {
-                          code : "invalidEmail",
+                          code : "invalidRequest",
                           carries : ({
                             tag : "none"} as any)}} as any),
                       () => $mod_core_lib_logic.ifElse (
-                        rt.same (rt.domainOf (rt.normalizedEmail (rt.field ("email", input))), rt.text ("agent.invalid")),
+                        $mod_core_lib_logic.or (
+                          $mod_core_lib_logic.or (
+                            rt.isBlank (rt.normalizedEmail (rt.field ("email", input))),
+                            $mod_core_lib_logic.not (rt.inValidEmails (rt.normalizedEmail (rt.field ("email", input))))),
+                          rt.longerThan (rt.normalizedEmail (rt.field ("email", input)), 254)),
                         () => ({
                           tag : "refuse",
                           value : {
@@ -4423,57 +4425,350 @@ export function inviteOverEntries (
                             carries : ({
                               tag : "none"} as any)}} as any),
                         () => $mod_core_lib_logic.ifElse (
-                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 3),
+                          rt.same (rt.domainOf (rt.normalizedEmail (rt.field ("email", input))), rt.text ("agent.invalid")),
+                          () => ({
+                            tag : "refuse",
+                            value : {
+                              code : "invalidEmail",
+                              carries : ({
+                                tag : "none"} as any)}} as any),
                           () => $mod_core_lib_logic.ifElse (
-                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 4),
+                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 3),
                             () => $mod_core_lib_logic.ifElse (
-                              $mod_core_lib_equality.equal (
-                                rt.tagOf ($mod_core_lib_optionals.withDefault (
-                                  () => rt.nothing,
-                                  $mod_core_lib_lists.at (
-                                    0,
-                                    $mod_core_lib_optionals.withDefault (
-                                      () => ({
-                                        own : ([] as any),
-                                        kept : ([] as any)}),
-                                      $mod_core_lib_lists.at (4, entries)).own))),
-                                "none"),
-                              () => ({
-                                tag : "refuse",
-                                value : {
-                                  code : "notKnown",
-                                  carries : ({
-                                    tag : "none"} as any)}} as any),
+                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 4),
                               () => $mod_core_lib_logic.ifElse (
-                                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 5),
+                                $mod_core_lib_equality.equal (
+                                  rt.tagOf ($mod_core_lib_optionals.withDefault (
+                                    () => rt.nothing,
+                                    $mod_core_lib_lists.at (
+                                      0,
+                                      $mod_core_lib_optionals.withDefault (
+                                        () => ({
+                                          own : ([] as any),
+                                          kept : ([] as any)}),
+                                        $mod_core_lib_lists.at (4, entries)).own))),
+                                  "none"),
+                                () => ({
+                                  tag : "refuse",
+                                  value : {
+                                    code : "notKnown",
+                                    carries : ({
+                                      tag : "none"} as any)}} as any),
                                 () => $mod_core_lib_logic.ifElse (
-                                  $mod_core_lib_equality.equal (
-                                    rt.tagOf ($mod_core_lib_optionals.withDefault (
-                                      () => rt.nothing,
-                                      $mod_core_lib_lists.at (
-                                        0,
-                                        $mod_core_lib_optionals.withDefault (
-                                          () => ({
-                                            own : ([] as any),
-                                            kept : ([] as any)}),
-                                          $mod_core_lib_lists.at (5, entries)).own))),
-                                    "none"),
+                                  $mod_core_lib_logic.not (rt.isBlank (rt.field ("request key", input))),
                                   () => $mod_core_lib_logic.ifElse (
-                                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 6),
+                                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 5),
                                     () => $mod_core_lib_logic.ifElse (
-                                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 7),
+                                      $mod_core_lib_equality.equal (
+                                        rt.tagOf ($mod_core_lib_optionals.withDefault (
+                                          () => rt.nothing,
+                                          $mod_core_lib_lists.at (
+                                            0,
+                                            $mod_core_lib_optionals.withDefault (
+                                              () => ({
+                                                own : ([] as any),
+                                                kept : ([] as any)}),
+                                              $mod_core_lib_lists.at (5, entries)).own))),
+                                        "kept"),
+                                      () => ({
+                                        tag : "answer",
+                                        value : rt.arm ("ok")} as any),
                                       () => $mod_core_lib_logic.ifElse (
-                                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
+                                        $mod_core_lib_equality.equal (
+                                          rt.tagOf ($mod_core_lib_optionals.withDefault (
+                                            () => rt.nothing,
+                                            $mod_core_lib_lists.at (
+                                              0,
+                                              $mod_core_lib_optionals.withDefault (
+                                                () => ({
+                                                  own : ([] as any),
+                                                  kept : ([] as any)}),
+                                                $mod_core_lib_lists.at (5, entries)).own))),
+                                          "mismatch"),
+                                        () => ({
+                                          tag : "refuse",
+                                          value : {
+                                            code : "mismatch",
+                                            carries : ({
+                                              tag : "none"} as any)}} as any),
                                         () => $mod_core_lib_logic.ifElse (
-                                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 9),
-                                          () => ({
-                                            tag : "answer",
-                                            value : rt.arm ("ok")} as any),
+                                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 6),
+                                          () => $mod_core_lib_logic.ifElse (
+                                            $mod_core_lib_equality.equal (
+                                              rt.tagOf ($mod_core_lib_optionals.withDefault (
+                                                () => rt.nothing,
+                                                $mod_core_lib_lists.at (
+                                                  0,
+                                                  $mod_core_lib_optionals.withDefault (
+                                                    () => ({
+                                                      own : ([] as any),
+                                                      kept : ([] as any)}),
+                                                    $mod_core_lib_lists.at (6, entries)).own))),
+                                              "none"),
+                                            () => $mod_core_lib_logic.ifElse (
+                                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 7),
+                                              () => $mod_core_lib_logic.ifElse (
+                                                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
+                                                () => $mod_core_lib_logic.ifElse (
+                                                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 9),
+                                                  () => $mod_core_lib_logic.ifElse (
+                                                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 10),
+                                                    () => $mod_core_lib_logic.ifElse (
+                                                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 11),
+                                                      () => ({
+                                                        tag : "answer",
+                                                        value : rt.arm ("ok")} as any),
+                                                      () => ({
+                                                        tag : "make",
+                                                        value : [{
+                                                          atom : "Idempotency Result Memo",
+                                                          action : "Keep Result",
+                                                          args : [rt.join ([rt.field (
+                                                            "principalRef",
+                                                            rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                              () => rt.nothing,
+                                                              $mod_core_lib_lists.at (
+                                                                0,
+                                                                $mod_core_lib_optionals.withDefault (
+                                                                  () => ({
+                                                                    own : ([] as any),
+                                                                    kept : ([] as any)}),
+                                                                  $mod_core_lib_lists.at (0, entries)).own)))), rt.text (":"), rt.omitted ("request key", input)]), rt.field ("request digest", injected), rt.text ("ok")],
+                                                          answersRefusal : false,
+                                                          seam : rt.nothing}]} as any)),
+                                                    () => ({
+                                                      tag : "make",
+                                                      value : [{
+                                                        atom : "list Ordering",
+                                                        action : "Place Item",
+                                                        args : [rt.field (
+                                                          "principalRef",
+                                                          rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                            () => rt.nothing,
+                                                            $mod_core_lib_lists.at (
+                                                              0,
+                                                              $mod_core_lib_optionals.withDefault (
+                                                                () => ({
+                                                                  own : ([] as any),
+                                                                  kept : ([] as any)}),
+                                                                $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("list id", input)],
+                                                        answersRefusal : false,
+                                                        seam : rt.nothing}]} as any)),
+                                                  () => ({
+                                                    tag : "make",
+                                                    value : [{
+                                                      atom : "Notification",
+                                                      action : "Create",
+                                                      args : [$mod_core_lib_optionals.withDefault (
+                                                        () => rt.nothing,
+                                                        $mod_core_lib_lists.at (
+                                                          0,
+                                                          $mod_core_lib_optionals.withDefault (
+                                                            () => ({
+                                                              own : ([] as any),
+                                                              kept : ([] as any)}),
+                                                            $mod_core_lib_lists.at (7, entries)).own)), rt.text ("list invitation")],
+                                                      answersRefusal : false,
+                                                      seam : rt.nothing}]} as any)),
+                                                () => ({
+                                                  tag : "make",
+                                                  value : [{
+                                                    atom : "Invitation",
+                                                    action : "Initiate",
+                                                    args : [rt.field (
+                                                      "principalRef",
+                                                      rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                        () => rt.nothing,
+                                                        $mod_core_lib_lists.at (
+                                                          0,
+                                                          $mod_core_lib_optionals.withDefault (
+                                                            () => ({
+                                                              own : ([] as any),
+                                                              kept : ([] as any)}),
+                                                            $mod_core_lib_lists.at (0, entries)).own)))), rt.normalizedEmail (rt.field ("email", input)), rt.field ("list id", input), rt.join ([rt.field ("list id", input), rt.text (":member")]), rt.nothing],
+                                                    answersRefusal : false,
+                                                    seam : rt.record (["allocatedInvitationToken"], [rt.field ("invitation token", injected)])}]} as any)),
+                                              () => ({
+                                                tag : "make",
+                                                value : [{
+                                                  atom : "Actor Identity",
+                                                  action : "Mint Actor Id",
+                                                  args : [rt.nothing],
+                                                  answersRefusal : false,
+                                                  seam : rt.nothing}]} as any)),
+                                            () => $mod_core_lib_logic.ifElse (
+                                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 7),
+                                              () => $mod_core_lib_logic.ifElse (
+                                                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
+                                                () => $mod_core_lib_logic.ifElse (
+                                                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 9),
+                                                  () => $mod_core_lib_logic.ifElse (
+                                                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 10),
+                                                    () => ({
+                                                      tag : "answer",
+                                                      value : rt.arm ("ok")} as any),
+                                                    () => ({
+                                                      tag : "make",
+                                                      value : [{
+                                                        atom : "Idempotency Result Memo",
+                                                        action : "Keep Result",
+                                                        args : [rt.join ([rt.field (
+                                                          "principalRef",
+                                                          rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                            () => rt.nothing,
+                                                            $mod_core_lib_lists.at (
+                                                              0,
+                                                              $mod_core_lib_optionals.withDefault (
+                                                                () => ({
+                                                                  own : ([] as any),
+                                                                  kept : ([] as any)}),
+                                                                $mod_core_lib_lists.at (0, entries)).own)))), rt.text (":"), rt.omitted ("request key", input)]), rt.field ("request digest", injected), rt.text ("ok")],
+                                                        answersRefusal : false,
+                                                        seam : rt.nothing}]} as any)),
+                                                  () => ({
+                                                    tag : "make",
+                                                    value : [{
+                                                      atom : "list Ordering",
+                                                      action : "Place Item",
+                                                      args : [rt.field (
+                                                        "principalRef",
+                                                        rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                          () => rt.nothing,
+                                                          $mod_core_lib_lists.at (
+                                                            0,
+                                                            $mod_core_lib_optionals.withDefault (
+                                                              () => ({
+                                                                own : ([] as any),
+                                                                kept : ([] as any)}),
+                                                              $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("list id", input)],
+                                                      answersRefusal : false,
+                                                      seam : rt.nothing}]} as any)),
+                                                () => ({
+                                                  tag : "make",
+                                                  value : [{
+                                                    atom : "Notification",
+                                                    action : "Create",
+                                                    args : [rt.field (
+                                                      "actorId",
+                                                      rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                        () => rt.nothing,
+                                                        $mod_core_lib_lists.at (
+                                                          0,
+                                                          $mod_core_lib_optionals.withDefault (
+                                                            () => ({
+                                                              own : ([] as any),
+                                                              kept : ([] as any)}),
+                                                            $mod_core_lib_lists.at (6, entries)).own)))), rt.text ("list invitation")],
+                                                    answersRefusal : false,
+                                                    seam : rt.nothing}]} as any)),
+                                              () => ({
+                                                tag : "make",
+                                                value : [{
+                                                  atom : "Invitation",
+                                                  action : "Initiate",
+                                                  args : [rt.field (
+                                                    "principalRef",
+                                                    rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                      () => rt.nothing,
+                                                      $mod_core_lib_lists.at (
+                                                        0,
+                                                        $mod_core_lib_optionals.withDefault (
+                                                          () => ({
+                                                            own : ([] as any),
+                                                            kept : ([] as any)}),
+                                                          $mod_core_lib_lists.at (0, entries)).own)))), rt.normalizedEmail (rt.field ("email", input)), rt.field ("list id", input), rt.join ([rt.field ("list id", input), rt.text (":member")]), rt.nothing],
+                                                  answersRefusal : false,
+                                                  seam : rt.record (["allocatedInvitationToken"], [rt.field ("invitation token", injected)])}]} as any))),
                                           () => ({
                                             tag : "make",
                                             value : [{
-                                              atom : "list Ordering",
-                                              action : "Place Item",
+                                              atom : "Profile",
+                                              action : "Find By Email",
+                                              args : [rt.field ("email", input)],
+                                              answersRefusal : false,
+                                              seam : rt.nothing}]} as any)))),
+                                    () => ({
+                                      tag : "make",
+                                      value : [{
+                                        atom : "Idempotency Result Memo",
+                                        action : "Read Result",
+                                        args : [rt.join ([rt.field (
+                                          "principalRef",
+                                          rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                            () => rt.nothing,
+                                            $mod_core_lib_lists.at (
+                                              0,
+                                              $mod_core_lib_optionals.withDefault (
+                                                () => ({
+                                                  own : ([] as any),
+                                                  kept : ([] as any)}),
+                                                $mod_core_lib_lists.at (0, entries)).own)))), rt.text (":"), rt.omitted ("request key", input)]), rt.field ("request digest", injected)],
+                                        answersRefusal : false,
+                                        seam : rt.nothing}]} as any)),
+                                  () => $mod_core_lib_logic.ifElse (
+                                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 5),
+                                    () => $mod_core_lib_logic.ifElse (
+                                      $mod_core_lib_equality.equal (
+                                        rt.tagOf ($mod_core_lib_optionals.withDefault (
+                                          () => rt.nothing,
+                                          $mod_core_lib_lists.at (
+                                            0,
+                                            $mod_core_lib_optionals.withDefault (
+                                              () => ({
+                                                own : ([] as any),
+                                                kept : ([] as any)}),
+                                              $mod_core_lib_lists.at (5, entries)).own))),
+                                        "none"),
+                                      () => $mod_core_lib_logic.ifElse (
+                                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 6),
+                                        () => $mod_core_lib_logic.ifElse (
+                                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 7),
+                                          () => $mod_core_lib_logic.ifElse (
+                                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
+                                            () => $mod_core_lib_logic.ifElse (
+                                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 9),
+                                              () => ({
+                                                tag : "answer",
+                                                value : rt.arm ("ok")} as any),
+                                              () => ({
+                                                tag : "make",
+                                                value : [{
+                                                  atom : "list Ordering",
+                                                  action : "Place Item",
+                                                  args : [rt.field (
+                                                    "principalRef",
+                                                    rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                      () => rt.nothing,
+                                                      $mod_core_lib_lists.at (
+                                                        0,
+                                                        $mod_core_lib_optionals.withDefault (
+                                                          () => ({
+                                                            own : ([] as any),
+                                                            kept : ([] as any)}),
+                                                          $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("list id", input)],
+                                                  answersRefusal : false,
+                                                  seam : rt.nothing}]} as any)),
+                                            () => ({
+                                              tag : "make",
+                                              value : [{
+                                                atom : "Notification",
+                                                action : "Create",
+                                                args : [$mod_core_lib_optionals.withDefault (
+                                                  () => rt.nothing,
+                                                  $mod_core_lib_lists.at (
+                                                    0,
+                                                    $mod_core_lib_optionals.withDefault (
+                                                      () => ({
+                                                        own : ([] as any),
+                                                        kept : ([] as any)}),
+                                                      $mod_core_lib_lists.at (6, entries)).own)), rt.text ("list invitation")],
+                                                answersRefusal : false,
+                                                seam : rt.nothing}]} as any)),
+                                          () => ({
+                                            tag : "make",
+                                            value : [{
+                                              atom : "Invitation",
+                                              action : "Initiate",
                                               args : [rt.field (
                                                 "principalRef",
                                                 rt.valueOf ($mod_core_lib_optionals.withDefault (
@@ -4484,65 +4779,67 @@ export function inviteOverEntries (
                                                       () => ({
                                                         own : ([] as any),
                                                         kept : ([] as any)}),
-                                                      $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("list id", input)],
+                                                      $mod_core_lib_lists.at (0, entries)).own)))), rt.normalizedEmail (rt.field ("email", input)), rt.field ("list id", input), rt.join ([rt.field ("list id", input), rt.text (":member")]), rt.nothing],
+                                              answersRefusal : false,
+                                              seam : rt.record (["allocatedInvitationToken"], [rt.field ("invitation token", injected)])}]} as any)),
+                                        () => ({
+                                          tag : "make",
+                                          value : [{
+                                            atom : "Actor Identity",
+                                            action : "Mint Actor Id",
+                                            args : [rt.nothing],
+                                            answersRefusal : false,
+                                            seam : rt.nothing}]} as any)),
+                                      () => $mod_core_lib_logic.ifElse (
+                                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 6),
+                                        () => $mod_core_lib_logic.ifElse (
+                                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 7),
+                                          () => $mod_core_lib_logic.ifElse (
+                                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
+                                            () => ({
+                                              tag : "answer",
+                                              value : rt.arm ("ok")} as any),
+                                            () => ({
+                                              tag : "make",
+                                              value : [{
+                                                atom : "list Ordering",
+                                                action : "Place Item",
+                                                args : [rt.field (
+                                                  "principalRef",
+                                                  rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                    () => rt.nothing,
+                                                    $mod_core_lib_lists.at (
+                                                      0,
+                                                      $mod_core_lib_optionals.withDefault (
+                                                        () => ({
+                                                          own : ([] as any),
+                                                          kept : ([] as any)}),
+                                                        $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("list id", input)],
+                                                answersRefusal : false,
+                                                seam : rt.nothing}]} as any)),
+                                          () => ({
+                                            tag : "make",
+                                            value : [{
+                                              atom : "Notification",
+                                              action : "Create",
+                                              args : [rt.field (
+                                                "actorId",
+                                                rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                  () => rt.nothing,
+                                                  $mod_core_lib_lists.at (
+                                                    0,
+                                                    $mod_core_lib_optionals.withDefault (
+                                                      () => ({
+                                                        own : ([] as any),
+                                                        kept : ([] as any)}),
+                                                      $mod_core_lib_lists.at (5, entries)).own)))), rt.text ("list invitation")],
                                               answersRefusal : false,
                                               seam : rt.nothing}]} as any)),
                                         () => ({
                                           tag : "make",
                                           value : [{
-                                            atom : "Notification",
-                                            action : "Create",
-                                            args : [$mod_core_lib_optionals.withDefault (
-                                              () => rt.nothing,
-                                              $mod_core_lib_lists.at (
-                                                0,
-                                                $mod_core_lib_optionals.withDefault (
-                                                  () => ({
-                                                    own : ([] as any),
-                                                    kept : ([] as any)}),
-                                                  $mod_core_lib_lists.at (6, entries)).own)), rt.text ("list invitation")],
-                                            answersRefusal : false,
-                                            seam : rt.nothing}]} as any)),
-                                      () => ({
-                                        tag : "make",
-                                        value : [{
-                                          atom : "Invitation",
-                                          action : "Initiate",
-                                          args : [rt.field (
-                                            "principalRef",
-                                            rt.valueOf ($mod_core_lib_optionals.withDefault (
-                                              () => rt.nothing,
-                                              $mod_core_lib_lists.at (
-                                                0,
-                                                $mod_core_lib_optionals.withDefault (
-                                                  () => ({
-                                                    own : ([] as any),
-                                                    kept : ([] as any)}),
-                                                  $mod_core_lib_lists.at (0, entries)).own)))), rt.normalizedEmail (rt.field ("email", input)), rt.field ("list id", input), rt.join ([rt.field ("list id", input), rt.text (":member")]), rt.nothing],
-                                          answersRefusal : false,
-                                          seam : rt.record (["allocatedInvitationToken"], [rt.field ("invitation token", injected)])}]} as any)),
-                                    () => ({
-                                      tag : "make",
-                                      value : [{
-                                        atom : "Actor Identity",
-                                        action : "Mint Actor Id",
-                                        args : [rt.nothing],
-                                        answersRefusal : false,
-                                        seam : rt.nothing}]} as any)),
-                                  () => $mod_core_lib_logic.ifElse (
-                                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 6),
-                                    () => $mod_core_lib_logic.ifElse (
-                                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 7),
-                                      () => $mod_core_lib_logic.ifElse (
-                                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
-                                        () => ({
-                                          tag : "answer",
-                                          value : rt.arm ("ok")} as any),
-                                        () => ({
-                                          tag : "make",
-                                          value : [{
-                                            atom : "list Ordering",
-                                            action : "Place Item",
+                                            atom : "Invitation",
+                                            action : "Initiate",
                                             args : [rt.field (
                                               "principalRef",
                                               rt.valueOf ($mod_core_lib_optionals.withDefault (
@@ -4553,79 +4850,43 @@ export function inviteOverEntries (
                                                     () => ({
                                                       own : ([] as any),
                                                       kept : ([] as any)}),
-                                                    $mod_core_lib_lists.at (0, entries)).own)))), rt.field ("list id", input)],
+                                                    $mod_core_lib_lists.at (0, entries)).own)))), rt.normalizedEmail (rt.field ("email", input)), rt.field ("list id", input), rt.join ([rt.field ("list id", input), rt.text (":member")]), rt.nothing],
                                             answersRefusal : false,
-                                            seam : rt.nothing}]} as any)),
-                                      () => ({
-                                        tag : "make",
-                                        value : [{
-                                          atom : "Notification",
-                                          action : "Create",
-                                          args : [rt.field (
-                                            "actorId",
-                                            rt.valueOf ($mod_core_lib_optionals.withDefault (
-                                              () => rt.nothing,
-                                              $mod_core_lib_lists.at (
-                                                0,
-                                                $mod_core_lib_optionals.withDefault (
-                                                  () => ({
-                                                    own : ([] as any),
-                                                    kept : ([] as any)}),
-                                                  $mod_core_lib_lists.at (5, entries)).own)))), rt.text ("list invitation")],
-                                          answersRefusal : false,
-                                          seam : rt.nothing}]} as any)),
+                                            seam : rt.record (["allocatedInvitationToken"], [rt.field ("invitation token", injected)])}]} as any))),
                                     () => ({
                                       tag : "make",
                                       value : [{
-                                        atom : "Invitation",
-                                        action : "Initiate",
-                                        args : [rt.field (
-                                          "principalRef",
-                                          rt.valueOf ($mod_core_lib_optionals.withDefault (
-                                            () => rt.nothing,
-                                            $mod_core_lib_lists.at (
-                                              0,
-                                              $mod_core_lib_optionals.withDefault (
-                                                () => ({
-                                                  own : ([] as any),
-                                                  kept : ([] as any)}),
-                                                $mod_core_lib_lists.at (0, entries)).own)))), rt.normalizedEmail (rt.field ("email", input)), rt.field ("list id", input), rt.join ([rt.field ("list id", input), rt.text (":member")]), rt.nothing],
+                                        atom : "Profile",
+                                        action : "Find By Email",
+                                        args : [rt.field ("email", input)],
                                         answersRefusal : false,
-                                        seam : rt.record (["allocatedInvitationToken"], [rt.field ("invitation token", injected)])}]} as any))),
-                                () => ({
-                                  tag : "make",
-                                  value : [{
-                                    atom : "Profile",
-                                    action : "Find By Email",
-                                    args : [rt.field ("email", input)],
-                                    answersRefusal : false,
-                                    seam : rt.nothing}]} as any))),
+                                        seam : rt.nothing}]} as any)))),
+                              () => ({
+                                tag : "make",
+                                value : [{
+                                  atom : "List",
+                                  action : "Read List",
+                                  args : [rt.field ("list id", input)],
+                                  answersRefusal : false,
+                                  seam : rt.nothing}]} as any)),
                             () => ({
                               tag : "make",
                               value : [{
-                                atom : "List",
-                                action : "Read List",
-                                args : [rt.field ("list id", input)],
+                                atom : "Actor Identity",
+                                action : "Read Actor",
+                                args : [rt.field (
+                                  "principalRef",
+                                  rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                    () => rt.nothing,
+                                    $mod_core_lib_lists.at (
+                                      0,
+                                      $mod_core_lib_optionals.withDefault (
+                                        () => ({
+                                          own : ([] as any),
+                                          kept : ([] as any)}),
+                                        $mod_core_lib_lists.at (0, entries)).own))))],
                                 answersRefusal : false,
-                                seam : rt.nothing}]} as any)),
-                          () => ({
-                            tag : "make",
-                            value : [{
-                              atom : "Actor Identity",
-                              action : "Read Actor",
-                              args : [rt.field (
-                                "principalRef",
-                                rt.valueOf ($mod_core_lib_optionals.withDefault (
-                                  () => rt.nothing,
-                                  $mod_core_lib_lists.at (
-                                    0,
-                                    $mod_core_lib_optionals.withDefault (
-                                      () => ({
-                                        own : ([] as any),
-                                        kept : ([] as any)}),
-                                      $mod_core_lib_lists.at (0, entries)).own))))],
-                              answersRefusal : false,
-                              seam : rt.nothing}]} as any))))))),
+                                seam : rt.nothing}]} as any)))))))),
               () => ({
                 tag : "make",
                 value : [{
@@ -5042,7 +5303,7 @@ export function leaveListOverEntries (
 }
 
 /**
- * make agent: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Actor Identity's Read Actor (App check 43); refuse (App check 43); refuse (App answer 10); refuse (App answer 30); call Actor Identity's Read Actor (Permissions' key need of actor id that pairs grants, Bonds Key 22); call Actor Identity's Mint Actor Id (the make agent row); call Actor Identity's Read Actor (Profile's key need of actor id that pairs profiles, Bonds Key 22); call Profile's Create (the make agent row); call Permissions's Grant (the make agent row); answer (the make agent row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * make agent: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); call Actor Identity's Read Actor (App check 43); refuse (App check 43); refuse (App answer 10); refuse (App answer 10); refuse (App answer 30); call Actor Identity's Read Actor (Permissions' key need of actor id that pairs grants, Bonds Key 22); call Idempotency Result Memo's Read Result (the make agent row); answer if (App answer 40); refuse (App answer 39); call Actor Identity's Mint Actor Id (the make agent row); call Actor Identity's Read Actor (Profile's key need of actor id that pairs profiles, Bonds Key 22); call Profile's Create (the make agent row); call Permissions's Grant (the make agent row); call Idempotency Result Memo's Keep Result (the make agent row); answer (the make agent row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function makeAgentOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -5119,26 +5380,32 @@ export function makeAgentOverEntries (
                   carries : ({
                     tag : "none"} as any)}} as any),
               () => $mod_core_lib_logic.ifElse (
-                rt.isBlank (rt.trimmed (rt.field ("user name", input))),
+                $mod_core_lib_logic.and (
+                  $mod_core_lib_logic.not (rt.isAbsent (rt.field ("request key", input))),
+                  $mod_core_lib_logic.not (rt.isText (rt.field ("request key", input)))),
                 () => ({
                   tag : "refuse",
                   value : {
-                    code : "invalidUserName",
+                    code : "invalidRequest",
                     carries : ({
                       tag : "none"} as any)}} as any),
                 () => $mod_core_lib_logic.ifElse (
-                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 2),
+                  rt.isBlank (rt.trimmed (rt.field ("user name", input))),
+                  () => ({
+                    tag : "refuse",
+                    value : {
+                      code : "invalidUserName",
+                      carries : ({
+                        tag : "none"} as any)}} as any),
                   () => $mod_core_lib_logic.ifElse (
-                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 3),
+                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 2),
                     () => $mod_core_lib_logic.ifElse (
-                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 4),
+                      $mod_core_lib_logic.not (rt.isBlank (rt.field ("request key", input))),
                       () => $mod_core_lib_logic.ifElse (
-                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 5),
+                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 3),
                         () => $mod_core_lib_logic.ifElse (
-                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 6),
-                          () => ({
-                            tag : "answer",
-                            value : $mod_core_lib_optionals.withDefault (
+                          $mod_core_lib_equality.equal (
+                            rt.tagOf ($mod_core_lib_optionals.withDefault (
                               () => rt.nothing,
                               $mod_core_lib_lists.at (
                                 0,
@@ -5146,23 +5413,13 @@ export function makeAgentOverEntries (
                                   () => ({
                                     own : ([] as any),
                                     kept : ([] as any)}),
-                                  $mod_core_lib_lists.at (3, entries)).own))} as any),
+                                  $mod_core_lib_lists.at (3, entries)).own))),
+                            "kept"),
                           () => ({
-                            tag : "make",
-                            value : [{
-                              atom : "Permissions",
-                              action : "Grant",
-                              args : [rt.field (
-                                "principalRef",
-                                rt.valueOf ($mod_core_lib_optionals.withDefault (
-                                  () => rt.nothing,
-                                  $mod_core_lib_lists.at (
-                                    0,
-                                    $mod_core_lib_optionals.withDefault (
-                                      () => ({
-                                        own : ([] as any),
-                                        kept : ([] as any)}),
-                                      $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([$mod_core_lib_optionals.withDefault (
+                            tag : "answer",
+                            value : rt.field (
+                              "result",
+                              rt.valueOf ($mod_core_lib_optionals.withDefault (
                                 () => rt.nothing,
                                 $mod_core_lib_lists.at (
                                   0,
@@ -5170,39 +5427,265 @@ export function makeAgentOverEntries (
                                     () => ({
                                       own : ([] as any),
                                       kept : ([] as any)}),
-                                    $mod_core_lib_lists.at (3, entries)).own)), rt.text (":keeper")])],
+                                    $mod_core_lib_lists.at (3, entries)).own))))} as any),
+                          () => $mod_core_lib_logic.ifElse (
+                            $mod_core_lib_equality.equal (
+                              rt.tagOf ($mod_core_lib_optionals.withDefault (
+                                () => rt.nothing,
+                                $mod_core_lib_lists.at (
+                                  0,
+                                  $mod_core_lib_optionals.withDefault (
+                                    () => ({
+                                      own : ([] as any),
+                                      kept : ([] as any)}),
+                                    $mod_core_lib_lists.at (3, entries)).own))),
+                              "mismatch"),
+                            () => ({
+                              tag : "refuse",
+                              value : {
+                                code : "mismatch",
+                                carries : ({
+                                  tag : "none"} as any)}} as any),
+                            () => $mod_core_lib_logic.ifElse (
+                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 4),
+                              () => $mod_core_lib_logic.ifElse (
+                                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 5),
+                                () => $mod_core_lib_logic.ifElse (
+                                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 6),
+                                  () => $mod_core_lib_logic.ifElse (
+                                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 7),
+                                    () => $mod_core_lib_logic.ifElse (
+                                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
+                                      () => ({
+                                        tag : "answer",
+                                        value : $mod_core_lib_optionals.withDefault (
+                                          () => rt.nothing,
+                                          $mod_core_lib_lists.at (
+                                            0,
+                                            $mod_core_lib_optionals.withDefault (
+                                              () => ({
+                                                own : ([] as any),
+                                                kept : ([] as any)}),
+                                              $mod_core_lib_lists.at (4, entries)).own))} as any),
+                                      () => ({
+                                        tag : "make",
+                                        value : [{
+                                          atom : "Idempotency Result Memo",
+                                          action : "Keep Result",
+                                          args : [rt.join ([rt.field (
+                                            "principalRef",
+                                            rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                              () => rt.nothing,
+                                              $mod_core_lib_lists.at (
+                                                0,
+                                                $mod_core_lib_optionals.withDefault (
+                                                  () => ({
+                                                    own : ([] as any),
+                                                    kept : ([] as any)}),
+                                                  $mod_core_lib_lists.at (0, entries)).own)))), rt.text (":"), rt.omitted ("request key", input)]), rt.field ("request digest", injected), $mod_core_lib_optionals.withDefault (
+                                            () => rt.nothing,
+                                            $mod_core_lib_lists.at (
+                                              0,
+                                              $mod_core_lib_optionals.withDefault (
+                                                () => ({
+                                                  own : ([] as any),
+                                                  kept : ([] as any)}),
+                                                $mod_core_lib_lists.at (4, entries)).own))],
+                                          answersRefusal : false,
+                                          seam : rt.nothing}]} as any)),
+                                    () => ({
+                                      tag : "make",
+                                      value : [{
+                                        atom : "Permissions",
+                                        action : "Grant",
+                                        args : [rt.field (
+                                          "principalRef",
+                                          rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                            () => rt.nothing,
+                                            $mod_core_lib_lists.at (
+                                              0,
+                                              $mod_core_lib_optionals.withDefault (
+                                                () => ({
+                                                  own : ([] as any),
+                                                  kept : ([] as any)}),
+                                                $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([$mod_core_lib_optionals.withDefault (
+                                          () => rt.nothing,
+                                          $mod_core_lib_lists.at (
+                                            0,
+                                            $mod_core_lib_optionals.withDefault (
+                                              () => ({
+                                                own : ([] as any),
+                                                kept : ([] as any)}),
+                                              $mod_core_lib_lists.at (4, entries)).own)), rt.text (":keeper")])],
+                                        answersRefusal : false,
+                                        seam : rt.nothing}]} as any)),
+                                  () => ({
+                                    tag : "make",
+                                    value : [{
+                                      atom : "Profile",
+                                      action : "Create",
+                                      args : [$mod_core_lib_optionals.withDefault (
+                                        () => rt.nothing,
+                                        $mod_core_lib_lists.at (
+                                          0,
+                                          $mod_core_lib_optionals.withDefault (
+                                            () => ({
+                                              own : ([] as any),
+                                              kept : ([] as any)}),
+                                            $mod_core_lib_lists.at (4, entries)).own)), rt.join ([$mod_core_lib_optionals.withDefault (
+                                        () => rt.nothing,
+                                        $mod_core_lib_lists.at (
+                                          0,
+                                          $mod_core_lib_optionals.withDefault (
+                                            () => ({
+                                              own : ([] as any),
+                                              kept : ([] as any)}),
+                                            $mod_core_lib_lists.at (4, entries)).own)), rt.text ("@"), rt.text ("agent.invalid")]), rt.field ("user name", input)],
+                                      answersRefusal : false,
+                                      seam : rt.nothing}]} as any)),
+                                () => ({
+                                  tag : "make",
+                                  value : [{
+                                    atom : "Actor Identity",
+                                    action : "Read Actor",
+                                    args : [$mod_core_lib_optionals.withDefault (
+                                      () => rt.nothing,
+                                      $mod_core_lib_lists.at (
+                                        0,
+                                        $mod_core_lib_optionals.withDefault (
+                                          () => ({
+                                            own : ([] as any),
+                                            kept : ([] as any)}),
+                                          $mod_core_lib_lists.at (4, entries)).own))],
+                                    answersRefusal : false,
+                                    seam : rt.nothing}]} as any)),
+                              () => ({
+                                tag : "make",
+                                value : [{
+                                  atom : "Actor Identity",
+                                  action : "Mint Actor Id",
+                                  args : [rt.text ("ai")],
+                                  answersRefusal : false,
+                                  seam : rt.nothing}]} as any)))),
+                        () => ({
+                          tag : "make",
+                          value : [{
+                            atom : "Idempotency Result Memo",
+                            action : "Read Result",
+                            args : [rt.join ([rt.field (
+                              "principalRef",
+                              rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                () => rt.nothing,
+                                $mod_core_lib_lists.at (
+                                  0,
+                                  $mod_core_lib_optionals.withDefault (
+                                    () => ({
+                                      own : ([] as any),
+                                      kept : ([] as any)}),
+                                    $mod_core_lib_lists.at (0, entries)).own)))), rt.text (":"), rt.omitted ("request key", input)]), rt.field ("request digest", injected)],
+                            answersRefusal : false,
+                            seam : rt.nothing}]} as any)),
+                      () => $mod_core_lib_logic.ifElse (
+                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 3),
+                        () => $mod_core_lib_logic.ifElse (
+                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 4),
+                          () => $mod_core_lib_logic.ifElse (
+                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 5),
+                            () => $mod_core_lib_logic.ifElse (
+                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 6),
+                              () => ({
+                                tag : "answer",
+                                value : $mod_core_lib_optionals.withDefault (
+                                  () => rt.nothing,
+                                  $mod_core_lib_lists.at (
+                                    0,
+                                    $mod_core_lib_optionals.withDefault (
+                                      () => ({
+                                        own : ([] as any),
+                                        kept : ([] as any)}),
+                                      $mod_core_lib_lists.at (3, entries)).own))} as any),
+                              () => ({
+                                tag : "make",
+                                value : [{
+                                  atom : "Permissions",
+                                  action : "Grant",
+                                  args : [rt.field (
+                                    "principalRef",
+                                    rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                      () => rt.nothing,
+                                      $mod_core_lib_lists.at (
+                                        0,
+                                        $mod_core_lib_optionals.withDefault (
+                                          () => ({
+                                            own : ([] as any),
+                                            kept : ([] as any)}),
+                                          $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([$mod_core_lib_optionals.withDefault (
+                                    () => rt.nothing,
+                                    $mod_core_lib_lists.at (
+                                      0,
+                                      $mod_core_lib_optionals.withDefault (
+                                        () => ({
+                                          own : ([] as any),
+                                          kept : ([] as any)}),
+                                        $mod_core_lib_lists.at (3, entries)).own)), rt.text (":keeper")])],
+                                  answersRefusal : false,
+                                  seam : rt.nothing}]} as any)),
+                            () => ({
+                              tag : "make",
+                              value : [{
+                                atom : "Profile",
+                                action : "Create",
+                                args : [$mod_core_lib_optionals.withDefault (
+                                  () => rt.nothing,
+                                  $mod_core_lib_lists.at (
+                                    0,
+                                    $mod_core_lib_optionals.withDefault (
+                                      () => ({
+                                        own : ([] as any),
+                                        kept : ([] as any)}),
+                                      $mod_core_lib_lists.at (3, entries)).own)), rt.join ([$mod_core_lib_optionals.withDefault (
+                                  () => rt.nothing,
+                                  $mod_core_lib_lists.at (
+                                    0,
+                                    $mod_core_lib_optionals.withDefault (
+                                      () => ({
+                                        own : ([] as any),
+                                        kept : ([] as any)}),
+                                      $mod_core_lib_lists.at (3, entries)).own)), rt.text ("@"), rt.text ("agent.invalid")]), rt.field ("user name", input)],
+                                answersRefusal : false,
+                                seam : rt.nothing}]} as any)),
+                          () => ({
+                            tag : "make",
+                            value : [{
+                              atom : "Actor Identity",
+                              action : "Read Actor",
+                              args : [$mod_core_lib_optionals.withDefault (
+                                () => rt.nothing,
+                                $mod_core_lib_lists.at (
+                                  0,
+                                  $mod_core_lib_optionals.withDefault (
+                                    () => ({
+                                      own : ([] as any),
+                                      kept : ([] as any)}),
+                                    $mod_core_lib_lists.at (3, entries)).own))],
                               answersRefusal : false,
                               seam : rt.nothing}]} as any)),
                         () => ({
                           tag : "make",
                           value : [{
-                            atom : "Profile",
-                            action : "Create",
-                            args : [$mod_core_lib_optionals.withDefault (
-                              () => rt.nothing,
-                              $mod_core_lib_lists.at (
-                                0,
-                                $mod_core_lib_optionals.withDefault (
-                                  () => ({
-                                    own : ([] as any),
-                                    kept : ([] as any)}),
-                                  $mod_core_lib_lists.at (3, entries)).own)), rt.join ([$mod_core_lib_optionals.withDefault (
-                              () => rt.nothing,
-                              $mod_core_lib_lists.at (
-                                0,
-                                $mod_core_lib_optionals.withDefault (
-                                  () => ({
-                                    own : ([] as any),
-                                    kept : ([] as any)}),
-                                  $mod_core_lib_lists.at (3, entries)).own)), rt.text ("@"), rt.text ("agent.invalid")]), rt.field ("user name", input)],
+                            atom : "Actor Identity",
+                            action : "Mint Actor Id",
+                            args : [rt.text ("ai")],
                             answersRefusal : false,
-                            seam : rt.nothing}]} as any)),
-                      () => ({
-                        tag : "make",
-                        value : [{
-                          atom : "Actor Identity",
-                          action : "Read Actor",
-                          args : [$mod_core_lib_optionals.withDefault (
+                            seam : rt.nothing}]} as any))),
+                    () => ({
+                      tag : "make",
+                      value : [{
+                        atom : "Actor Identity",
+                        action : "Read Actor",
+                        args : [rt.field (
+                          "principalRef",
+                          rt.valueOf ($mod_core_lib_optionals.withDefault (
                             () => rt.nothing,
                             $mod_core_lib_lists.at (
                               0,
@@ -5210,35 +5693,9 @@ export function makeAgentOverEntries (
                                 () => ({
                                   own : ([] as any),
                                   kept : ([] as any)}),
-                                $mod_core_lib_lists.at (3, entries)).own))],
-                          answersRefusal : false,
-                          seam : rt.nothing}]} as any)),
-                    () => ({
-                      tag : "make",
-                      value : [{
-                        atom : "Actor Identity",
-                        action : "Mint Actor Id",
-                        args : [rt.text ("ai")],
+                                $mod_core_lib_lists.at (0, entries)).own))))],
                         answersRefusal : false,
-                        seam : rt.nothing}]} as any)),
-                  () => ({
-                    tag : "make",
-                    value : [{
-                      atom : "Actor Identity",
-                      action : "Read Actor",
-                      args : [rt.field (
-                        "principalRef",
-                        rt.valueOf ($mod_core_lib_optionals.withDefault (
-                          () => rt.nothing,
-                          $mod_core_lib_lists.at (
-                            0,
-                            $mod_core_lib_optionals.withDefault (
-                              () => ({
-                                own : ([] as any),
-                                kept : ([] as any)}),
-                              $mod_core_lib_lists.at (0, entries)).own))))],
-                      answersRefusal : false,
-                      seam : rt.nothing}]} as any))))),
+                        seam : rt.nothing}]} as any)))))),
           () => ({
             tag : "make",
             value : [{
@@ -5268,7 +5725,7 @@ export function makeAgentOverEntries (
 }
 
 /**
- * make list: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); refuse (App answer 10); call List's Make List (the make list row); call Actor Identity's Read Actor (the make list row); call Permissions's Read (the make list row); call Permissions's Grant (the make list row); call Permissions's Grant (the make list row); call Actor Identity's Read Actor (Permissions' key need of actor id that pairs grants, Bonds Key 22); call Permissions's Grant (the make list row, App check 74); call Permissions's Grant (the make list row, App check 74); call List's Read List (list Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 7); refuse (Bonds Key 24, Execution Contract Refusal 3 (list Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 7)); call list Ordering's Place Item (the make list row); call list Ordering's Place Item (the make list row); answer (App answer 3), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
+ * make list: no session (App answer 34); call Session's Validate (App answer 1); refuse (App answer 1, App answer 12); refuse (App answer 10); refuse (App answer 10); call Idempotency Result Memo's Read Result (the make list row); answer if (App answer 40); refuse (App answer 39); call List's Make List (the make list row); call Actor Identity's Read Actor (the make list row); call Permissions's Read (the make list row); call Permissions's Grant (the make list row); call Permissions's Grant (the make list row); call Actor Identity's Read Actor (Permissions' key need of actor id that pairs grants, Bonds Key 22); call Permissions's Grant (the make list row, App check 74); call Permissions's Grant (the make list row, App check 74); call List's Read List (list Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 7); refuse (Bonds Key 24, Execution Contract Refusal 3 (list Ordering's key need of item that pairs entries, Bonds Key 22, Bond instance 7)); call list Ordering's Place Item (the make list row); call list Ordering's Place Item (the make list row); call Idempotency Result Memo's Keep Result (the make list row); answer (the make list row), asked over the entries so far: the places counted over the step's own calls, a follow-up's answer kept in the entry of the call it follows
  */
 export function makeListOverEntries (
   rt: $type_shared_todo_seam.Runtime,
@@ -5323,14 +5780,22 @@ export function makeListOverEntries (
               carries : ({
                 tag : "none"} as any)}} as any),
           () => $mod_core_lib_logic.ifElse (
-            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 1),
+            $mod_core_lib_logic.and (
+              $mod_core_lib_logic.not (rt.isAbsent (rt.field ("request key", input))),
+              $mod_core_lib_logic.not (rt.isText (rt.field ("request key", input)))),
+            () => ({
+              tag : "refuse",
+              value : {
+                code : "invalidRequest",
+                carries : ({
+                  tag : "none"} as any)}} as any),
             () => $mod_core_lib_logic.ifElse (
-              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 2),
+              $mod_core_lib_logic.not (rt.isBlank (rt.field ("request key", input))),
               () => $mod_core_lib_logic.ifElse (
-                rt.same (
-                  rt.field (
-                    "actorType",
-                    $mod_core_lib_optionals.withDefault (
+                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 1),
+                () => $mod_core_lib_logic.ifElse (
+                  $mod_core_lib_equality.equal (
+                    rt.tagOf ($mod_core_lib_optionals.withDefault (
                       () => rt.nothing,
                       $mod_core_lib_lists.at (
                         0,
@@ -5338,31 +5803,48 @@ export function makeListOverEntries (
                           () => ({
                             own : ([] as any),
                             kept : ([] as any)}),
-                          $mod_core_lib_lists.at (2, entries)).own))),
-                  rt.text ("ai")),
-                () => $mod_core_lib_logic.ifElse (
-                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 3),
+                          $mod_core_lib_lists.at (1, entries)).own))),
+                    "kept"),
+                  () => ({
+                    tag : "answer",
+                    value : rt.field (
+                      "result",
+                      rt.valueOf ($mod_core_lib_optionals.withDefault (
+                        () => rt.nothing,
+                        $mod_core_lib_lists.at (
+                          0,
+                          $mod_core_lib_optionals.withDefault (
+                            () => ({
+                              own : ([] as any),
+                              kept : ([] as any)}),
+                            $mod_core_lib_lists.at (1, entries)).own))))} as any),
                   () => $mod_core_lib_logic.ifElse (
-                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 4),
+                    $mod_core_lib_equality.equal (
+                      rt.tagOf ($mod_core_lib_optionals.withDefault (
+                        () => rt.nothing,
+                        $mod_core_lib_lists.at (
+                          0,
+                          $mod_core_lib_optionals.withDefault (
+                            () => ({
+                              own : ([] as any),
+                              kept : ([] as any)}),
+                            $mod_core_lib_lists.at (1, entries)).own))),
+                      "mismatch"),
+                    () => ({
+                      tag : "refuse",
+                      value : {
+                        code : "mismatch",
+                        carries : ({
+                          tag : "none"} as any)}} as any),
                     () => $mod_core_lib_logic.ifElse (
-                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 5),
+                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 2),
                       () => $mod_core_lib_logic.ifElse (
-                        $mod_core_lib_ordering.gt (
-                          $mod_core_lib_lists.length (rt.items ($mod_core_lib_optionals.withDefault (
-                            () => rt.nothing,
-                            $mod_core_lib_lists.at (
-                              0,
-                              $mod_core_lib_optionals.withDefault (
-                                () => ({
-                                  own : ([] as any),
-                                  kept : ([] as any)}),
-                                $mod_core_lib_lists.at (3, entries)).own)))),
-                          0),
+                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 3),
                         () => $mod_core_lib_logic.ifElse (
-                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 6),
-                          () => $mod_core_lib_logic.ifElse (
-                            $mod_core_lib_ordering.gt (
-                              $mod_core_lib_lists.length (rt.items ($mod_core_lib_optionals.withDefault (
+                          rt.same (
+                            rt.field (
+                              "actorType",
+                              $mod_core_lib_optionals.withDefault (
                                 () => rt.nothing,
                                 $mod_core_lib_lists.at (
                                   0,
@@ -5370,29 +5852,31 @@ export function makeListOverEntries (
                                     () => ({
                                       own : ([] as any),
                                       kept : ([] as any)}),
-                                    $mod_core_lib_lists.at (3, entries)).own)))),
-                              0),
+                                    $mod_core_lib_lists.at (3, entries)).own))),
+                            rt.text ("ai")),
+                          () => $mod_core_lib_logic.ifElse (
+                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 4),
                             () => $mod_core_lib_logic.ifElse (
-                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 7),
+                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 5),
                               () => $mod_core_lib_logic.ifElse (
-                                $mod_core_lib_ordering.gt (
-                                  $mod_core_lib_lists.length (rt.items ($mod_core_lib_optionals.withDefault (
-                                    () => rt.nothing,
-                                    $mod_core_lib_lists.at (
-                                      0,
-                                      $mod_core_lib_optionals.withDefault (
-                                        () => ({
-                                          own : ([] as any),
-                                          kept : ([] as any)}),
-                                        $mod_core_lib_lists.at (3, entries)).own)))),
-                                  0),
+                                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 6),
                                 () => $mod_core_lib_logic.ifElse (
-                                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
+                                  $mod_core_lib_ordering.gt (
+                                    $mod_core_lib_lists.length (rt.items ($mod_core_lib_optionals.withDefault (
+                                      () => rt.nothing,
+                                      $mod_core_lib_lists.at (
+                                        0,
+                                        $mod_core_lib_optionals.withDefault (
+                                          () => ({
+                                            own : ([] as any),
+                                            kept : ([] as any)}),
+                                          $mod_core_lib_lists.at (4, entries)).own)))),
+                                    0),
                                   () => $mod_core_lib_logic.ifElse (
-                                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 9),
+                                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 7),
                                     () => $mod_core_lib_logic.ifElse (
-                                      $mod_core_lib_equality.equal (
-                                        rt.tagOf ($mod_core_lib_optionals.withDefault (
+                                      $mod_core_lib_ordering.gt (
+                                        $mod_core_lib_lists.length (rt.items ($mod_core_lib_optionals.withDefault (
                                           () => rt.nothing,
                                           $mod_core_lib_lists.at (
                                             0,
@@ -5400,16 +5884,10 @@ export function makeListOverEntries (
                                               () => ({
                                                 own : ([] as any),
                                                 kept : ([] as any)}),
-                                              $mod_core_lib_lists.at (9, entries)).own))),
-                                        "none"),
-                                      () => ({
-                                        tag : "refuse",
-                                        value : {
-                                          code : "notKnown",
-                                          carries : ({
-                                            tag : "none"} as any)}} as any),
+                                              $mod_core_lib_lists.at (4, entries)).own)))),
+                                        0),
                                       () => $mod_core_lib_logic.ifElse (
-                                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 10),
+                                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
                                         () => $mod_core_lib_logic.ifElse (
                                           $mod_core_lib_ordering.gt (
                                             $mod_core_lib_lists.length (rt.items ($mod_core_lib_optionals.withDefault (
@@ -5420,26 +5898,201 @@ export function makeListOverEntries (
                                                   () => ({
                                                     own : ([] as any),
                                                     kept : ([] as any)}),
-                                                  $mod_core_lib_lists.at (3, entries)).own)))),
+                                                  $mod_core_lib_lists.at (4, entries)).own)))),
                                             0),
                                           () => $mod_core_lib_logic.ifElse (
-                                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 11),
-                                            () => ({
-                                              tag : "answer",
-                                              value : $mod_core_lib_optionals.withDefault (
-                                                () => rt.nothing,
-                                                $mod_core_lib_lists.at (
-                                                  0,
-                                                  $mod_core_lib_optionals.withDefault (
-                                                    () => ({
-                                                      own : ([] as any),
-                                                      kept : ([] as any)}),
-                                                    $mod_core_lib_lists.at (1, entries)).own))} as any),
+                                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 9),
+                                            () => $mod_core_lib_logic.ifElse (
+                                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 10),
+                                              () => $mod_core_lib_logic.ifElse (
+                                                $mod_core_lib_equality.equal (
+                                                  rt.tagOf ($mod_core_lib_optionals.withDefault (
+                                                    () => rt.nothing,
+                                                    $mod_core_lib_lists.at (
+                                                      0,
+                                                      $mod_core_lib_optionals.withDefault (
+                                                        () => ({
+                                                          own : ([] as any),
+                                                          kept : ([] as any)}),
+                                                        $mod_core_lib_lists.at (10, entries)).own))),
+                                                  "none"),
+                                                () => ({
+                                                  tag : "refuse",
+                                                  value : {
+                                                    code : "notKnown",
+                                                    carries : ({
+                                                      tag : "none"} as any)}} as any),
+                                                () => $mod_core_lib_logic.ifElse (
+                                                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 11),
+                                                  () => $mod_core_lib_logic.ifElse (
+                                                    $mod_core_lib_ordering.gt (
+                                                      $mod_core_lib_lists.length (rt.items ($mod_core_lib_optionals.withDefault (
+                                                        () => rt.nothing,
+                                                        $mod_core_lib_lists.at (
+                                                          0,
+                                                          $mod_core_lib_optionals.withDefault (
+                                                            () => ({
+                                                              own : ([] as any),
+                                                              kept : ([] as any)}),
+                                                            $mod_core_lib_lists.at (4, entries)).own)))),
+                                                      0),
+                                                    () => $mod_core_lib_logic.ifElse (
+                                                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 12),
+                                                      () => $mod_core_lib_logic.ifElse (
+                                                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 13),
+                                                        () => ({
+                                                          tag : "answer",
+                                                          value : $mod_core_lib_optionals.withDefault (
+                                                            () => rt.nothing,
+                                                            $mod_core_lib_lists.at (
+                                                              0,
+                                                              $mod_core_lib_optionals.withDefault (
+                                                                () => ({
+                                                                  own : ([] as any),
+                                                                  kept : ([] as any)}),
+                                                                $mod_core_lib_lists.at (2, entries)).own))} as any),
+                                                        () => ({
+                                                          tag : "make",
+                                                          value : [{
+                                                            atom : "Idempotency Result Memo",
+                                                            action : "Keep Result",
+                                                            args : [rt.join ([rt.field (
+                                                              "principalRef",
+                                                              rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                                () => rt.nothing,
+                                                                $mod_core_lib_lists.at (
+                                                                  0,
+                                                                  $mod_core_lib_optionals.withDefault (
+                                                                    () => ({
+                                                                      own : ([] as any),
+                                                                      kept : ([] as any)}),
+                                                                    $mod_core_lib_lists.at (0, entries)).own)))), rt.text (":"), rt.omitted ("request key", input)]), rt.field ("request digest", injected), $mod_core_lib_optionals.withDefault (
+                                                              () => rt.nothing,
+                                                              $mod_core_lib_lists.at (
+                                                                0,
+                                                                $mod_core_lib_optionals.withDefault (
+                                                                  () => ({
+                                                                    own : ([] as any),
+                                                                    kept : ([] as any)}),
+                                                                  $mod_core_lib_lists.at (2, entries)).own))],
+                                                            answersRefusal : false,
+                                                            seam : rt.nothing}]} as any)),
+                                                      () => ({
+                                                        tag : "make",
+                                                        value : [{
+                                                          atom : "list Ordering",
+                                                          action : "Place Item",
+                                                          args : [rt.field (
+                                                            "subjectRef",
+                                                            $mod_core_lib_optionals.withDefault (
+                                                              () => rt.nothing,
+                                                              $mod_core_lib_lists.at (
+                                                                0,
+                                                                rt.items ($mod_core_lib_optionals.withDefault (
+                                                                  () => rt.nothing,
+                                                                  $mod_core_lib_lists.at (
+                                                                    0,
+                                                                    $mod_core_lib_optionals.withDefault (
+                                                                      () => ({
+                                                                        own : ([] as any),
+                                                                        kept : ([] as any)}),
+                                                                      $mod_core_lib_lists.at (4, entries)).own)))))), $mod_core_lib_optionals.withDefault (
+                                                            () => rt.nothing,
+                                                            $mod_core_lib_lists.at (
+                                                              0,
+                                                              $mod_core_lib_optionals.withDefault (
+                                                                () => ({
+                                                                  own : ([] as any),
+                                                                  kept : ([] as any)}),
+                                                                $mod_core_lib_lists.at (2, entries)).own))],
+                                                          answersRefusal : false,
+                                                          seam : rt.nothing}]} as any)),
+                                                    () => $mod_core_lib_logic.ifElse (
+                                                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 12),
+                                                      () => ({
+                                                        tag : "answer",
+                                                        value : $mod_core_lib_optionals.withDefault (
+                                                          () => rt.nothing,
+                                                          $mod_core_lib_lists.at (
+                                                            0,
+                                                            $mod_core_lib_optionals.withDefault (
+                                                              () => ({
+                                                                own : ([] as any),
+                                                                kept : ([] as any)}),
+                                                              $mod_core_lib_lists.at (2, entries)).own))} as any),
+                                                      () => ({
+                                                        tag : "make",
+                                                        value : [{
+                                                          atom : "Idempotency Result Memo",
+                                                          action : "Keep Result",
+                                                          args : [rt.join ([rt.field (
+                                                            "principalRef",
+                                                            rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                              () => rt.nothing,
+                                                              $mod_core_lib_lists.at (
+                                                                0,
+                                                                $mod_core_lib_optionals.withDefault (
+                                                                  () => ({
+                                                                    own : ([] as any),
+                                                                    kept : ([] as any)}),
+                                                                  $mod_core_lib_lists.at (0, entries)).own)))), rt.text (":"), rt.omitted ("request key", input)]), rt.field ("request digest", injected), $mod_core_lib_optionals.withDefault (
+                                                            () => rt.nothing,
+                                                            $mod_core_lib_lists.at (
+                                                              0,
+                                                              $mod_core_lib_optionals.withDefault (
+                                                                () => ({
+                                                                  own : ([] as any),
+                                                                  kept : ([] as any)}),
+                                                                $mod_core_lib_lists.at (2, entries)).own))],
+                                                          answersRefusal : false,
+                                                          seam : rt.nothing}]} as any))),
+                                                  () => ({
+                                                    tag : "make",
+                                                    value : [{
+                                                      atom : "list Ordering",
+                                                      action : "Place Item",
+                                                      args : [rt.field (
+                                                        "principalRef",
+                                                        rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                          () => rt.nothing,
+                                                          $mod_core_lib_lists.at (
+                                                            0,
+                                                            $mod_core_lib_optionals.withDefault (
+                                                              () => ({
+                                                                own : ([] as any),
+                                                                kept : ([] as any)}),
+                                                              $mod_core_lib_lists.at (0, entries)).own)))), $mod_core_lib_optionals.withDefault (
+                                                        () => rt.nothing,
+                                                        $mod_core_lib_lists.at (
+                                                          0,
+                                                          $mod_core_lib_optionals.withDefault (
+                                                            () => ({
+                                                              own : ([] as any),
+                                                              kept : ([] as any)}),
+                                                            $mod_core_lib_lists.at (2, entries)).own))],
+                                                      answersRefusal : false,
+                                                      seam : rt.nothing}]} as any))),
+                                              () => ({
+                                                tag : "make",
+                                                value : [{
+                                                  atom : "List",
+                                                  action : "Read List",
+                                                  args : [$mod_core_lib_optionals.withDefault (
+                                                    () => rt.nothing,
+                                                    $mod_core_lib_lists.at (
+                                                      0,
+                                                      $mod_core_lib_optionals.withDefault (
+                                                        () => ({
+                                                          own : ([] as any),
+                                                          kept : ([] as any)}),
+                                                        $mod_core_lib_lists.at (2, entries)).own))],
+                                                  answersRefusal : false,
+                                                  seam : rt.nothing}]} as any)),
                                             () => ({
                                               tag : "make",
                                               value : [{
-                                                atom : "list Ordering",
-                                                action : "Place Item",
+                                                atom : "Permissions",
+                                                action : "Grant",
                                                 args : [rt.field (
                                                   "subjectRef",
                                                   $mod_core_lib_optionals.withDefault (
@@ -5454,7 +6107,7 @@ export function makeListOverEntries (
                                                             () => ({
                                                               own : ([] as any),
                                                               kept : ([] as any)}),
-                                                            $mod_core_lib_lists.at (3, entries)).own)))))), $mod_core_lib_optionals.withDefault (
+                                                            $mod_core_lib_lists.at (4, entries)).own)))))), rt.join ([$mod_core_lib_optionals.withDefault (
                                                   () => rt.nothing,
                                                   $mod_core_lib_lists.at (
                                                     0,
@@ -5462,9 +6115,291 @@ export function makeListOverEntries (
                                                       () => ({
                                                         own : ([] as any),
                                                         kept : ([] as any)}),
-                                                      $mod_core_lib_lists.at (1, entries)).own))],
+                                                      $mod_core_lib_lists.at (2, entries)).own)), rt.text (":member")])],
                                                 answersRefusal : false,
                                                 seam : rt.nothing}]} as any)),
+                                          () => $mod_core_lib_logic.ifElse (
+                                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 9),
+                                            () => $mod_core_lib_logic.ifElse (
+                                              $mod_core_lib_equality.equal (
+                                                rt.tagOf ($mod_core_lib_optionals.withDefault (
+                                                  () => rt.nothing,
+                                                  $mod_core_lib_lists.at (
+                                                    0,
+                                                    $mod_core_lib_optionals.withDefault (
+                                                      () => ({
+                                                        own : ([] as any),
+                                                        kept : ([] as any)}),
+                                                      $mod_core_lib_lists.at (9, entries)).own))),
+                                                "none"),
+                                              () => ({
+                                                tag : "refuse",
+                                                value : {
+                                                  code : "notKnown",
+                                                  carries : ({
+                                                    tag : "none"} as any)}} as any),
+                                              () => $mod_core_lib_logic.ifElse (
+                                                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 10),
+                                                () => $mod_core_lib_logic.ifElse (
+                                                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 11),
+                                                  () => ({
+                                                    tag : "answer",
+                                                    value : $mod_core_lib_optionals.withDefault (
+                                                      () => rt.nothing,
+                                                      $mod_core_lib_lists.at (
+                                                        0,
+                                                        $mod_core_lib_optionals.withDefault (
+                                                          () => ({
+                                                            own : ([] as any),
+                                                            kept : ([] as any)}),
+                                                          $mod_core_lib_lists.at (2, entries)).own))} as any),
+                                                  () => ({
+                                                    tag : "make",
+                                                    value : [{
+                                                      atom : "Idempotency Result Memo",
+                                                      action : "Keep Result",
+                                                      args : [rt.join ([rt.field (
+                                                        "principalRef",
+                                                        rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                          () => rt.nothing,
+                                                          $mod_core_lib_lists.at (
+                                                            0,
+                                                            $mod_core_lib_optionals.withDefault (
+                                                              () => ({
+                                                                own : ([] as any),
+                                                                kept : ([] as any)}),
+                                                              $mod_core_lib_lists.at (0, entries)).own)))), rt.text (":"), rt.omitted ("request key", input)]), rt.field ("request digest", injected), $mod_core_lib_optionals.withDefault (
+                                                        () => rt.nothing,
+                                                        $mod_core_lib_lists.at (
+                                                          0,
+                                                          $mod_core_lib_optionals.withDefault (
+                                                            () => ({
+                                                              own : ([] as any),
+                                                              kept : ([] as any)}),
+                                                            $mod_core_lib_lists.at (2, entries)).own))],
+                                                      answersRefusal : false,
+                                                      seam : rt.nothing}]} as any)),
+                                                () => ({
+                                                  tag : "make",
+                                                  value : [{
+                                                    atom : "list Ordering",
+                                                    action : "Place Item",
+                                                    args : [rt.field (
+                                                      "principalRef",
+                                                      rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                        () => rt.nothing,
+                                                        $mod_core_lib_lists.at (
+                                                          0,
+                                                          $mod_core_lib_optionals.withDefault (
+                                                            () => ({
+                                                              own : ([] as any),
+                                                              kept : ([] as any)}),
+                                                            $mod_core_lib_lists.at (0, entries)).own)))), $mod_core_lib_optionals.withDefault (
+                                                      () => rt.nothing,
+                                                      $mod_core_lib_lists.at (
+                                                        0,
+                                                        $mod_core_lib_optionals.withDefault (
+                                                          () => ({
+                                                            own : ([] as any),
+                                                            kept : ([] as any)}),
+                                                          $mod_core_lib_lists.at (2, entries)).own))],
+                                                    answersRefusal : false,
+                                                    seam : rt.nothing}]} as any))),
+                                            () => ({
+                                              tag : "make",
+                                              value : [{
+                                                atom : "List",
+                                                action : "Read List",
+                                                args : [$mod_core_lib_optionals.withDefault (
+                                                  () => rt.nothing,
+                                                  $mod_core_lib_lists.at (
+                                                    0,
+                                                    $mod_core_lib_optionals.withDefault (
+                                                      () => ({
+                                                        own : ([] as any),
+                                                        kept : ([] as any)}),
+                                                      $mod_core_lib_lists.at (2, entries)).own))],
+                                                answersRefusal : false,
+                                                seam : rt.nothing}]} as any))),
+                                        () => ({
+                                          tag : "make",
+                                          value : [{
+                                            atom : "Permissions",
+                                            action : "Grant",
+                                            args : [rt.field (
+                                              "subjectRef",
+                                              $mod_core_lib_optionals.withDefault (
+                                                () => rt.nothing,
+                                                $mod_core_lib_lists.at (
+                                                  0,
+                                                  rt.items ($mod_core_lib_optionals.withDefault (
+                                                    () => rt.nothing,
+                                                    $mod_core_lib_lists.at (
+                                                      0,
+                                                      $mod_core_lib_optionals.withDefault (
+                                                        () => ({
+                                                          own : ([] as any),
+                                                          kept : ([] as any)}),
+                                                        $mod_core_lib_lists.at (4, entries)).own)))))), rt.join ([$mod_core_lib_optionals.withDefault (
+                                              () => rt.nothing,
+                                              $mod_core_lib_lists.at (
+                                                0,
+                                                $mod_core_lib_optionals.withDefault (
+                                                  () => ({
+                                                    own : ([] as any),
+                                                    kept : ([] as any)}),
+                                                  $mod_core_lib_lists.at (2, entries)).own)), rt.text (":author")])],
+                                            answersRefusal : false,
+                                            seam : rt.nothing}]} as any)),
+                                      () => $mod_core_lib_logic.ifElse (
+                                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
+                                        () => $mod_core_lib_logic.ifElse (
+                                          $mod_core_lib_equality.equal (
+                                            rt.tagOf ($mod_core_lib_optionals.withDefault (
+                                              () => rt.nothing,
+                                              $mod_core_lib_lists.at (
+                                                0,
+                                                $mod_core_lib_optionals.withDefault (
+                                                  () => ({
+                                                    own : ([] as any),
+                                                    kept : ([] as any)}),
+                                                  $mod_core_lib_lists.at (8, entries)).own))),
+                                            "none"),
+                                          () => ({
+                                            tag : "refuse",
+                                            value : {
+                                              code : "notKnown",
+                                              carries : ({
+                                                tag : "none"} as any)}} as any),
+                                          () => $mod_core_lib_logic.ifElse (
+                                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 9),
+                                            () => $mod_core_lib_logic.ifElse (
+                                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 10),
+                                              () => ({
+                                                tag : "answer",
+                                                value : $mod_core_lib_optionals.withDefault (
+                                                  () => rt.nothing,
+                                                  $mod_core_lib_lists.at (
+                                                    0,
+                                                    $mod_core_lib_optionals.withDefault (
+                                                      () => ({
+                                                        own : ([] as any),
+                                                        kept : ([] as any)}),
+                                                      $mod_core_lib_lists.at (2, entries)).own))} as any),
+                                              () => ({
+                                                tag : "make",
+                                                value : [{
+                                                  atom : "Idempotency Result Memo",
+                                                  action : "Keep Result",
+                                                  args : [rt.join ([rt.field (
+                                                    "principalRef",
+                                                    rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                      () => rt.nothing,
+                                                      $mod_core_lib_lists.at (
+                                                        0,
+                                                        $mod_core_lib_optionals.withDefault (
+                                                          () => ({
+                                                            own : ([] as any),
+                                                            kept : ([] as any)}),
+                                                          $mod_core_lib_lists.at (0, entries)).own)))), rt.text (":"), rt.omitted ("request key", input)]), rt.field ("request digest", injected), $mod_core_lib_optionals.withDefault (
+                                                    () => rt.nothing,
+                                                    $mod_core_lib_lists.at (
+                                                      0,
+                                                      $mod_core_lib_optionals.withDefault (
+                                                        () => ({
+                                                          own : ([] as any),
+                                                          kept : ([] as any)}),
+                                                        $mod_core_lib_lists.at (2, entries)).own))],
+                                                  answersRefusal : false,
+                                                  seam : rt.nothing}]} as any)),
+                                            () => ({
+                                              tag : "make",
+                                              value : [{
+                                                atom : "list Ordering",
+                                                action : "Place Item",
+                                                args : [rt.field (
+                                                  "principalRef",
+                                                  rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                    () => rt.nothing,
+                                                    $mod_core_lib_lists.at (
+                                                      0,
+                                                      $mod_core_lib_optionals.withDefault (
+                                                        () => ({
+                                                          own : ([] as any),
+                                                          kept : ([] as any)}),
+                                                        $mod_core_lib_lists.at (0, entries)).own)))), $mod_core_lib_optionals.withDefault (
+                                                  () => rt.nothing,
+                                                  $mod_core_lib_lists.at (
+                                                    0,
+                                                    $mod_core_lib_optionals.withDefault (
+                                                      () => ({
+                                                        own : ([] as any),
+                                                        kept : ([] as any)}),
+                                                      $mod_core_lib_lists.at (2, entries)).own))],
+                                                answersRefusal : false,
+                                                seam : rt.nothing}]} as any))),
+                                        () => ({
+                                          tag : "make",
+                                          value : [{
+                                            atom : "List",
+                                            action : "Read List",
+                                            args : [$mod_core_lib_optionals.withDefault (
+                                              () => rt.nothing,
+                                              $mod_core_lib_lists.at (
+                                                0,
+                                                $mod_core_lib_optionals.withDefault (
+                                                  () => ({
+                                                    own : ([] as any),
+                                                    kept : ([] as any)}),
+                                                  $mod_core_lib_lists.at (2, entries)).own))],
+                                            answersRefusal : false,
+                                            seam : rt.nothing}]} as any))),
+                                    () => ({
+                                      tag : "make",
+                                      value : [{
+                                        atom : "Actor Identity",
+                                        action : "Read Actor",
+                                        args : [rt.field (
+                                          "subjectRef",
+                                          $mod_core_lib_optionals.withDefault (
+                                            () => rt.nothing,
+                                            $mod_core_lib_lists.at (
+                                              0,
+                                              rt.items ($mod_core_lib_optionals.withDefault (
+                                                () => rt.nothing,
+                                                $mod_core_lib_lists.at (
+                                                  0,
+                                                  $mod_core_lib_optionals.withDefault (
+                                                    () => ({
+                                                      own : ([] as any),
+                                                      kept : ([] as any)}),
+                                                    $mod_core_lib_lists.at (4, entries)).own))))))],
+                                        answersRefusal : false,
+                                        seam : rt.nothing}]} as any)),
+                                  () => $mod_core_lib_logic.ifElse (
+                                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 7),
+                                    () => $mod_core_lib_logic.ifElse (
+                                      $mod_core_lib_equality.equal (
+                                        rt.tagOf ($mod_core_lib_optionals.withDefault (
+                                          () => rt.nothing,
+                                          $mod_core_lib_lists.at (
+                                            0,
+                                            $mod_core_lib_optionals.withDefault (
+                                              () => ({
+                                                own : ([] as any),
+                                                kept : ([] as any)}),
+                                              $mod_core_lib_lists.at (7, entries)).own))),
+                                        "none"),
+                                      () => ({
+                                        tag : "refuse",
+                                        value : {
+                                          code : "notKnown",
+                                          carries : ({
+                                            tag : "none"} as any)}} as any),
+                                      () => $mod_core_lib_logic.ifElse (
+                                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
+                                        () => $mod_core_lib_logic.ifElse (
+                                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 9),
                                           () => ({
                                             tag : "answer",
                                             value : $mod_core_lib_optionals.withDefault (
@@ -5475,7 +6410,33 @@ export function makeListOverEntries (
                                                   () => ({
                                                     own : ([] as any),
                                                     kept : ([] as any)}),
-                                                  $mod_core_lib_lists.at (1, entries)).own))} as any)),
+                                                  $mod_core_lib_lists.at (2, entries)).own))} as any),
+                                          () => ({
+                                            tag : "make",
+                                            value : [{
+                                              atom : "Idempotency Result Memo",
+                                              action : "Keep Result",
+                                              args : [rt.join ([rt.field (
+                                                "principalRef",
+                                                rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                  () => rt.nothing,
+                                                  $mod_core_lib_lists.at (
+                                                    0,
+                                                    $mod_core_lib_optionals.withDefault (
+                                                      () => ({
+                                                        own : ([] as any),
+                                                        kept : ([] as any)}),
+                                                      $mod_core_lib_lists.at (0, entries)).own)))), rt.text (":"), rt.omitted ("request key", input)]), rt.field ("request digest", injected), $mod_core_lib_optionals.withDefault (
+                                                () => rt.nothing,
+                                                $mod_core_lib_lists.at (
+                                                  0,
+                                                  $mod_core_lib_optionals.withDefault (
+                                                    () => ({
+                                                      own : ([] as any),
+                                                      kept : ([] as any)}),
+                                                    $mod_core_lib_lists.at (2, entries)).own))],
+                                              answersRefusal : false,
+                                              seam : rt.nothing}]} as any)),
                                         () => ({
                                           tag : "make",
                                           value : [{
@@ -5499,7 +6460,7 @@ export function makeListOverEntries (
                                                   () => ({
                                                     own : ([] as any),
                                                     kept : ([] as any)}),
-                                                  $mod_core_lib_lists.at (1, entries)).own))],
+                                                  $mod_core_lib_lists.at (2, entries)).own))],
                                             answersRefusal : false,
                                             seam : rt.nothing}]} as any))),
                                     () => ({
@@ -5515,9 +6476,595 @@ export function makeListOverEntries (
                                               () => ({
                                                 own : ([] as any),
                                                 kept : ([] as any)}),
-                                              $mod_core_lib_lists.at (1, entries)).own))],
+                                              $mod_core_lib_lists.at (2, entries)).own))],
                                         answersRefusal : false,
-                                        seam : rt.nothing}]} as any)),
+                                        seam : rt.nothing}]} as any))),
+                                () => ({
+                                  tag : "make",
+                                  value : [{
+                                    atom : "Permissions",
+                                    action : "Grant",
+                                    args : [rt.field (
+                                      "principalRef",
+                                      rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                        () => rt.nothing,
+                                        $mod_core_lib_lists.at (
+                                          0,
+                                          $mod_core_lib_optionals.withDefault (
+                                            () => ({
+                                              own : ([] as any),
+                                              kept : ([] as any)}),
+                                            $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([$mod_core_lib_optionals.withDefault (
+                                      () => rt.nothing,
+                                      $mod_core_lib_lists.at (
+                                        0,
+                                        $mod_core_lib_optionals.withDefault (
+                                          () => ({
+                                            own : ([] as any),
+                                            kept : ([] as any)}),
+                                          $mod_core_lib_lists.at (2, entries)).own)), rt.text (":member")])],
+                                    answersRefusal : false,
+                                    seam : rt.nothing}]} as any)),
+                              () => ({
+                                tag : "make",
+                                value : [{
+                                  atom : "Permissions",
+                                  action : "Grant",
+                                  args : [rt.field (
+                                    "principalRef",
+                                    rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                      () => rt.nothing,
+                                      $mod_core_lib_lists.at (
+                                        0,
+                                        $mod_core_lib_optionals.withDefault (
+                                          () => ({
+                                            own : ([] as any),
+                                            kept : ([] as any)}),
+                                          $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([$mod_core_lib_optionals.withDefault (
+                                    () => rt.nothing,
+                                    $mod_core_lib_lists.at (
+                                      0,
+                                      $mod_core_lib_optionals.withDefault (
+                                        () => ({
+                                          own : ([] as any),
+                                          kept : ([] as any)}),
+                                        $mod_core_lib_lists.at (2, entries)).own)), rt.text (":author")])],
+                                  answersRefusal : false,
+                                  seam : rt.nothing}]} as any)),
+                            () => ({
+                              tag : "make",
+                              value : [{
+                                atom : "Permissions",
+                                action : "Read",
+                                args : [rt.filter (
+                                  ["actionScope"],
+                                  [rt.join ([rt.field (
+                                    "principalRef",
+                                    rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                      () => rt.nothing,
+                                      $mod_core_lib_lists.at (
+                                        0,
+                                        $mod_core_lib_optionals.withDefault (
+                                          () => ({
+                                            own : ([] as any),
+                                            kept : ([] as any)}),
+                                          $mod_core_lib_lists.at (0, entries)).own)))), rt.text (":keeper")])])],
+                                answersRefusal : false,
+                                seam : rt.nothing}]} as any)),
+                          () => $mod_core_lib_logic.ifElse (
+                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 4),
+                            () => $mod_core_lib_logic.ifElse (
+                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 5),
+                              () => $mod_core_lib_logic.ifElse (
+                                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 6),
+                                () => $mod_core_lib_logic.ifElse (
+                                  $mod_core_lib_equality.equal (
+                                    rt.tagOf ($mod_core_lib_optionals.withDefault (
+                                      () => rt.nothing,
+                                      $mod_core_lib_lists.at (
+                                        0,
+                                        $mod_core_lib_optionals.withDefault (
+                                          () => ({
+                                            own : ([] as any),
+                                            kept : ([] as any)}),
+                                          $mod_core_lib_lists.at (6, entries)).own))),
+                                    "none"),
+                                  () => ({
+                                    tag : "refuse",
+                                    value : {
+                                      code : "notKnown",
+                                      carries : ({
+                                        tag : "none"} as any)}} as any),
+                                  () => $mod_core_lib_logic.ifElse (
+                                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 7),
+                                    () => $mod_core_lib_logic.ifElse (
+                                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
+                                      () => ({
+                                        tag : "answer",
+                                        value : $mod_core_lib_optionals.withDefault (
+                                          () => rt.nothing,
+                                          $mod_core_lib_lists.at (
+                                            0,
+                                            $mod_core_lib_optionals.withDefault (
+                                              () => ({
+                                                own : ([] as any),
+                                                kept : ([] as any)}),
+                                              $mod_core_lib_lists.at (2, entries)).own))} as any),
+                                      () => ({
+                                        tag : "make",
+                                        value : [{
+                                          atom : "Idempotency Result Memo",
+                                          action : "Keep Result",
+                                          args : [rt.join ([rt.field (
+                                            "principalRef",
+                                            rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                              () => rt.nothing,
+                                              $mod_core_lib_lists.at (
+                                                0,
+                                                $mod_core_lib_optionals.withDefault (
+                                                  () => ({
+                                                    own : ([] as any),
+                                                    kept : ([] as any)}),
+                                                  $mod_core_lib_lists.at (0, entries)).own)))), rt.text (":"), rt.omitted ("request key", input)]), rt.field ("request digest", injected), $mod_core_lib_optionals.withDefault (
+                                            () => rt.nothing,
+                                            $mod_core_lib_lists.at (
+                                              0,
+                                              $mod_core_lib_optionals.withDefault (
+                                                () => ({
+                                                  own : ([] as any),
+                                                  kept : ([] as any)}),
+                                                $mod_core_lib_lists.at (2, entries)).own))],
+                                          answersRefusal : false,
+                                          seam : rt.nothing}]} as any)),
+                                    () => ({
+                                      tag : "make",
+                                      value : [{
+                                        atom : "list Ordering",
+                                        action : "Place Item",
+                                        args : [rt.field (
+                                          "principalRef",
+                                          rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                            () => rt.nothing,
+                                            $mod_core_lib_lists.at (
+                                              0,
+                                              $mod_core_lib_optionals.withDefault (
+                                                () => ({
+                                                  own : ([] as any),
+                                                  kept : ([] as any)}),
+                                                $mod_core_lib_lists.at (0, entries)).own)))), $mod_core_lib_optionals.withDefault (
+                                          () => rt.nothing,
+                                          $mod_core_lib_lists.at (
+                                            0,
+                                            $mod_core_lib_optionals.withDefault (
+                                              () => ({
+                                                own : ([] as any),
+                                                kept : ([] as any)}),
+                                              $mod_core_lib_lists.at (2, entries)).own))],
+                                        answersRefusal : false,
+                                        seam : rt.nothing}]} as any))),
+                                () => ({
+                                  tag : "make",
+                                  value : [{
+                                    atom : "List",
+                                    action : "Read List",
+                                    args : [$mod_core_lib_optionals.withDefault (
+                                      () => rt.nothing,
+                                      $mod_core_lib_lists.at (
+                                        0,
+                                        $mod_core_lib_optionals.withDefault (
+                                          () => ({
+                                            own : ([] as any),
+                                            kept : ([] as any)}),
+                                          $mod_core_lib_lists.at (2, entries)).own))],
+                                    answersRefusal : false,
+                                    seam : rt.nothing}]} as any)),
+                              () => ({
+                                tag : "make",
+                                value : [{
+                                  atom : "Permissions",
+                                  action : "Grant",
+                                  args : [rt.field (
+                                    "principalRef",
+                                    rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                      () => rt.nothing,
+                                      $mod_core_lib_lists.at (
+                                        0,
+                                        $mod_core_lib_optionals.withDefault (
+                                          () => ({
+                                            own : ([] as any),
+                                            kept : ([] as any)}),
+                                          $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([$mod_core_lib_optionals.withDefault (
+                                    () => rt.nothing,
+                                    $mod_core_lib_lists.at (
+                                      0,
+                                      $mod_core_lib_optionals.withDefault (
+                                        () => ({
+                                          own : ([] as any),
+                                          kept : ([] as any)}),
+                                        $mod_core_lib_lists.at (2, entries)).own)), rt.text (":member")])],
+                                  answersRefusal : false,
+                                  seam : rt.nothing}]} as any)),
+                            () => ({
+                              tag : "make",
+                              value : [{
+                                atom : "Permissions",
+                                action : "Grant",
+                                args : [rt.field (
+                                  "principalRef",
+                                  rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                    () => rt.nothing,
+                                    $mod_core_lib_lists.at (
+                                      0,
+                                      $mod_core_lib_optionals.withDefault (
+                                        () => ({
+                                          own : ([] as any),
+                                          kept : ([] as any)}),
+                                        $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([$mod_core_lib_optionals.withDefault (
+                                  () => rt.nothing,
+                                  $mod_core_lib_lists.at (
+                                    0,
+                                    $mod_core_lib_optionals.withDefault (
+                                      () => ({
+                                        own : ([] as any),
+                                        kept : ([] as any)}),
+                                      $mod_core_lib_lists.at (2, entries)).own)), rt.text (":author")])],
+                                answersRefusal : false,
+                                seam : rt.nothing}]} as any))),
+                        () => ({
+                          tag : "make",
+                          value : [{
+                            atom : "Actor Identity",
+                            action : "Read Actor",
+                            args : [rt.field (
+                              "principalRef",
+                              rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                () => rt.nothing,
+                                $mod_core_lib_lists.at (
+                                  0,
+                                  $mod_core_lib_optionals.withDefault (
+                                    () => ({
+                                      own : ([] as any),
+                                      kept : ([] as any)}),
+                                    $mod_core_lib_lists.at (0, entries)).own))))],
+                            answersRefusal : false,
+                            seam : rt.nothing}]} as any)),
+                      () => ({
+                        tag : "make",
+                        value : [{
+                          atom : "List",
+                          action : "Make List",
+                          args : [rt.field ("name", input), rt.field (
+                            "principalRef",
+                            rt.valueOf ($mod_core_lib_optionals.withDefault (
+                              () => rt.nothing,
+                              $mod_core_lib_lists.at (
+                                0,
+                                $mod_core_lib_optionals.withDefault (
+                                  () => ({
+                                    own : ([] as any),
+                                    kept : ([] as any)}),
+                                  $mod_core_lib_lists.at (0, entries)).own))))],
+                          answersRefusal : false,
+                          seam : rt.nothing}]} as any)))),
+                () => ({
+                  tag : "make",
+                  value : [{
+                    atom : "Idempotency Result Memo",
+                    action : "Read Result",
+                    args : [rt.join ([rt.field (
+                      "principalRef",
+                      rt.valueOf ($mod_core_lib_optionals.withDefault (
+                        () => rt.nothing,
+                        $mod_core_lib_lists.at (
+                          0,
+                          $mod_core_lib_optionals.withDefault (
+                            () => ({
+                              own : ([] as any),
+                              kept : ([] as any)}),
+                            $mod_core_lib_lists.at (0, entries)).own)))), rt.text (":"), rt.omitted ("request key", input)]), rt.field ("request digest", injected)],
+                    answersRefusal : false,
+                    seam : rt.nothing}]} as any)),
+              () => $mod_core_lib_logic.ifElse (
+                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 1),
+                () => $mod_core_lib_logic.ifElse (
+                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 2),
+                  () => $mod_core_lib_logic.ifElse (
+                    rt.same (
+                      rt.field (
+                        "actorType",
+                        $mod_core_lib_optionals.withDefault (
+                          () => rt.nothing,
+                          $mod_core_lib_lists.at (
+                            0,
+                            $mod_core_lib_optionals.withDefault (
+                              () => ({
+                                own : ([] as any),
+                                kept : ([] as any)}),
+                              $mod_core_lib_lists.at (2, entries)).own))),
+                      rt.text ("ai")),
+                    () => $mod_core_lib_logic.ifElse (
+                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 3),
+                      () => $mod_core_lib_logic.ifElse (
+                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 4),
+                        () => $mod_core_lib_logic.ifElse (
+                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 5),
+                          () => $mod_core_lib_logic.ifElse (
+                            $mod_core_lib_ordering.gt (
+                              $mod_core_lib_lists.length (rt.items ($mod_core_lib_optionals.withDefault (
+                                () => rt.nothing,
+                                $mod_core_lib_lists.at (
+                                  0,
+                                  $mod_core_lib_optionals.withDefault (
+                                    () => ({
+                                      own : ([] as any),
+                                      kept : ([] as any)}),
+                                    $mod_core_lib_lists.at (3, entries)).own)))),
+                              0),
+                            () => $mod_core_lib_logic.ifElse (
+                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 6),
+                              () => $mod_core_lib_logic.ifElse (
+                                $mod_core_lib_ordering.gt (
+                                  $mod_core_lib_lists.length (rt.items ($mod_core_lib_optionals.withDefault (
+                                    () => rt.nothing,
+                                    $mod_core_lib_lists.at (
+                                      0,
+                                      $mod_core_lib_optionals.withDefault (
+                                        () => ({
+                                          own : ([] as any),
+                                          kept : ([] as any)}),
+                                        $mod_core_lib_lists.at (3, entries)).own)))),
+                                  0),
+                                () => $mod_core_lib_logic.ifElse (
+                                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 7),
+                                  () => $mod_core_lib_logic.ifElse (
+                                    $mod_core_lib_ordering.gt (
+                                      $mod_core_lib_lists.length (rt.items ($mod_core_lib_optionals.withDefault (
+                                        () => rt.nothing,
+                                        $mod_core_lib_lists.at (
+                                          0,
+                                          $mod_core_lib_optionals.withDefault (
+                                            () => ({
+                                              own : ([] as any),
+                                              kept : ([] as any)}),
+                                            $mod_core_lib_lists.at (3, entries)).own)))),
+                                      0),
+                                    () => $mod_core_lib_logic.ifElse (
+                                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
+                                      () => $mod_core_lib_logic.ifElse (
+                                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 9),
+                                        () => $mod_core_lib_logic.ifElse (
+                                          $mod_core_lib_equality.equal (
+                                            rt.tagOf ($mod_core_lib_optionals.withDefault (
+                                              () => rt.nothing,
+                                              $mod_core_lib_lists.at (
+                                                0,
+                                                $mod_core_lib_optionals.withDefault (
+                                                  () => ({
+                                                    own : ([] as any),
+                                                    kept : ([] as any)}),
+                                                  $mod_core_lib_lists.at (9, entries)).own))),
+                                            "none"),
+                                          () => ({
+                                            tag : "refuse",
+                                            value : {
+                                              code : "notKnown",
+                                              carries : ({
+                                                tag : "none"} as any)}} as any),
+                                          () => $mod_core_lib_logic.ifElse (
+                                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 10),
+                                            () => $mod_core_lib_logic.ifElse (
+                                              $mod_core_lib_ordering.gt (
+                                                $mod_core_lib_lists.length (rt.items ($mod_core_lib_optionals.withDefault (
+                                                  () => rt.nothing,
+                                                  $mod_core_lib_lists.at (
+                                                    0,
+                                                    $mod_core_lib_optionals.withDefault (
+                                                      () => ({
+                                                        own : ([] as any),
+                                                        kept : ([] as any)}),
+                                                      $mod_core_lib_lists.at (3, entries)).own)))),
+                                                0),
+                                              () => $mod_core_lib_logic.ifElse (
+                                                $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 11),
+                                                () => ({
+                                                  tag : "answer",
+                                                  value : $mod_core_lib_optionals.withDefault (
+                                                    () => rt.nothing,
+                                                    $mod_core_lib_lists.at (
+                                                      0,
+                                                      $mod_core_lib_optionals.withDefault (
+                                                        () => ({
+                                                          own : ([] as any),
+                                                          kept : ([] as any)}),
+                                                        $mod_core_lib_lists.at (1, entries)).own))} as any),
+                                                () => ({
+                                                  tag : "make",
+                                                  value : [{
+                                                    atom : "list Ordering",
+                                                    action : "Place Item",
+                                                    args : [rt.field (
+                                                      "subjectRef",
+                                                      $mod_core_lib_optionals.withDefault (
+                                                        () => rt.nothing,
+                                                        $mod_core_lib_lists.at (
+                                                          0,
+                                                          rt.items ($mod_core_lib_optionals.withDefault (
+                                                            () => rt.nothing,
+                                                            $mod_core_lib_lists.at (
+                                                              0,
+                                                              $mod_core_lib_optionals.withDefault (
+                                                                () => ({
+                                                                  own : ([] as any),
+                                                                  kept : ([] as any)}),
+                                                                $mod_core_lib_lists.at (3, entries)).own)))))), $mod_core_lib_optionals.withDefault (
+                                                      () => rt.nothing,
+                                                      $mod_core_lib_lists.at (
+                                                        0,
+                                                        $mod_core_lib_optionals.withDefault (
+                                                          () => ({
+                                                            own : ([] as any),
+                                                            kept : ([] as any)}),
+                                                          $mod_core_lib_lists.at (1, entries)).own))],
+                                                    answersRefusal : false,
+                                                    seam : rt.nothing}]} as any)),
+                                              () => ({
+                                                tag : "answer",
+                                                value : $mod_core_lib_optionals.withDefault (
+                                                  () => rt.nothing,
+                                                  $mod_core_lib_lists.at (
+                                                    0,
+                                                    $mod_core_lib_optionals.withDefault (
+                                                      () => ({
+                                                        own : ([] as any),
+                                                        kept : ([] as any)}),
+                                                      $mod_core_lib_lists.at (1, entries)).own))} as any)),
+                                            () => ({
+                                              tag : "make",
+                                              value : [{
+                                                atom : "list Ordering",
+                                                action : "Place Item",
+                                                args : [rt.field (
+                                                  "principalRef",
+                                                  rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                    () => rt.nothing,
+                                                    $mod_core_lib_lists.at (
+                                                      0,
+                                                      $mod_core_lib_optionals.withDefault (
+                                                        () => ({
+                                                          own : ([] as any),
+                                                          kept : ([] as any)}),
+                                                        $mod_core_lib_lists.at (0, entries)).own)))), $mod_core_lib_optionals.withDefault (
+                                                  () => rt.nothing,
+                                                  $mod_core_lib_lists.at (
+                                                    0,
+                                                    $mod_core_lib_optionals.withDefault (
+                                                      () => ({
+                                                        own : ([] as any),
+                                                        kept : ([] as any)}),
+                                                      $mod_core_lib_lists.at (1, entries)).own))],
+                                                answersRefusal : false,
+                                                seam : rt.nothing}]} as any))),
+                                        () => ({
+                                          tag : "make",
+                                          value : [{
+                                            atom : "List",
+                                            action : "Read List",
+                                            args : [$mod_core_lib_optionals.withDefault (
+                                              () => rt.nothing,
+                                              $mod_core_lib_lists.at (
+                                                0,
+                                                $mod_core_lib_optionals.withDefault (
+                                                  () => ({
+                                                    own : ([] as any),
+                                                    kept : ([] as any)}),
+                                                  $mod_core_lib_lists.at (1, entries)).own))],
+                                            answersRefusal : false,
+                                            seam : rt.nothing}]} as any)),
+                                      () => ({
+                                        tag : "make",
+                                        value : [{
+                                          atom : "Permissions",
+                                          action : "Grant",
+                                          args : [rt.field (
+                                            "subjectRef",
+                                            $mod_core_lib_optionals.withDefault (
+                                              () => rt.nothing,
+                                              $mod_core_lib_lists.at (
+                                                0,
+                                                rt.items ($mod_core_lib_optionals.withDefault (
+                                                  () => rt.nothing,
+                                                  $mod_core_lib_lists.at (
+                                                    0,
+                                                    $mod_core_lib_optionals.withDefault (
+                                                      () => ({
+                                                        own : ([] as any),
+                                                        kept : ([] as any)}),
+                                                      $mod_core_lib_lists.at (3, entries)).own)))))), rt.join ([$mod_core_lib_optionals.withDefault (
+                                            () => rt.nothing,
+                                            $mod_core_lib_lists.at (
+                                              0,
+                                              $mod_core_lib_optionals.withDefault (
+                                                () => ({
+                                                  own : ([] as any),
+                                                  kept : ([] as any)}),
+                                                $mod_core_lib_lists.at (1, entries)).own)), rt.text (":member")])],
+                                          answersRefusal : false,
+                                          seam : rt.nothing}]} as any)),
+                                    () => $mod_core_lib_logic.ifElse (
+                                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
+                                      () => $mod_core_lib_logic.ifElse (
+                                        $mod_core_lib_equality.equal (
+                                          rt.tagOf ($mod_core_lib_optionals.withDefault (
+                                            () => rt.nothing,
+                                            $mod_core_lib_lists.at (
+                                              0,
+                                              $mod_core_lib_optionals.withDefault (
+                                                () => ({
+                                                  own : ([] as any),
+                                                  kept : ([] as any)}),
+                                                $mod_core_lib_lists.at (8, entries)).own))),
+                                          "none"),
+                                        () => ({
+                                          tag : "refuse",
+                                          value : {
+                                            code : "notKnown",
+                                            carries : ({
+                                              tag : "none"} as any)}} as any),
+                                        () => $mod_core_lib_logic.ifElse (
+                                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 9),
+                                          () => ({
+                                            tag : "answer",
+                                            value : $mod_core_lib_optionals.withDefault (
+                                              () => rt.nothing,
+                                              $mod_core_lib_lists.at (
+                                                0,
+                                                $mod_core_lib_optionals.withDefault (
+                                                  () => ({
+                                                    own : ([] as any),
+                                                    kept : ([] as any)}),
+                                                  $mod_core_lib_lists.at (1, entries)).own))} as any),
+                                          () => ({
+                                            tag : "make",
+                                            value : [{
+                                              atom : "list Ordering",
+                                              action : "Place Item",
+                                              args : [rt.field (
+                                                "principalRef",
+                                                rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                                  () => rt.nothing,
+                                                  $mod_core_lib_lists.at (
+                                                    0,
+                                                    $mod_core_lib_optionals.withDefault (
+                                                      () => ({
+                                                        own : ([] as any),
+                                                        kept : ([] as any)}),
+                                                      $mod_core_lib_lists.at (0, entries)).own)))), $mod_core_lib_optionals.withDefault (
+                                                () => rt.nothing,
+                                                $mod_core_lib_lists.at (
+                                                  0,
+                                                  $mod_core_lib_optionals.withDefault (
+                                                    () => ({
+                                                      own : ([] as any),
+                                                      kept : ([] as any)}),
+                                                    $mod_core_lib_lists.at (1, entries)).own))],
+                                              answersRefusal : false,
+                                              seam : rt.nothing}]} as any))),
+                                      () => ({
+                                        tag : "make",
+                                        value : [{
+                                          atom : "List",
+                                          action : "Read List",
+                                          args : [$mod_core_lib_optionals.withDefault (
+                                            () => rt.nothing,
+                                            $mod_core_lib_lists.at (
+                                              0,
+                                              $mod_core_lib_optionals.withDefault (
+                                                () => ({
+                                                  own : ([] as any),
+                                                  kept : ([] as any)}),
+                                                $mod_core_lib_lists.at (1, entries)).own))],
+                                          answersRefusal : false,
+                                          seam : rt.nothing}]} as any))),
                                   () => ({
                                     tag : "make",
                                     value : [{
@@ -5545,11 +7092,11 @@ export function makeListOverEntries (
                                             () => ({
                                               own : ([] as any),
                                               kept : ([] as any)}),
-                                            $mod_core_lib_lists.at (1, entries)).own)), rt.text (":member")])],
+                                            $mod_core_lib_lists.at (1, entries)).own)), rt.text (":author")])],
                                       answersRefusal : false,
                                       seam : rt.nothing}]} as any)),
                                 () => $mod_core_lib_logic.ifElse (
-                                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
+                                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 7),
                                   () => $mod_core_lib_logic.ifElse (
                                     $mod_core_lib_equality.equal (
                                       rt.tagOf ($mod_core_lib_optionals.withDefault (
@@ -5560,7 +7107,7 @@ export function makeListOverEntries (
                                             () => ({
                                               own : ([] as any),
                                               kept : ([] as any)}),
-                                            $mod_core_lib_lists.at (8, entries)).own))),
+                                            $mod_core_lib_lists.at (7, entries)).own))),
                                       "none"),
                                     () => ({
                                       tag : "refuse",
@@ -5569,7 +7116,7 @@ export function makeListOverEntries (
                                         carries : ({
                                           tag : "none"} as any)}} as any),
                                     () => $mod_core_lib_logic.ifElse (
-                                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 9),
+                                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
                                       () => ({
                                         tag : "answer",
                                         value : $mod_core_lib_optionals.withDefault (
@@ -5626,8 +7173,8 @@ export function makeListOverEntries (
                               () => ({
                                 tag : "make",
                                 value : [{
-                                  atom : "Permissions",
-                                  action : "Grant",
+                                  atom : "Actor Identity",
+                                  action : "Read Actor",
                                   args : [rt.field (
                                     "subjectRef",
                                     $mod_core_lib_optionals.withDefault (
@@ -5642,19 +7189,11 @@ export function makeListOverEntries (
                                               () => ({
                                                 own : ([] as any),
                                                 kept : ([] as any)}),
-                                              $mod_core_lib_lists.at (3, entries)).own)))))), rt.join ([$mod_core_lib_optionals.withDefault (
-                                    () => rt.nothing,
-                                    $mod_core_lib_lists.at (
-                                      0,
-                                      $mod_core_lib_optionals.withDefault (
-                                        () => ({
-                                          own : ([] as any),
-                                          kept : ([] as any)}),
-                                        $mod_core_lib_lists.at (1, entries)).own)), rt.text (":author")])],
+                                              $mod_core_lib_lists.at (3, entries)).own))))))],
                                   answersRefusal : false,
                                   seam : rt.nothing}]} as any)),
                             () => $mod_core_lib_logic.ifElse (
-                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 7),
+                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 6),
                               () => $mod_core_lib_logic.ifElse (
                                 $mod_core_lib_equality.equal (
                                   rt.tagOf ($mod_core_lib_optionals.withDefault (
@@ -5665,7 +7204,7 @@ export function makeListOverEntries (
                                         () => ({
                                           own : ([] as any),
                                           kept : ([] as any)}),
-                                        $mod_core_lib_lists.at (7, entries)).own))),
+                                        $mod_core_lib_lists.at (6, entries)).own))),
                                   "none"),
                                 () => ({
                                   tag : "refuse",
@@ -5674,7 +7213,7 @@ export function makeListOverEntries (
                                     carries : ({
                                       tag : "none"} as any)}} as any),
                                 () => $mod_core_lib_logic.ifElse (
-                                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 8),
+                                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 7),
                                   () => ({
                                     tag : "answer",
                                     value : $mod_core_lib_optionals.withDefault (
@@ -5731,27 +7270,81 @@ export function makeListOverEntries (
                           () => ({
                             tag : "make",
                             value : [{
-                              atom : "Actor Identity",
-                              action : "Read Actor",
+                              atom : "Permissions",
+                              action : "Grant",
                               args : [rt.field (
-                                "subjectRef",
-                                $mod_core_lib_optionals.withDefault (
+                                "principalRef",
+                                rt.valueOf ($mod_core_lib_optionals.withDefault (
                                   () => rt.nothing,
                                   $mod_core_lib_lists.at (
                                     0,
-                                    rt.items ($mod_core_lib_optionals.withDefault (
-                                      () => rt.nothing,
-                                      $mod_core_lib_lists.at (
-                                        0,
-                                        $mod_core_lib_optionals.withDefault (
-                                          () => ({
-                                            own : ([] as any),
-                                            kept : ([] as any)}),
-                                          $mod_core_lib_lists.at (3, entries)).own))))))],
+                                    $mod_core_lib_optionals.withDefault (
+                                      () => ({
+                                        own : ([] as any),
+                                        kept : ([] as any)}),
+                                      $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([$mod_core_lib_optionals.withDefault (
+                                () => rt.nothing,
+                                $mod_core_lib_lists.at (
+                                  0,
+                                  $mod_core_lib_optionals.withDefault (
+                                    () => ({
+                                      own : ([] as any),
+                                      kept : ([] as any)}),
+                                    $mod_core_lib_lists.at (1, entries)).own)), rt.text (":member")])],
                               answersRefusal : false,
                               seam : rt.nothing}]} as any)),
+                        () => ({
+                          tag : "make",
+                          value : [{
+                            atom : "Permissions",
+                            action : "Grant",
+                            args : [rt.field (
+                              "principalRef",
+                              rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                () => rt.nothing,
+                                $mod_core_lib_lists.at (
+                                  0,
+                                  $mod_core_lib_optionals.withDefault (
+                                    () => ({
+                                      own : ([] as any),
+                                      kept : ([] as any)}),
+                                    $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([$mod_core_lib_optionals.withDefault (
+                              () => rt.nothing,
+                              $mod_core_lib_lists.at (
+                                0,
+                                $mod_core_lib_optionals.withDefault (
+                                  () => ({
+                                    own : ([] as any),
+                                    kept : ([] as any)}),
+                                  $mod_core_lib_lists.at (1, entries)).own)), rt.text (":author")])],
+                            answersRefusal : false,
+                            seam : rt.nothing}]} as any)),
+                      () => ({
+                        tag : "make",
+                        value : [{
+                          atom : "Permissions",
+                          action : "Read",
+                          args : [rt.filter (
+                            ["actionScope"],
+                            [rt.join ([rt.field (
+                              "principalRef",
+                              rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                () => rt.nothing,
+                                $mod_core_lib_lists.at (
+                                  0,
+                                  $mod_core_lib_optionals.withDefault (
+                                    () => ({
+                                      own : ([] as any),
+                                      kept : ([] as any)}),
+                                    $mod_core_lib_lists.at (0, entries)).own)))), rt.text (":keeper")])])],
+                          answersRefusal : false,
+                          seam : rt.nothing}]} as any)),
+                    () => $mod_core_lib_logic.ifElse (
+                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 3),
+                      () => $mod_core_lib_logic.ifElse (
+                        $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 4),
                         () => $mod_core_lib_logic.ifElse (
-                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 6),
+                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 5),
                           () => $mod_core_lib_logic.ifElse (
                             $mod_core_lib_equality.equal (
                               rt.tagOf ($mod_core_lib_optionals.withDefault (
@@ -5762,7 +7355,7 @@ export function makeListOverEntries (
                                     () => ({
                                       own : ([] as any),
                                       kept : ([] as any)}),
-                                    $mod_core_lib_lists.at (6, entries)).own))),
+                                    $mod_core_lib_lists.at (5, entries)).own))),
                               "none"),
                             () => ({
                               tag : "refuse",
@@ -5771,7 +7364,7 @@ export function makeListOverEntries (
                                 carries : ({
                                   tag : "none"} as any)}} as any),
                             () => $mod_core_lib_logic.ifElse (
-                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 7),
+                              $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 6),
                               () => ({
                                 tag : "answer",
                                 value : $mod_core_lib_optionals.withDefault (
@@ -5824,7 +7417,33 @@ export function makeListOverEntries (
                                       kept : ([] as any)}),
                                     $mod_core_lib_lists.at (1, entries)).own))],
                               answersRefusal : false,
-                              seam : rt.nothing}]} as any))),
+                              seam : rt.nothing}]} as any)),
+                        () => ({
+                          tag : "make",
+                          value : [{
+                            atom : "Permissions",
+                            action : "Grant",
+                            args : [rt.field (
+                              "principalRef",
+                              rt.valueOf ($mod_core_lib_optionals.withDefault (
+                                () => rt.nothing,
+                                $mod_core_lib_lists.at (
+                                  0,
+                                  $mod_core_lib_optionals.withDefault (
+                                    () => ({
+                                      own : ([] as any),
+                                      kept : ([] as any)}),
+                                    $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([$mod_core_lib_optionals.withDefault (
+                              () => rt.nothing,
+                              $mod_core_lib_lists.at (
+                                0,
+                                $mod_core_lib_optionals.withDefault (
+                                  () => ({
+                                    own : ([] as any),
+                                    kept : ([] as any)}),
+                                  $mod_core_lib_lists.at (1, entries)).own)), rt.text (":member")])],
+                            answersRefusal : false,
+                            seam : rt.nothing}]} as any)),
                       () => ({
                         tag : "make",
                         value : [{
@@ -5848,165 +7467,14 @@ export function makeListOverEntries (
                                 () => ({
                                   own : ([] as any),
                                   kept : ([] as any)}),
-                                $mod_core_lib_lists.at (1, entries)).own)), rt.text (":member")])],
+                                $mod_core_lib_lists.at (1, entries)).own)), rt.text (":author")])],
                           answersRefusal : false,
-                          seam : rt.nothing}]} as any)),
-                    () => ({
-                      tag : "make",
-                      value : [{
-                        atom : "Permissions",
-                        action : "Grant",
-                        args : [rt.field (
-                          "principalRef",
-                          rt.valueOf ($mod_core_lib_optionals.withDefault (
-                            () => rt.nothing,
-                            $mod_core_lib_lists.at (
-                              0,
-                              $mod_core_lib_optionals.withDefault (
-                                () => ({
-                                  own : ([] as any),
-                                  kept : ([] as any)}),
-                                $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([$mod_core_lib_optionals.withDefault (
-                          () => rt.nothing,
-                          $mod_core_lib_lists.at (
-                            0,
-                            $mod_core_lib_optionals.withDefault (
-                              () => ({
-                                own : ([] as any),
-                                kept : ([] as any)}),
-                              $mod_core_lib_lists.at (1, entries)).own)), rt.text (":author")])],
-                        answersRefusal : false,
-                        seam : rt.nothing}]} as any)),
+                          seam : rt.nothing}]} as any))),
                   () => ({
                     tag : "make",
                     value : [{
-                      atom : "Permissions",
-                      action : "Read",
-                      args : [rt.filter (
-                        ["actionScope"],
-                        [rt.join ([rt.field (
-                          "principalRef",
-                          rt.valueOf ($mod_core_lib_optionals.withDefault (
-                            () => rt.nothing,
-                            $mod_core_lib_lists.at (
-                              0,
-                              $mod_core_lib_optionals.withDefault (
-                                () => ({
-                                  own : ([] as any),
-                                  kept : ([] as any)}),
-                                $mod_core_lib_lists.at (0, entries)).own)))), rt.text (":keeper")])])],
-                      answersRefusal : false,
-                      seam : rt.nothing}]} as any)),
-                () => $mod_core_lib_logic.ifElse (
-                  $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 3),
-                  () => $mod_core_lib_logic.ifElse (
-                    $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 4),
-                    () => $mod_core_lib_logic.ifElse (
-                      $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 5),
-                      () => $mod_core_lib_logic.ifElse (
-                        $mod_core_lib_equality.equal (
-                          rt.tagOf ($mod_core_lib_optionals.withDefault (
-                            () => rt.nothing,
-                            $mod_core_lib_lists.at (
-                              0,
-                              $mod_core_lib_optionals.withDefault (
-                                () => ({
-                                  own : ([] as any),
-                                  kept : ([] as any)}),
-                                $mod_core_lib_lists.at (5, entries)).own))),
-                          "none"),
-                        () => ({
-                          tag : "refuse",
-                          value : {
-                            code : "notKnown",
-                            carries : ({
-                              tag : "none"} as any)}} as any),
-                        () => $mod_core_lib_logic.ifElse (
-                          $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (entries), 6),
-                          () => ({
-                            tag : "answer",
-                            value : $mod_core_lib_optionals.withDefault (
-                              () => rt.nothing,
-                              $mod_core_lib_lists.at (
-                                0,
-                                $mod_core_lib_optionals.withDefault (
-                                  () => ({
-                                    own : ([] as any),
-                                    kept : ([] as any)}),
-                                  $mod_core_lib_lists.at (1, entries)).own))} as any),
-                          () => ({
-                            tag : "make",
-                            value : [{
-                              atom : "list Ordering",
-                              action : "Place Item",
-                              args : [rt.field (
-                                "principalRef",
-                                rt.valueOf ($mod_core_lib_optionals.withDefault (
-                                  () => rt.nothing,
-                                  $mod_core_lib_lists.at (
-                                    0,
-                                    $mod_core_lib_optionals.withDefault (
-                                      () => ({
-                                        own : ([] as any),
-                                        kept : ([] as any)}),
-                                      $mod_core_lib_lists.at (0, entries)).own)))), $mod_core_lib_optionals.withDefault (
-                                () => rt.nothing,
-                                $mod_core_lib_lists.at (
-                                  0,
-                                  $mod_core_lib_optionals.withDefault (
-                                    () => ({
-                                      own : ([] as any),
-                                      kept : ([] as any)}),
-                                    $mod_core_lib_lists.at (1, entries)).own))],
-                              answersRefusal : false,
-                              seam : rt.nothing}]} as any))),
-                      () => ({
-                        tag : "make",
-                        value : [{
-                          atom : "List",
-                          action : "Read List",
-                          args : [$mod_core_lib_optionals.withDefault (
-                            () => rt.nothing,
-                            $mod_core_lib_lists.at (
-                              0,
-                              $mod_core_lib_optionals.withDefault (
-                                () => ({
-                                  own : ([] as any),
-                                  kept : ([] as any)}),
-                                $mod_core_lib_lists.at (1, entries)).own))],
-                          answersRefusal : false,
-                          seam : rt.nothing}]} as any)),
-                    () => ({
-                      tag : "make",
-                      value : [{
-                        atom : "Permissions",
-                        action : "Grant",
-                        args : [rt.field (
-                          "principalRef",
-                          rt.valueOf ($mod_core_lib_optionals.withDefault (
-                            () => rt.nothing,
-                            $mod_core_lib_lists.at (
-                              0,
-                              $mod_core_lib_optionals.withDefault (
-                                () => ({
-                                  own : ([] as any),
-                                  kept : ([] as any)}),
-                                $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([$mod_core_lib_optionals.withDefault (
-                          () => rt.nothing,
-                          $mod_core_lib_lists.at (
-                            0,
-                            $mod_core_lib_optionals.withDefault (
-                              () => ({
-                                own : ([] as any),
-                                kept : ([] as any)}),
-                              $mod_core_lib_lists.at (1, entries)).own)), rt.text (":member")])],
-                        answersRefusal : false,
-                        seam : rt.nothing}]} as any)),
-                  () => ({
-                    tag : "make",
-                    value : [{
-                      atom : "Permissions",
-                      action : "Grant",
+                      atom : "Actor Identity",
+                      action : "Read Actor",
                       args : [rt.field (
                         "principalRef",
                         rt.valueOf ($mod_core_lib_optionals.withDefault (
@@ -6017,7 +7485,17 @@ export function makeListOverEntries (
                               () => ({
                                 own : ([] as any),
                                 kept : ([] as any)}),
-                              $mod_core_lib_lists.at (0, entries)).own)))), rt.join ([$mod_core_lib_optionals.withDefault (
+                              $mod_core_lib_lists.at (0, entries)).own))))],
+                      answersRefusal : false,
+                      seam : rt.nothing}]} as any)),
+                () => ({
+                  tag : "make",
+                  value : [{
+                    atom : "List",
+                    action : "Make List",
+                    args : [rt.field ("name", input), rt.field (
+                      "principalRef",
+                      rt.valueOf ($mod_core_lib_optionals.withDefault (
                         () => rt.nothing,
                         $mod_core_lib_lists.at (
                           0,
@@ -6025,45 +7503,9 @@ export function makeListOverEntries (
                             () => ({
                               own : ([] as any),
                               kept : ([] as any)}),
-                            $mod_core_lib_lists.at (1, entries)).own)), rt.text (":author")])],
-                      answersRefusal : false,
-                      seam : rt.nothing}]} as any))),
-              () => ({
-                tag : "make",
-                value : [{
-                  atom : "Actor Identity",
-                  action : "Read Actor",
-                  args : [rt.field (
-                    "principalRef",
-                    rt.valueOf ($mod_core_lib_optionals.withDefault (
-                      () => rt.nothing,
-                      $mod_core_lib_lists.at (
-                        0,
-                        $mod_core_lib_optionals.withDefault (
-                          () => ({
-                            own : ([] as any),
-                            kept : ([] as any)}),
-                          $mod_core_lib_lists.at (0, entries)).own))))],
-                  answersRefusal : false,
-                  seam : rt.nothing}]} as any)),
-            () => ({
-              tag : "make",
-              value : [{
-                atom : "List",
-                action : "Make List",
-                args : [rt.field ("name", input), rt.field (
-                  "principalRef",
-                  rt.valueOf ($mod_core_lib_optionals.withDefault (
-                    () => rt.nothing,
-                    $mod_core_lib_lists.at (
-                      0,
-                      $mod_core_lib_optionals.withDefault (
-                        () => ({
-                          own : ([] as any),
-                          kept : ([] as any)}),
-                        $mod_core_lib_lists.at (0, entries)).own))))],
-                answersRefusal : false,
-                seam : rt.nothing}]} as any)))),
+                            $mod_core_lib_lists.at (0, entries)).own))))],
+                    answersRefusal : false,
+                    seam : rt.nothing}]} as any)))))),
       () => ({
         tag : "make",
         value : [{

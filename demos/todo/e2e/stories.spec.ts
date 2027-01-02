@@ -106,3 +106,48 @@ test("a person signs out, and the lists page asks for a sign in again", async ({
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   await expect(page.getByRole("button", { name: "New list" })).toHaveCount(0);
 });
+
+// A request key (unit `app: a repeat after a lost answer makes no second list, agent or invitation`): each of the three forms carries
+// one, drawn with the form. A reply lost and the same form sent again is the same request, which the page's own script (fixi's fetch) sends
+// here twice with the form's key, as the page's button does once; the reload then reads what the store holds.
+test("a form sent twice with its request key makes one list, one AI and one invitation; another request under the key says so", async ({ page, app }) => {
+  await aPerson(page, app);
+  const home = await makeList(page);
+  const id = (await home.getAttribute("data-list"))!;
+  const twice = (selector: string, fields: Record<string, string>) => page.evaluate(async ([sel, extra]) => {
+    const form = document.querySelector(sel as string) as HTMLFormElement;
+    // the key is read from the form's hidden field, which the page's script holds off while a call of its own is out, and so FormData would leave out
+    const body = new URLSearchParams({ "request key": (form.querySelector('input[name="request key"]') as HTMLInputElement).value });
+    for (const [k, v] of Object.entries(extra as Record<string, string>)) body.set(k, v);
+    const post = () => fetch(form.action, { method: "POST", body, headers: { "FX-Request": "true" } }).then((r) => r.text());
+    return [await post(), await post()];
+  }, [selector, fields] as const);
+  const errands = page.getByRole("region", { name: "Errands", exact: true });
+
+  const [, again] = await twice("#new-list-form", { name: "Errands" });
+  expect(again).not.toContain("That went through the first time");
+  await page.reload();
+  await expect(errands).toHaveCount(1);
+
+  const [, repeat] = await twice(`#add-ai-${id}`, { name: "Claude" });
+  expect(repeat).toMatch(/Claude(&#39;|')s key, shown once/);
+  const [, repeated] = await twice(`#invite-${id}`, { email: "bo@example.org" });
+  expect(repeated).not.toContain("That went through the first time");
+  await page.reload();
+  await expect(page.locator('li[id^="invitation-"]')).toHaveCount(1);
+  await expect(page.locator('li[id^="person-"]', { hasText: "Claude" })).toHaveCount(1);
+  await expect(errands).toHaveCount(1);
+
+  // the same key with another request: the page says it went through, and what the first call made stands
+  const sent = await page.evaluate(async () => {
+    const form = document.querySelector("#new-list-form") as HTMLFormElement;
+    const key = (form.querySelector('input[name="request key"]') as HTMLInputElement).value;
+    const post = (name: string) => fetch(form.action, { method: "POST", body: new URLSearchParams({ name, "request key": key }), headers: { "FX-Request": "true" } }).then((r) => r.text());
+    return [await post("Chores"), await post("Errands too")];
+  });
+  expect(sent[0]).not.toContain("That went through the first time");
+  expect(sent[1]).toContain("That went through the first time. Here is how it stands.");
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Chores", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("region", { name: "Errands too", exact: true })).toHaveCount(0);
+});

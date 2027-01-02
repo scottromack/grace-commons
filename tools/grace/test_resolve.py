@@ -401,11 +401,16 @@ def main() -> int:
     # 20, 21) went with the plain Todo's page (a7d4b40e): Shared Todo holds neither form (report.md)
     a3 = ares["App answer 3"]
     check("an action that writes answers its first writing call's answer, the rules' exceptions out",
-          a3.get("form") == "answer of a call" and a3["per action"]["make list"]["answer of"] == ["List", "Make List"]
+          a3.get("form") == "answer of a call" and a3["per action"]["rename list"]["answer of"] == ["List", "Rename List"]
           and "add task" in a3["but"] and "request sign up" in a3["but"]
           and "sign in" in a3["but"] and "sign in" not in a3["actions"], a3)    # sign in's row names its answer (Session's Issue)
     # a confirm of one record's field (App check 17) and carry a count (App check 19) went with the plain Todo's page
     # (a7d4b40e): Shared Todo holds neither form (report.md)
+    # make list answers a Make List's id too, but its row names the answer itself (the list id List's Make List answers, the first
+    # call's where the call is a repeat: unit `app: a repeat after a lost answer makes no second list, agent or invitation`), so
+    # App answer 3 leaves it to the row, as it leaves make agent and invite
+    check("make list, make agent and invite answer as their rows say, not as App answer 3's first writing call",
+          all(x in a3["but"] and x not in a3["per action"] for x in ("make list", "make agent", "invite")), a3["but"])
     check("delete list answers its first writing call's answer, List's Delete List",
           a3["per action"]["delete list"] == {"answer of": ["List", "Delete List"]}, a3["per action"]["delete list"])
     # unit `app: Todo names each action's inputs and answers`: the Inputs column, two calls of one action, the joins
@@ -415,9 +420,10 @@ def main() -> int:
           and alx.actions["finish sign up"].inputs[-1] == {"name": "user name", "optional": True}
           and alx.actions["sign out"].inputs == [], (alx.actions["edit task"].inputs, alx.actions["sign out"].inputs))
     check("a row naming one atom action twice is two calls", [(c.atom, c.action) for c in alx.actions["make list"].calls]
-          == [("List", "Make List"), ("Actor Identity", "Read Actor"), ("Permissions", "Read"), ("Permissions", "Grant"),
-              ("Permissions", "Grant"), ("Permissions", "Grant"), ("Permissions", "Grant"), ("list Ordering", "Place Item"),
-              ("list Ordering", "Place Item")],
+          == [("Idempotency Result Memo", "Read Result"), ("List", "Make List"), ("Actor Identity", "Read Actor"),
+              ("Permissions", "Read"), ("Permissions", "Grant"), ("Permissions", "Grant"), ("Permissions", "Grant"),
+              ("Permissions", "Grant"), ("list Ordering", "Place Item"), ("list Ordering", "Place Item"),
+              ("Idempotency Result Memo", "Keep Result")],
           alx.actions["make list"].calls)
     # read my lists' records come from its row (lower_app.py's from_bonds): Permissions' Read of a filter (unit `tooling:
     # the tools read Permissions' Read of a filter, and its designs land`, 2026-12-25); the plain Todo's App check 6, the
@@ -988,8 +994,8 @@ def main() -> int:
     iv = slx.actions["invite"].calls
     check("a branch ends at its clause's `;`; `or, where it answers ...,` opens none; `where the <x> was minted,` takes "
           "Mint Actor Id's branch",
-          [(c.action, c.when) for c in iv] == [("Find By Email", None), ("Mint Actor Id", (0, "none")), ("Initiate", None),
-                                                ("Create", None), ("Place Item", None)],
+          [(c.action, c.when) for c in iv] == [("Read Result", None), ("Find By Email", None), ("Mint Actor Id", (1, "none")),
+                                                ("Initiate", None), ("Create", None), ("Place Item", None), ("Keep Result", None)],
           [(c.action, c.when) for c in iv])
     asu = [(c.atom, c.action) for c in slx.actions["accept and sign up"].calls]
     fsu = [(c.atom, c.action) for c in slx.actions["finish sign up"].calls]
@@ -1226,7 +1232,9 @@ def main() -> int:
           and mc["Clear"][0]["when"] == (pm2["place"], ("not", "permitted"))
           and [m for m in mm["move to list"] if m["kind"] == "call" and m["action"] == "Place Item"][-1]["each"]["values"]
           == [("input", "list id"), ("input", "new list id")]
-          and len(ks) == 2 and mk[-1]["when"] == (rd["place"], ("holds one",)) and mk[-2]["when"] is None,
+          and len(ks) == 2 and mk[-2]["when"] == (rd["place"], ("holds one",)) and mk[-3]["when"] is None
+          and (mk[1]["action"], mk[1]["when"]) == ("Read Result", (None, ("carries", "request key")))
+          and (mk[-1]["action"], mk[-1]["when"]) == ("Keep Result", (None, ("carries", "request key"))),
           (mm["move to list"], mm["make list"]))
     # App check 74 is the keeper's two Grants (unit `proof: move to list is reached by the witness's second mode`, step 5): the
     # step names it at those two calls and nowhere else, and a rule that names other scopes than the row grants stops the print
@@ -1240,6 +1248,48 @@ def main() -> int:
     except LA.Unprinted as e:
         check("a rule that names a scope the row does not grant to the keeper stops the print",
               "App check 74" in str(e) and "`owner`" in str(e), str(e))
+    # unit `app: a repeat after a lost answer makes no second list, agent or invitation`: the five forms the three rows and App
+    # answer 39 and App answer 40 read, each with its test (Idempotency Result Memo Composition note 1, note 2)
+    memo = {nm: [m for m in LA.step_moves(stl, nm, sflows[nm]) if m["kind"] == "call" and m["atom"] == "Idempotency Result Memo"]
+            for nm in ("make list", "make agent", "invite")}
+    both = lambda f: all(f(nm, m) for nm, ms in memo.items() for m in ms)
+    check("each of the three rows makes the memo's two calls, Read Result ahead of the row's own calls and Keep Result last",
+          all([m["action"] for m in ms] == ["Read Result", "Keep Result"] for ms in memo.values()), memo)
+    check("form 1, `the caller's request key`: the caller's actor id, a colon, then the key the call carries (Term caller's request key)",
+          both(lambda nm, m: m["args"][0] == ("join", [("caller",), ("text", ":"), ("input", "request key")])), memo)
+    check("form 2, `the request digest`: the host's, worked out at the seam of the call and drawn from no draws (Term request digest)",
+          both(lambda nm, m: m["args"][1] == ("injected", "request digest")), memo)
+    check("form 3, `where the call carries a request key,` ahead of a call: the call is made where the input is there and not blank",
+          both(lambda nm, m: m["when"] == (None, ("carries", "request key"))), memo)
+    am = {nm: LA.step_moves(stl, nm, sflows[nm]) for nm in ("make list", "make agent", "invite")}
+    ifs = {nm: [m for m in ms if m["kind"] == "answer if"] for nm, ms in am.items()}
+    check("form 4, `IF <a call answers an arm> THEN <actions> MUST answer <word> ahead of every later call the row names`: the arm as the answer of an action whose answer is one arm (invite's ok), and a refusal that carries nothing",
+          ifs["invite"][0]["value"] == ("arm", "ok") and ifs["invite"][0]["rule"] == "App answer 40"
+          and all(any(m["kind"] == "refuse" and m["code"] == "mismatch" and m["rule"] == "App answer 39" and m["if"][2] == "mismatch"
+                      and "carry" not in m for m in ms) for ms in am.values()), am["invite"])
+    check("form 5, `MUST answer the <field> <Action> answers`: the result the memo kept, the text the action's own answer was kept as (make list's list id, make agent's actor id)",
+          all(len(ifs[nm]) == 1 and ifs[nm][0]["value"][:2] == ("field", "result") and ifs[nm][0]["rule"] == "App answer 40"
+              for nm in ("make list", "make agent")), ifs)
+    # the answer ahead of every later call: the kept answer and the mismatch stand right after Read Result, ahead of every call the row
+    # makes itself, and Keep Result is the row's last call
+    def order(ms):
+        at = lambda f: next(i for i, m in enumerate(ms) if f(m))
+        r = at(lambda m: m["kind"] == "call" and m["action"] == "Read Result")
+        own = [i for i, m in enumerate(ms) if m["kind"] == "call" and m["atom"] != "Idempotency Result Memo" and i > r
+               and m["action"] not in ("Validate", "Permitted", "Read List")]
+        return (r < at(lambda m: m["kind"] == "answer if") < at(lambda m: m["kind"] == "refuse" and m.get("code") == "mismatch")
+                < min(own) and own[-1] < at(lambda m: m["kind"] == "call" and m["action"] == "Keep Result")
+                and [m["action"] for m in ms if m["kind"] == "call"][-1] == "Keep Result")
+    check("the answer of a call made again and the mismatch stand ahead of every call the row makes itself, and Keep Result is the last call",
+          all(order(ms) for ms in am.values()), {nm: [(m["kind"], m.get("action")) for m in ms] for nm, ms in am.items()})
+    for lab, old, new, why in (("App answer 40", "answers kept THEN", "answers settled THEN", "answers no `settled` that carries a result alone"),
+                               ("App answer 40", "the result Read Result answers", "the answer Read Result answers", "answers no `kept` that carries a answer alone")):
+        bad = dict(stl, rules=dict(stl["rules"], **{lab: stl["rules"][lab].replace(old, new)}))
+        try:
+            LA.step_moves(bad, "make agent", sflows["make agent"])
+            check(f"a rule of form 4 or 5 that names an arm or a field the call does not answer stops the print ({new})", False, "")
+        except LA.Unprinted as e:
+            check(f"a rule of form 4 or 5 that names an arm or a field the call does not answer stops the print ({new})", why in str(e) or lab in str(e), str(e))
     # Bond 25 (unit `bonds: the order of an app's calls, in six rules`, step 2): a key check stands after every earlier call of
     # the row that changes whether a record of the offering atom carries the key. row_key_checks puts the check of a value the
     # call carries ahead of the row's first call, so a planted row that ends a list (List's Delete List, an action the list

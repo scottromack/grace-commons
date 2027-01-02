@@ -188,9 +188,13 @@ export const tools = [
    {
     "name": "name",
     "optional": false
+   },
+   {
+    "name": "request key",
+    "optional": true
    }
   ],
-  "description": "Make a new list you author; the person you act for is its author too."
+  "description": "Make a new list you author; the person you act for is its author too. Send a request key, a code you make up for this call; if no answer comes, send the same call with the same key and no second list is made."
  },
  {
   "name": "delete_list",

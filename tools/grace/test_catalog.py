@@ -221,7 +221,8 @@ class Connections(unittest.TestCase):
         # Calendar Time join beside Deletion Record, 17; unit `app: Shared Todo's design session` (2026-12-21):
         # Capability and Delegation join, 19
         # unit `bonds: a step id is an item, and Assignment's key need reads key item` (2026-12-26): Bond instance 11, 6 lines become 7
-        self.assertIn("title: atomic weight 20 · lines written 7", page)   # 19 until Registered Client joined (2026-12-23)
+        # unit `app: a repeat after a lost answer makes no second list, agent or invitation` (2027-01-02): Idempotency Result Memo joins, and no bond line is written, so 21 and the same 7 lines
+        self.assertIn("title: atomic weight 21 · lines written 7", page)   # 19 until Registered Client joined (2026-12-23)
         self.assertIn('  c_delegation -->|"capability id"| c_capability', page)
         self.assertIn('  c_delegation -->|"credential id"| c_credential', page)
         self.assertNotIn("glue: sign in", page)

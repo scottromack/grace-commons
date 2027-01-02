@@ -93,7 +93,7 @@ class SharedTodoProgramTest(unittest.TestCase):
     def test_one_schema_per_atom_instance(self):
         # twenty atom instances since Capability and Delegation joined (unit `app: Shared Todo's design session`), and
         # twenty-one since Registered Client joined (unit `atom: the assistant's sign-in is an atom`, 2026-12-23)
-        self.assertEqual(len(self.b["nodes"]), 21)
+        self.assertEqual(len(self.b["nodes"]), 22)   # the Idempotency Result Memo joined (unit `app: a repeat after a lost answer makes no second list, agent or invitation`)
         self.assertIn("task_Ordering", self.b["nodes"])
         self.assertIn("list_Ordering", self.b["nodes"])
         self.assertIn("Task", self.b["nodes"]["Task"]["entities"])

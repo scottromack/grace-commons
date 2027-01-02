@@ -1957,6 +1957,16 @@ class Stand {{
     const actor = this.ok(await act(this.s, this.deps(), "make agent", await this.session(person), {{ "user name": name }}));
     this.agents.set(name, {{ keeper: person, actor, keys: [] }});
   }}
+  first: any;   // the answer of the call `called` made, for an Answer that is the first call's; the refusal's tag where it was refused
+  /** a call the person made before the Run, its answer kept: a list or an agent it made stands under its name, as `has` and `makesAgent` leave one */
+  async called(person: string, action: string, input: Record<string, unknown>): Promise<void> {{
+    await this.person(person);
+    const out = await act(this.s, this.deps(), action, await this.session(person), input, (m) => this.mails.push(m));
+    this.first = out.tag === "right" ? out.value.answer : out.value.tag;
+    if (out.tag !== "right") return;
+    if (action === "make list") this.lists.set(String(input.name), {{ id: this.first, author: person }});
+    if (action === "make agent") this.agents.set(String(input["user name"]), {{ keeper: person, actor: this.first, keys: [] }});
+  }}
   async keys(name: string): Promise<void> {{
     const a = this.agents.get(name)!;
     a.keys.push(this.ok(await act(this.s, this.deps(), "issue agent key", await this.session(a.keeper), {{ agent: a.actor }})));
@@ -2047,8 +2057,8 @@ class Stand {{
   shapeLists(out: any): string[] {{
     return out.map((l: any) => {{
       assert.equal(l.authorShownName, this.shown(l.author));
-      const known = this.lists.get(l.name);   // a list read by a name the stand knows is the list made under it (a renamed one is read by its new name)
-      if (known) assert.equal(l.listId, known.id);
+      const known = this.lists.get(l.name);   // a list read by a name the stand knows is the list made under it (a renamed one is read by its new name), where one list holds the name
+      if (known && out.filter((x: any) => x.name === l.name).length === 1) assert.equal(l.listId, known.id);
       return `${{l.name}} (by ${{this.who(l.author)}}, ${{l.pendingTaskCount}} pending)`;
     }});
   }}
@@ -2205,7 +2215,7 @@ def gen_app(page: Path) -> tuple[str, list[str]]:
             continue
         for before, run, answer, after in table:
             try:
-                tests.append(app_test(action, before, run, answer, after, inputs[action], calls[action], caps, text))
+                tests.append(app_test(action, before, run, answer, after, inputs[action], calls[action], caps, text, inputs))
             except Stop as e:
                 stops.append(f"the runs of {action}, `{run}`: {e}")
     for job, title, table in stories_of(text):
@@ -2242,7 +2252,7 @@ def story_test(job: int, title: str, table: list[list[str]], inputs: dict[str, l
     if not table or not table[0][0]:
         raise Stop("the first row's Before is empty")
     body = ["  const w = await Stand.make();"]
-    facts, given = app_before(table[0][0])
+    facts, given = app_before(table[0][0], inputs)
     body += facts
     said: list[str] = []
     signed: list[str] = []
@@ -2287,8 +2297,28 @@ def read_item(item: str) -> str:
     return f"{{ place: {mi[1]}, words: {js(mi[2])}, " + ", ".join(f"{k}: {js(v) if v else 'null'}" for k, v in f.items()) + " }"
 
 
-def app_before(before: str) -> tuple[list[str], list[str]]:
-    """What stands before a run, from its Before cell: the lines of the test that make it, and the facts in the page's words."""
+def called_input(names: list[str], args: list[str]) -> str:
+    """The inputs of a call made before the run (`<person> called <action>(<inputs>)`), an object literal: a quoted string, a
+    whole number, or a list by its name where the action's row names a list id; an input the call leaves out is not said."""
+    if len(args) > len(names):
+        raise Stop("more inputs than the action's row names")
+    ins = []
+    for name, a in zip(names, args):
+        key = js(name) if " " in name else name
+        if name in ("list id", "new list id") and re.fullmatch(r"\w+", a):
+            ins.append(f"{key}: w.list({js(a)})")
+        elif re.fullmatch(r'"[^"]*"', a):
+            ins.append(f"{key}: {js(json.loads(a))}")
+        elif re.fullmatch(r"-?\d+", a):
+            ins.append(f"{key}: {a}")
+        else:
+            raise Stop(f"an input of a call made before the run in no form: `{a}`")
+    return "{ " + ", ".join(ins) + " }"
+
+
+def app_before(before: str, acts: dict[str, list[str]] | None = None) -> tuple[list[str], list[str]]:
+    """What stands before a run, from its Before cell: the lines of the test that make it, and the facts in the page's words.
+    `acts` holds each action's inputs by the Actions table's row, for a call made before the run."""
     body: list[str] = []
     given: list[str] = []
     for fact in [f.strip() for f in before.split(";")]:
@@ -2347,6 +2377,10 @@ def app_before(before: str) -> tuple[list[str], list[str]]:
             body.append(f"  await w.providerPerson({js(m[1])}, {js(m[2])}, {js(m[3])});")
         elif m := re.fullmatch(r"(\w+) made the agent (\w+)", fact):
             body.append(f"  await w.makesAgent({js(m[1])}, {js(m[2])});")
+        elif m := re.fullmatch(r"(\w+) called ([a-z ]+)\((.*)\)", fact):
+            if m[2] not in (acts or {}):
+                raise Stop(f"`{fact}`: no action of the Actions table named `{m[2]}`")
+            body.append(f"  await w.called({js(m[1])}, {js(m[2])}, {called_input(acts[m[2]], split_top(m[3]) if m[3].strip() else [])});")
         elif m := re.fullmatch(r"(\w+) has a key", fact):
             body.append(f"  await w.keys({js(m[1])});")
         else:
@@ -2488,6 +2522,10 @@ def app_step(action: str, given: list[str], run: str, answer: str, after: str, n
         body.append("  assert.ok(!agent.keys.includes(key));")
         body.append("  agent.keys.push(key);")
         body.append(f"  w.sessions.delete({js(args[0])});")
+    elif ans == "the first call's":      # the answer of the call Before says the person made (`<person> called <action>(...)`)
+        if not any(re.fullmatch(r"\w+ called .+", f) for f in given):
+            raise Stop("`the first call's` answers a call Before names, and no call of Before is named")
+        body.append("  assert.deepEqual(w.ok(out), w.first);")
     elif ans == "the new agent's id":
         body.append("  const id = w.ok(out);")
         body.append("  assert.equal(typeof id, \"string\");")
@@ -2604,9 +2642,9 @@ def app_step(action: str, given: list[str], run: str, answer: str, after: str, n
 
 
 def app_test(action: str, before: str, run: str, answer: str, after: str, names: list[str], calls: str,
-             caps: dict[str, int], text: str) -> str:
+             caps: dict[str, int], text: str, acts: dict[str, list[str]] | None = None) -> str:
     body = ["  const w = await Stand.make();"]
-    facts, given = app_before(before)
+    facts, given = app_before(before, acts)
     body += facts
     step, who, said, ans = app_step(action, given, run, answer, after, names, caps)
     body += step

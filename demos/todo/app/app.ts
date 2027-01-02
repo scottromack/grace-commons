@@ -302,6 +302,8 @@ const MAIL: Record<string, (input: Record<string, any>, drawn: Record<string, st
   },
   // a minted invitee's link opens accept and sign up, and a person's who holds an account opens accept
   "invite": (input, drawn, made) => {
+    // a repeat that a memo answered made no Notification's Create: there is no invitation whose link a mail could carry
+    if (!made.some((x) => x.atom === "Notification" && x.action === "Create")) return undefined;
     const found = made.find((x) => x.atom === "Profile" && x.action === "Find By Email")?.answer;
     const minted = made.find((x) => x.atom === "Actor Identity" && x.action === "Mint Actor Id");
     return { kind: "list invitation", email: normal(input["email"]), actorId: found?.tag === "found" ? found.value.actorId : minted?.answer,
@@ -317,6 +319,16 @@ const MAIL: Record<string, (input: Record<string, any>, drawn: Record<string, st
  *  returns that (runApp commits nothing). The `checked` memory of `runCall` is not kept. */
 async function driveByRunner(call: AppCall, step: (...a: any[]) => any, input: unknown, session: string | null, refuse: AppRefuse) {
   const injected = { ...injection(draws), now: NOW.get(call) }, seen: any[] = [];
+  // Term request digest (Idempotency Result Memo Capability requirement 3): worked out, not drawn. The step reads it when it asks, by
+  // which time Session's Validate has answered: the host's digest of the action, the caller and every input the call carries but the
+  // request key, in the order the action's row names them, as one JSON array (an unambiguous encoding).
+  Object.defineProperty(injected, "request digest", { enumerable: true, get: () => {
+    const action = OWING.get(call)!.action;
+    const validated = MADE.get(call)!.made.find((x) => x.atom === "Session" && x.action === "Validate")?.answer;
+    const caller = validated?.value?.principalRef ?? "";
+    const named = ((flows as any)[action].inputs as readonly { name: string }[]).map((i) => i.name).filter((n) => n !== "request key");
+    return derive(JSON.stringify([action, caller, ...named.map((n) => (input as any)?.[n] ?? null)]));
+  } });
   MADE.set(call, { drawn: injected as any, made: [] });      // Term now too: read list's marks overdue and due today read it
   const entries = (d: unknown) => step(stepRt, input, session ?? undefined, injected, d);
   const owing = (q: any, v: unknown) => owes(OWING.get(call)!.action, q.atom, q.action, q.args, v);

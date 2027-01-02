@@ -115,6 +115,9 @@ def app_tests() -> list[str]:
             ('await w.providerPerson("dee", "google", "g-1");', "a person a provider signed up"),
             ('await w.makesAgent("ana", "bot");', "an agent made before the call"),
             ('await w.keys("bot");', "an agent that holds a key"),
+            ('await w.called("ana", "make agent", { "user name": "bot", "request key": "k1" });', "a call the person made before the Run, with its request key"),
+            ('await w.called("ana", "invite", { "list id": w.list("home"), email: "bo@example.org", "request key": "k1" });', "a call of invite made before, the list by its name"),
+            ('assert.deepEqual(w.ok(out), w.first);', "an Answer that is the first call's"),
             ('w.link("dee", "sign-up link").token', "a link token, as the mail carried it"),
             ('"\\u{1F600}".repeat(14)', "a password of emoji, counted in code points"),
             ('"a".repeat(254) + "@example.org"', "an email one over the cap, the cap read from Profile's page"),
@@ -188,6 +191,18 @@ def app_tests() -> list[str]:
             _, st = GT.gen_app(p)
             if not st:
                 fails.append(f"the app: {why} did not stop the generation")
+    # unit `app: a repeat after a lost answer makes no second list, agent or invitation`: a call made before the Run (`<person>
+    # called <action>(<inputs>)`) and the Answer that is the first call's stop at their rows where the page does not give them
+    acts = {"make agent": ["user name", "request key"], "invite": ["list id", "email", "request key"]}
+    for why, f in (("a call of an action the Actions table does not name", lambda: GT.app_before('ana called snatch("x")', acts)),
+                   ("a call whose input is in no form", lambda: GT.app_before('ana called make agent(bot, k1)', acts)),
+                   ("more inputs than the action's row names", lambda: GT.app_before('ana called make agent("a", "b", "c")', acts)),
+                   ("the first call's, where Before names no call", lambda: GT.app_step("make agent", ["ana is signed in"], 'ana: make agent("bot", "k1")', "the first call's", "unchanged", acts["make agent"], {}))):
+        try:
+            f()
+            fails.append(f"the app: {why} did not stop the generation")
+        except GT.Stop:
+            pass
     return fails
 
 

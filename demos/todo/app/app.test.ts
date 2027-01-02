@@ -816,6 +816,48 @@ test("the connector (App permission 49 to 54): initialize, list the tools, call 
   assert.equal(bad.error.code, -32602);       // invite is a human action (Term human actions): the connector lists no tool for it
 });
 
+test("an invite sent again with its request key answers as the first did and hands the transport no mail; with another request under the key, mismatch and no mail (App answer 39, App answer 40)", async () => {
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann");
+  const l = ok(await act(s, deps(), "make list", A.session, { name: "Home" }));
+  const sent: any[] = [];
+  const invite = (input: Record<string, unknown>) => act(s, deps(), "invite", A.session, { "list id": l, ...input }, (m) => sent.push(m));
+  const first = ok(await invite({ email: "bo@example.org", "request key": "k1" }));
+  assert.equal(sent.length, 1);                                              // the mail of the first call
+  assert.deepEqual(ok(await invite({ email: "bo@example.org", "request key": "k1" })), first);
+  assert.equal(sent.length, 1);                                              // the repeat made no Notification's Create: no second link, and none for no actor id
+  assert.equal(refused(await invite({ email: "cy@example.org", "request key": "k1" })), "mismatch");
+  assert.equal(sent.length, 1);
+  assert.equal(ok(await act(s, deps(), "read invitations", A.session, { "list id": l })).length, 1);
+  ok(await invite({ email: "bo@example.org" })); ok(await invite({ email: "bo@example.org" }));   // no key: a new invitation each time
+  assert.equal(sent.length, 3);
+});
+
+test("the connector's make list takes a request key: the call sent again answers the first list and makes no second, another name under the key answers mismatch (App answer 39, App answer 40)", async () => {
+  const { connector, tools } = await import("./connector.js");
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann");
+  const agent = ok(await act(s, deps(), "make agent", A.session, { "user name": "Claude" }));
+  const bearer = ok(await act(s, deps(), "issue agent key", A.session, { agent })) as string;
+  const post = (body: unknown) => connector(s, deps, new Request("http://x/mcp", { method: "POST",
+    headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json" }, body: JSON.stringify(body) }));
+  const make = async (args: Record<string, string>) => (await (await post({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "make_list", arguments: args } })).json() as any).result;
+  const tool = tools().find((x) => x.name === "make_list")!;
+  assert.deepEqual(Object.keys(tool.inputSchema.properties), ["name", "request_key"]);
+  assert.deepEqual(tool.inputSchema.required, ["name"]);
+  assert.match(tool.description, /Send a request key/);
+  const first = await make({ name: "Errands", request_key: "k1" });
+  assert.equal(first.isError, false);
+  const again = await make({ name: "Errands", request_key: "k1" });
+  assert.deepEqual(again, first);                                            // the first call's answer, as the connector carries it
+  const other = await make({ name: "Chores", request_key: "k1" });
+  assert.equal(other.isError, true);
+  assert.equal(JSON.parse(other.content[0].text).tag, "mismatch");
+  const mine = ok(await act(s, deps(), "read my lists", A.session, {})) as any[];
+  assert.equal(mine.filter((l) => l.name === "Errands").length, 1);          // the keeper reads the one list the agent made
+  assert.equal(mine.some((l) => l.name === "Chores"), false);
+  await make({ name: "Errands" }); await make({ name: "Errands" });          // no key: a new list each time, as before
+  assert.equal(((ok(await act(s, deps(), "read my lists", A.session, {})) as any[]).filter((l) => l.name === "Errands")).length, 3);
+});
+
 // The page at 6b9fc534: who I act for, leave list, and the on end call of Delegation after every Credential's Revoke.
 /** An agent of A's with an active key and a session the connector opens by its bearer key. */
 const agentOf = async (s: Store, A: { session: string }, name = "Claude") => {

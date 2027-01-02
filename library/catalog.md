@@ -316,7 +316,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 ## Apps
 
-**[Shared Todo as an app](./apps/shared-todo/index.md)**. Atoms: Actor Identity, Assignment, Calendar Time, Capability, Credential, Delegation, Deletion Record, Dropped Connection, Due Date, Event Log, Invitation, List, Notification, Ordering, Permissions, Profile, Reaction, Registered Client, Session, Task.
+**[Shared Todo as an app](./apps/shared-todo/index.md)**. Atoms: Actor Identity, Assignment, Calendar Time, Capability, Credential, Delegation, Deletion Record, Dropped Connection, Due Date, Event Log, Idempotency Result Memo, Invitation, List, Notification, Ordering, Permissions, Profile, Reaction, Registered Client, Session, Task.
 
 - Assignment needs key item: met by List, Task.
 - Assignment needs key actor id: met by Actor Identity.
@@ -333,7 +333,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 - List needs key actor id: met by Actor Identity.
 - Notification needs key party: met by Actor Identity.
 - Ordering needs key item: met by List, Task.
-- Ordering needs key opaque: met by Actor Identity, Actor Identity, Assignment, Calendar Time, Capability, Credential, Delegation, Event Log, Invitation, List, Notification, Permissions, Registered Client, Session, Task.
+- Ordering needs key opaque: met by Actor Identity, Actor Identity, Assignment, Calendar Time, Capability, Credential, Delegation, Event Log, Idempotency Result Memo, Invitation, List, Notification, Permissions, Registered Client, Session, Task.
 - Permissions needs key actor id: met by Actor Identity.
 - Permissions needs follow-up Grant: met by Invitation.
 - Profile needs key actor id: met by Actor Identity.
