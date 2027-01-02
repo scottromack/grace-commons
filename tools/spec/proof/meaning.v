@@ -50,7 +50,9 @@ Definition read_call (sp : Spec) (h : Host) (st : list Stored) (c : Call) : opti
   let ds := declsOf sp in
   match List.find (fun a => String.eqb (actDecl_name a) (call_action c)) (decls_acts ds) with
   | None => None
-  | Some a => Some (Build_Ctx h ds (spec_rules sp) a (inputs_have (actDecl_ins a) (call_inputs c)) st (call_allocated c) (call_now c))
+  | Some a =>
+      let cx0 := Build_Ctx h ds (spec_rules sp) a (inputs_have (actDecl_ins a) (call_inputs c)) st (call_allocated c) (call_now c) [] in
+      Some (with_names_m cx0 (names_m cx0 [] (spec_lines sp)))
   end.
 
 Definition admitted (o : Outcome) : bool := match o with Outcome_Refused _ => false | _ => true end.
@@ -234,7 +236,7 @@ Definition keeps_replace (cx : Ctx) (a : string) (r f : string) (v : Val) (c : b
     | _, _ => true
     end
   else true.
-(* A rule the interpreter gives no meaning (a give of a value; a replace with what the host allocates): false on an admitted call of the rule's own action where it holds,
+(* A rule the interpreter gives no meaning (a replace with what the host allocates; a give of a value now has its own, a set of the new record's field): false on an admitted call of the rule's own action where it holds,
    as every other rule is kept or not there, and true on another action's call. The check refuses a spec that says one (form-without-a-meaning), so on a call of a spec it passes
    no such rule is of the call's action (WfMeant, theorems.v). *)
 Definition keeps_unmeant (cx : Ctx) (a : string) (c : bool) (o : Outcome) : bool :=
@@ -337,7 +339,7 @@ Definition keeps_rule (cx : Ctx) (ru : Rule) (o : Outcome) : bool :=
       | Eff_EAnswer p => keeps_answer cx a (holds_k cx k) p o
       | Eff_ESet y =>
           match sets_of (Eff_ESet y) with
-          | [] => keeps_unmeant cx a (holds_k cx k) o     (* a give of a value, or a replace with what the host allocates: no form of the interpreter runs it, and it is no write: false on an admitted call of its action, and the check refuses it (form-without-a-meaning) *)
+          | [] => keeps_unmeant cx a (holds_k cx k) o     (* a replace with what the host allocates: no form of the interpreter runs it, and it is no write: false on an admitted call of its action, and the check refuses it (form-without-a-meaning) *)
           | l => forallb (fun f => keeps_set cx a (holds_k cx k) f o) l
           end
       | Eff_ETakeOut r => keeps_takeout cx a (holds_k cx k) r o

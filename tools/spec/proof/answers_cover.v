@@ -224,7 +224,7 @@ Proof.
   intros sp h st c cx Hc Hrc. pose proof Hrc as Hrc0. unfold read_call in Hrc.
   destruct (List.find (fun a => String.eqb (actDecl_name a) (call_action c)) (decls_acts (declsOf sp))) as [a|] eqn:Hf; [|discriminate].
   injection Hrc as <-. pose proof (List.find_some _ _ Hf) as [Ha _].
-  set (cx := Build_Ctx h (declsOf sp) (spec_rules sp) a (callInputs a (call_inputs c)) st (call_allocated c) (call_now c)) in *.
+  set (cx := withNames (Build_Ctx h (declsOf sp) (spec_rules sp) a (callInputs a (call_inputs c)) st (call_allocated c) (call_now c) []) (nameTable (Build_Ctx h (declsOf sp) (spec_rules sp) a (callInputs a (call_inputs c)) st (call_allocated c) (call_now c) []) (spec_lines sp))) in *.
   assert (Hr : ctx_rules cx = spec_rules sp) by reflexivity. assert (Hd : ctx_decls cx = declsOf sp) by reflexivity.
   assert (Hact : In (ctx_act cx) (decls_acts (declsOf sp))) by exact Ha.
   pose proof (clear_answerPoints sp _ Hc) as Hp.

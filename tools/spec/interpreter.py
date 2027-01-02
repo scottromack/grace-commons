@@ -129,6 +129,9 @@ def any_of(xs):
 def types() -> list[dict]:
     Words = L(S)
     return [
+        tdef("NameVal", {"record": [fld("name", S), fld("holds", B)]},
+             "what a name a Term line defines comes to on one call: the name (the constant the rules say it by) and whether the record the call names is what the name says"),
+        tdef("NameDef", {"record": [fld("name", S), fld("body", TY("DefParts"))]}, "a Term line that defines a name by a condition: the name and the condition's parts and joiner"),
         tdef("DefParts", {"record": [fld("andJoin", B), fld("parts", L(TT("Prt")))]},
              "what a Term line that defines a name by a condition says, as a rule's condition says it: its parts, each a comparison of a stored field (PCmp, CmpOf) or a named "
              "condition of the record (PU, UIs), and whether they hold together (AND) or one is enough (OR)"),
@@ -167,14 +170,15 @@ def types() -> list[dict]:
              "a record as a Term records line says it: its name, and the fields of its carrying clause where it has one (the older form)"),
         tdef("MemDecl", {"record": [fld("name", S), fld("word", S)]}, "a member's declaration: its constant and its word"),
         tdef("Decls", {"record": [fld("acts", L(TY("ActDecl"))), fld("recs", L(TY("RecDecl"))), fld("mems", L(TY("MemDecl"))),
-                                  fld("keys", L(TY("Keyed"))), fld("bounds", L(S))]},
-             "the declarations of a spec, found by counting"),
+                                  fld("keys", L(TY("Keyed"))), fld("bounds", L(S)), fld("oks", L(S))]},
+             "the declarations of a spec, found by counting, and the names its Term lines define that are read: each leans only on names a line above its own defines, and those are read"),
         tdef("Keyed", {"record": [fld("rec", S), fld("fld", S)]}, "a record and the field the atom identifies it by"),
         tdef("Operand", {"union": [fld("text", S), fld("blank", UNIT), fld("bound", I32), fld("absent", UNIT), fld("instant", S)]},
              "what a place of a rule comes to: a text, blank (an input left out, a field a record that stands lacks, or the word blank), a bound's value, nothing (absent), or now, as the key the host gives it"),
         tdef("Ctx", {"record": [fld("host", TY("Host")), fld("decls", TY("Decls")), fld("rules", L(TT("Rule"))), fld("act", TY("ActDecl")),
-                                fld("inputs", L(TY("Input"))), fld("store", L(TY("Stored"))), fld("allocated", S), fld("now", O(S))]},
-             "what one call is read in"),
+                                fld("inputs", L(TY("Input"))), fld("store", L(TY("Stored"))), fld("allocated", S), fld("now", O(S)),
+                                fld("names", L(TY("NameVal")))]},
+             "what one call is read in (the names a Term line defines are worked out for it once, down the page's lines)"),
     ]
 
 
@@ -400,7 +404,7 @@ def decl_defs() -> list[dict]:
     decls = F("declsOf", [("sp", TY("Spec"))], TY("Decls"),
               rec("Decls", acts=call("actsOf", get("Spec", "entries", V("sp"))), recs=call("recsOf", get("Spec", "lines", V("sp")), get("Spec", "entries", V("sp"))),
                   mems=call("memsOf", get("Spec", "entries", V("sp"))), keys=call("keysOf", get("Spec", "rules", V("sp"))),
-                  bounds=call("boundsOf", get("Spec", "lines", V("sp")))),
+                  bounds=call("boundsOf", get("Spec", "lines", V("sp"))), oks=call("okNames", get("Spec", "lines", V("sp")))),
               "every declaration of a spec, counted")
     return [snake_words, nm_words, sig_call, sig_arms, sig_refuses, ops, acts, proj_of, hd_words, is_type, is_field, type_heads, field_words, rec_srcs, recs, is_member, is_param, param_read, several, mems, keys, bnds, decls, unread]
 
@@ -466,6 +470,9 @@ def read_defs() -> list[dict]:
     out.append(F("addressed", [("cx", TY("Ctx")), ("r", S)], O(TY("Stored")),
                  match(call("keyText", cx, V("r")), NONE(), "k", S, call("storedFor", cx, V("r"), V("k"))),
                  "the record of r the call names by its key"))
+    out.append(F("memWord", [("cx", TY("Ctx")), ("m", S)], O(S),
+                 match(prim("lists.find", lam("d", TY("MemDecl"), eqs(get("MemDecl", "name", V("d")), V("m"))), get("Decls", "mems", get("Ctx", "decls", cx))),
+                       NONE(), "d", TY("MemDecl"), SOME(get("MemDecl", "word", V("d")))), "a member's word"))
     return out
 
 
@@ -485,6 +492,8 @@ def cond_defs() -> list[dict]:
                             inj("Operand", "bound", V("n"))))] +
                  [lat_val_case(match(get("Ctx", "now", cx), inj("Operand", "absent"), "t", S,
                                      match(app(get("Host", "instantKey", get("Ctx", "host", cx)), V("t")), inj("Operand", "absent"), "k", S, inj("Operand", "instant", V("k")))),
+                               lambda m: match(call("memWord", cx, m), inj("Operand", "absent"), "w", S,
+                                                ite(app(get("Host", "isBlank", get("Ctx", "host", cx)), V("w")), inj("Operand", "absent"), inj("Operand", "text", V("w")))),
                                inj("Operand", "absent"))]),
                  "what a value of a rule comes to in this call"))
     out.append(F("isBlankOp", [("cx", TY("Ctx")), ("o", TY("Operand"))], B,
@@ -523,6 +532,9 @@ def cond_defs() -> list[dict]:
                  cases(f"{NS}.Operand", call("refOperand", cx, V("ref")), [
                      ("text", "t", S, match(call("storedFor", cx, V("r"), V("t")), FALSE, "s", TY("Stored"), TRUE))], default=FALSE),
                  "a record of r exists for the key the reference names"))
+    out.append(F("nameHolds", [("cx", TY("Ctx")), ("n", S)], B,
+                 match(prim("lists.find", lam("v", TY("NameVal"), eqs(get("NameVal", "name", V("v")), V("n"))), get("Ctx", "names", cx)), FALSE, "v", TY("NameVal"), get("NameVal", "holds", V("v"))),
+                 "a name holds on the call: the first entry of the call's table of names that says it; a name the table has not (no line above defines it) holds nowhere"))
     # a condition is its parts under one joiner (unit `spec-first: a condition is its parts under one joiner, and the proofs open the part`): one function for each thing asked of
     # a part, and what a condition is asked is a fold of that over its parts
     out.append(F("condParts", [("c", TT("Cond"))], L(TT("Prt")),
@@ -538,8 +550,10 @@ def cond_defs() -> list[dict]:
                      ("PCmp", "m", TT("Cmp"), call("cmpHolds", cx, V("m"))),
                      ("PEx", "x", TT("PExArgs"), call("existsFor", cx, tget("PExArgs", "r", V("x")), tget("PExArgs", "ref", V("x")))),
                      ("PNoEx", "x", TT("PNoExArgs"), not_(call("existsFor", cx, tget("PNoExArgs", "r", V("x")), tget("PNoExArgs", "ref", V("x"))))),
-                     ("PU", "u", TT("UPrt"), FALSE)]),
-                 "a part of a rule's condition holds; a part no run gives a meaning yet holds nowhere"))
+                     ("PU", "u", TT("UPrt"), tcases("UPrt", V("u"), [
+                         ("UIs", "x", TT("UIsArgs"), call("nameHolds", cx, tget("UIsArgs", "nmv", V("x")))),
+                         ("UIsNot", "x", TT("UIsNotArgs"), not_(call("nameHolds", cx, tget("UIsNotArgs", "nmv", V("x")))))], default=FALSE))]),
+                 "a part of a rule's condition holds; a name a Term line defines holds where the record is what the name says (the call's own table of names), a part no run gives a meaning yet holds nowhere"))
     part_holds = lambda: lam("p", TT("Prt"), call("partHolds", cx, V("p")))
     out.append(F("condHolds", [("cx", TY("Ctx")), ("c", TT("Cond"))], B,
                  tcases("Cond", V("c"), [
@@ -547,6 +561,25 @@ def cond_defs() -> list[dict]:
                      ("CAnd", "x", TT("CAndArgs"), all_of(prim("lists.map", part_holds(), call("condParts", V("c"))))),
                      ("COr", "x", TT("COrArgs"), any_of(prim("lists.map", part_holds(), call("condParts", V("c")))))]),
                  "a condition of a rule holds: its one part, every part under AND, a part under OR"))
+    return out
+
+
+def names_defs() -> list[dict]:
+    """The names a Term line defines, worked out for one call in one pass down the page's lines: each from its own parts and the names above it (unit `spec-first: [Revoke] of
+    Credential has its meaning, and both theorems are said of it`, step 5)."""
+    out = []
+    cx0 = V("cx")
+    out.append(F("withNames", [("cx", TY("Ctx")), ("ns", L(TY("NameVal")))], TY("Ctx"),
+                 rec("Ctx", host=get("Ctx", "host", cx0), decls=get("Ctx", "decls", cx0), rules=get("Ctx", "rules", cx0), act=get("Ctx", "act", cx0), inputs=get("Ctx", "inputs", cx0),
+                     store=get("Ctx", "store", cx0), allocated=get("Ctx", "allocated", cx0), now=get("Ctx", "now", cx0), names=V("ns")),
+                 "the call's reading with the table of names put in"))
+    here, body = V("here"), V("b")
+    entry = rec("NameVal", name=get("NameDef", "name", V("nd")), holds=ite(get("DefParts", "andJoin", body), all_of(prim("lists.map", lam("p", TT("Prt"), call("partHolds", here, V("p"))), get("DefParts", "parts", body))),
+                                                                             any_of(prim("lists.map", lam("p", TT("Prt"), call("partHolds", here, V("p"))), get("DefParts", "parts", body)))))
+    step = lam("acc", L(TY("NameVal")), lam("nd", TY("NameDef"), let([("here", call("withNames", cx0, V("acc"))), ("b", get("NameDef", "body", V("nd")))],
+                                                                    prim("lists.concat2", V("acc"), lst(entry)))))
+    out.append(F("nameTable", [("cx", TY("Ctx")), ("ls", L(TT("Line")))], L(TY("NameVal")), prim("lists.foldl", step, lst(), call("definedLines", V("ls"))),
+                 "the names the page defines, worked out in one pass down its lines: each name from its own parts, read of the record the call names and of now, and the names above it"))
     return out
 
 
@@ -595,6 +628,28 @@ def definition_defs() -> list[dict]:
                          ("DefAllOf", "x", TT("DefAllOfArgs"), here(tget("DefAllOfArgs", "nmv", V("x")), tget("DefAllOfArgs", "dcn", V("x"))))]))],
                      default=lst())))),
                  "the definition a Term line gives a name (the name is the constant the rules say it by), none where no line defines it"))
+    # the lines that define a name, in the order of the page (a name is worked out from its own parts and the names above it)
+    at_line = lambda nm, c: lst(rec("NameDef", name=nm, body=call("definedBody", c)))
+    out.append(F("definedLines", [("ls", L(TT("Line")))], L(TY("NameDef")),
+                 prim("lists.bind", V("ls"), lam("l", TT("Line"), tcases("Line", V("l"), [
+                     ("LDef", "d", TT("Def"), tcases("Def", V("d"), [
+                         ("DefOne", "x", TT("DefOneArgs"), at_line(tget("DefOneArgs", "nmv", V("x")), tget("DefOneArgs", "dcn", V("x")))),
+                         ("DefAll", "x", TT("DefAllArgs"), at_line(tget("DefAllArgs", "nmv", V("x")), tget("DefAllArgs", "dcn", V("x")))),
+                         ("DefAllOf", "x", TT("DefAllOfArgs"), at_line(tget("DefAllOfArgs", "nmv", V("x")), tget("DefAllOfArgs", "dcn", V("x"))))]))],
+                     default=lst()))),
+                 "the names the Term lines define, each with its condition, in the order of the page"))
+    out.append(F("partLeans", [("p", TT("Prt"))], L(S),
+                 tcases("Prt", V("p"), [("PU", "u", TT("UPrt"), tcases("UPrt", V("u"), [
+                     ("UIs", "x", TT("UIsArgs"), lst(tget("UIsArgs", "nmv", V("x")))), ("UIsNot", "x", TT("UIsNotArgs"), lst(tget("UIsNotArgs", "nmv", V("x"))))], default=lst()))],
+                       default=lst()),
+                 "the name a part of a condition says the record is (or is not)"))
+    out.append(F("okNames", [("ls", L(TT("Line")))], L(S),
+                 prim("lists.foldl", lam("acc", L(S), lam("nd", TY("NameDef"),
+                      ite(all_of(prim("lists.map", lam("m", S, any_of(prim("lists.map", lam("k", S, eqs(V("k"), V("m"))), V("acc")))),
+                                      prim("lists.bind", get("DefParts", "parts", get("NameDef", "body", V("nd"))), lam("p", TT("Prt"), call("partLeans", V("p")))))),
+                          prim("lists.concat2", V("acc"), lst(get("NameDef", "name", V("nd")))), V("acc")))),
+                      lst(), call("definedLines", V("ls"))),
+                 "the names that are read: a name each of whose parts leans only on names an earlier line of the page defines and that are read themselves (a name that leans on itself, on a line below its own or on a name no line defines is not)"))
     return out
 
 
@@ -713,7 +768,8 @@ def run2_defs() -> list[dict]:
                      ("PCmp", "m", TT("Cmp"), call("cmpBad", cx, V("m"))),
                      ("PEx", "x", TT("PExArgs"), call("refBad", cx, tget("PExArgs", "ref", V("x")))),
                      ("PNoEx", "x", TT("PNoExArgs"), call("refBad", cx, tget("PNoExArgs", "ref", V("x")))),
-                     ("PU", "u", TT("UPrt"), FALSE)]),
+                     ("PU", "u", TT("UPrt"), tcases("UPrt", V("u"), [("UIs", "x", TT("UIsArgs"), call("keyBad", cx, tget("UIsArgs", "r", V("x")))),
+                                                                     ("UIsNot", "x", TT("UIsNotArgs"), call("keyBad", cx, tget("UIsNotArgs", "r", V("x"))))], default=FALSE))]),
                  "a part is decided on the record the call names (EXISTS for an input, a field of the record read) by an input that is bad (Refusal 2)"))
     out.append(F("condBad", [("cx", TY("Ctx")), ("c", TT("Cond"))], B,
                  any_of(prim("lists.map", lam("p", TT("Prt"), call("partBad", cx, V("p"))), call("condParts", V("c")))),
@@ -888,10 +944,10 @@ def new_val_cases(value) -> list[tuple]:
     return [(c, "x", TT(a) if a else S, value) for c, a in NEW_VALS]
 
 
-def lat_val_case(now_value, other_value) -> tuple:
-    """The case of a match on a value for VLat, the one of the values no run gives a meaning yet that one does: its `now` (UNow) is what the interpreter reads of the
-    clock a call carries, and every other is `other_value`."""
-    return ("VLat", "x", TT("UVal"), tcases("UVal", V("x"), [("UNow", "u", UNIT, now_value)], default=other_value))
+def lat_val_case(now_value, member_value, other_value) -> tuple:
+    """The case of a match on a value for VLat, the one of the values no run gives a meaning yet that two do: its `now` (UNow) is what the interpreter reads of the clock a
+    call carries, and a member of a value set (UMember) is that member's word (`member_value` takes the member's constant); every other is `other_value`."""
+    return ("VLat", "x", TT("UVal"), tcases("UVal", V("x"), [("UNow", "u", UNIT, now_value), ("UMember", "m", S, member_value(V("m")))], default=other_value))
 
 
 def new_arm_cases(value) -> list[tuple]:
@@ -903,9 +959,6 @@ def run3_defs() -> list[dict]:
     cx = V("cx")
     act = lambda: get("Ctx", "act", cx)
     out = []
-    out.append(F("memWord", [("cx", TY("Ctx")), ("m", S)], O(S),
-                 match(prim("lists.find", lam("d", TY("MemDecl"), eqs(get("MemDecl", "name", V("d")), V("m"))), get("Decls", "mems", get("Ctx", "decls", cx))),
-                       NONE(), "d", TY("MemDecl"), SOME(get("MemDecl", "word", V("d")))), "a member's word"))
     out.append(F("leftRecord", [("cx", TY("Ctx")), ("ws", L(TY("Write"))), ("r", S)], O(TY("Stored")),
                  match(prim("lists.head", prim("lists.bind", V("ws"), lam("w", TY("Write"), cases(f"{NS}.Write", V("w"), [
                      ("put", "s", TY("Stored"), ite(eqs(get("Stored", "rec", V("s")), V("r")), lst(V("s")), lst()))], default=lst())))),
@@ -946,19 +999,21 @@ def run3_defs() -> list[dict]:
                  let([("ds", call("declsOf", V("sp")))],
                      match(prim("lists.find", lam("a", TY("ActDecl"), eqs(get("ActDecl", "name", V("a")), get("Call", "action", V("call")))), get("Decls", "acts", V("ds"))),
                            inj("Outcome", "unreadable"), "a", TY("ActDecl"),
-                           let([("cx", rec("Ctx", host=V("host"), decls=V("ds"), rules=get("Spec", "rules", V("sp")), act=V("a"),
-                                           inputs=call("callInputs", V("a"), get("Call", "inputs", V("call"))), store=V("store"), allocated=get("Call", "allocated", V("call")), now=get("Call", "now", V("call"))))],
+                           let([("cx0", rec("Ctx", host=V("host"), decls=V("ds"), rules=get("Spec", "rules", V("sp")), act=V("a"),
+                                            inputs=call("callInputs", V("a"), get("Call", "inputs", V("call"))), store=V("store"), allocated=get("Call", "allocated", V("call")),
+                                            now=get("Call", "now", V("call")), names=lst()))],
+                               let([("cx", call("withNames", V("cx0"), call("nameTable", V("cx0"), get("Spec", "lines", V("sp")))))],
                                match(call("refusalOf", cx),
                                      let([("ws", call("writesOf", cx))],
                                          match(call("answerOf", cx, V("ws")), inj("Outcome", "unreadable"), "ans", TY("Answer"),
                                                inj("Outcome", "answered", rec("Answered", answer=V("ans"), writes=V("ws"))))),
-                                     "w", S, inj("Outcome", "refused", V("w")))))),
+                                     "w", S, inj("Outcome", "refused", V("w"))))))),
                  "one call of one action of a spec: the refuses line in order (each refusal at its own place), the effect rules that hold, the answer rule that holds"))
     return out
 
 
 def module() -> dict:
-    defs = types() + equality_defs() + decl_defs() + read_defs() + cond_defs() + definition_defs() + run_defs() + run2_defs() + run3_defs()
+    defs = types() + equality_defs() + definition_defs() + decl_defs() + read_defs() + cond_defs() + names_defs() + run_defs() + run2_defs() + run3_defs()
     return {"name": NS,
             "metadata": {"description": "Generated by tools/spec/interpreter.py; never edited", "comments": [], "seeAlso": [], "provisions": []},
             "dependencies": [{"module": TR}], "definitions": defs}

@@ -116,6 +116,11 @@ Definition record_exists_m (cx : Ctx) (r : string) (ref : Ref) : bool :=
   | _ => false
   end.
 
+(* GRACE lang, a name a Term line defines: the record the call names is what the name says. The call's table of names is worked out once (names_m below), a name
+   a line below its own, or no line, defines holds nowhere. *)
+Definition name_holds_m (cx : Ctx) (n : string) : bool :=
+  match hydra.core.lib.lists.find (fun v => eqStr (nameVal_name v) n) (ctx_names cx) with Some v => nameVal_holds v | None => false end.
+
 (* GRACE lang, a condition: one part, or parts joined by AND (all hold), or parts joined by OR (one holds). A part is a comparison, a record EXISTS, or
    no record EXISTS; a part no run gives a meaning yet holds nowhere (the check refuses a spec that has one, form-without-a-meaning). *)
 Definition part_holds_m (cx : Ctx) (p : Prt) : bool :=
@@ -123,6 +128,8 @@ Definition part_holds_m (cx : Ctx) (p : Prt) : bool :=
   | Prt_PCmp m => cmp_holds_m cx m
   | Prt_PEx x => record_exists_m cx (pExArgs_r x) (pExArgs_ref x)
   | Prt_PNoEx x => negb (record_exists_m cx (pNoExArgs_r x) (pNoExArgs_ref x))
+  | Prt_PU (UPrt_UIs x) => name_holds_m cx (uIsArgs_nmv x)
+  | Prt_PU (UPrt_UIsNot x) => negb (name_holds_m cx (uIsNotArgs_nmv x))
   | Prt_PU _ => false
   end.
 Definition and_part (y : PrtA) : Prt := match y with PrtA_PrtAOf p => p end.
@@ -140,6 +147,52 @@ Definition cond_holds_m (cx : Ctx) (c : Cond) : bool :=
   | Cond_COr _ => existsb (part_holds_m cx) (cond_parts_m c)
   end.
 
+(* The names the Term lines of a page define, one pass down the lines: each name comes to its own condition (the parts under AND or OR) read of the record the call
+   names and of now, with the names above it, and a name on a line below is not yet there. This is the meaning's own fold; the interpreter's is proved equal below. *)
+Definition dval_m (r : string) (v : DVal) : Val :=
+  match v with
+  | DVal_DvBlank _ => Val_VBlank tt
+  | DVal_DvMem x => Val_VLat (UVal_UMember (dvMemArgs_mem x))
+  | DVal_DvBnd x => Val_VBound (dvBndArgs_bnd x)
+  | DVal_DvFld x => Val_VStored (Build_VStoredArgs r (dvFldArgs_fld x))
+  end.
+Definition dprt_m (p : DPrt) : Prt :=
+  match p with
+  | DPrt_DpCmp x => Prt_PCmp (Cmp_CmpOf (Build_CmpOfArgs (Val_VStored (Build_VStoredArgs (dpCmpArgs_r x) (dpCmpArgs_fld x))) (dpCmpArgs_op x) (dval_m (dpCmpArgs_r x) (dpCmpArgs_dval x))))
+  | DPrt_DpPre x => Prt_PCmp (Cmp_CmpOf (Build_CmpOfArgs (Val_VLat (UVal_UNow tt)) (Op_OPre tt) (Val_VStored (Build_VStoredArgs (dpPreArgs_r x) (dpPreArgs_fld x)))))
+  | DPrt_DpNpre x => Prt_PCmp (Cmp_CmpOf (Build_CmpOfArgs (Val_VLat (UVal_UNow tt)) (Op_ONpre tt) (Val_VStored (Build_VStoredArgs (dpNpreArgs_r x) (dpNpreArgs_fld x)))))
+  | DPrt_DpIs x => Prt_PU (UPrt_UIs (Build_UIsArgs (dpIsArgs_r x) (dpIsArgs_nmv x)))
+  | DPrt_DpIsNot x => Prt_PU (UPrt_UIsNot (Build_UIsNotArgs (dpIsNotArgs_r x) (dpIsNotArgs_nmv x)))
+  end.
+(* a condition of a definition: true where its parts are joined by AND, and its parts *)
+Definition dcn_m (c : Dcn) : bool * list Prt :=
+  match c with
+  | Dcn_DcOne x => (true, [dprt_m (dcOneArgs_dprt x)])
+  | Dcn_DcAnd x => (true, List.map dprt_m (dcAndArgs_dprt x))
+  | Dcn_DcOr x => (false, List.map dprt_m (dcOrArgs_dprt x))
+  end.
+Definition line_def_m (l : Line) : option (string * Dcn) :=
+  match l with
+  | Line_LDef (Def_DefOne x) => Some (defOneArgs_nmv x, defOneArgs_dcn x)
+  | Line_LDef (Def_DefAll x) => Some (defAllArgs_nmv x, defAllArgs_dcn x)
+  | Line_LDef (Def_DefAllOf x) => Some (defAllOfArgs_nmv x, defAllOfArgs_dcn x)
+  | _ => None
+  end.
+Definition with_names_m (cx : Ctx) (ns : list NameVal) : Ctx :=
+  Build_Ctx (ctx_host cx) (ctx_decls cx) (ctx_rules cx) (ctx_act cx) (ctx_inputs cx) (ctx_store cx) (ctx_allocated cx) (ctx_now cx) ns.
+Definition name_entry_m (cx : Ctx) (acc : list NameVal) (n : string) (c : Dcn) : NameVal :=
+  let here := with_names_m cx acc in
+  Build_NameVal n (if fst (dcn_m c) then forallb (part_holds_m here) (snd (dcn_m c)) else existsb (part_holds_m here) (snd (dcn_m c))).
+Fixpoint names_m (cx : Ctx) (acc : list NameVal) (ls : list Line) : list NameVal :=
+  match ls with
+  | [] => acc
+  | l :: rest =>
+      match line_def_m l with
+      | None => names_m cx acc rest
+      | Some (n, c) => names_m cx (List.app acc [name_entry_m cx acc n c]) rest
+      end
+  end.
+
 (* ------------------------------------------------------------------------------------------------ decided (Refusal 2) *)
 (* What a condition reads of the call: the record a side names by a stored field (decided on the record the call names, through the input spelled
    as that record's key), and the id of an EXISTS. *)
@@ -152,6 +205,8 @@ Definition part_reads (p : Prt) : list Reads :=
   | Prt_PCmp m => cmp_reads m
   | Prt_PEx x => [ReadsId (pExArgs_ref x)]
   | Prt_PNoEx x => [ReadsId (pNoExArgs_ref x)]
+  | Prt_PU (UPrt_UIs x) => [ReadsRecord (uIsArgs_r x)]
+  | Prt_PU (UPrt_UIsNot x) => [ReadsRecord (uIsNotArgs_r x)]
   | Prt_PU _ => []
   end.
 Definition cond_reads (c : Cond) : list Reads := flat_map part_reads (cond_parts_m c).
@@ -218,8 +273,53 @@ Proof.
   - apply cmpHolds_eq.
   - apply existsFor_eq.
   - unfold hydra.core.lib.logic.not. rewrite existsFor_eq. reflexivity.
-  - reflexivity.
+  - destruct u; reflexivity.
 Qed.
+
+(* the interpreter's table of names is the meaning's fold over the lines *)
+Lemma definedVal_eq : forall r v, definedVal r v = dval_m r v.
+Proof. intros r [x|x|x|x]; reflexivity. Qed.
+Lemma definedPart_eq : forall p, definedPart p = dprt_m p.
+Proof. intros [x|x|x|x|x]; try reflexivity. Qed.
+Lemma definedBody_eq : forall c, definedBody c = Build_DefParts (fst (dcn_m c)) (snd (dcn_m c)).
+Proof.
+  intros [x|x|x]; simpl; [rewrite definedPart_eq; reflexivity| | ]; unfold hydra.core.lib.lists.map;
+    f_equal; apply map_ext; intros p; apply definedPart_eq.
+Qed.
+Lemma definedLines_cons : forall l rest,
+  definedLines (l :: rest) = match line_def_m l with Some (n, c) => Build_NameDef n (definedBody c) :: definedLines rest | None => definedLines rest end.
+Proof.
+  intros l rest. unfold definedLines, hydra.core.lib.lists.bind. simpl. destruct l; try reflexivity. destruct d; reflexivity.
+Qed.
+Definition name_step_i (cx : Ctx) (acc : list NameVal) (nd : NameDef) : list NameVal :=
+  let b := nameDef_body nd in let here := withNames cx acc in
+  hydra.core.lib.lists.concat2 acc [Build_NameVal (nameDef_name nd)
+    (hydra.core.lib.logic.ifElse (defParts_andJoin b)
+       (hydra.core.lib.lists.foldl (fun a b2 => hydra.core.lib.logic.and a b2) true (hydra.core.lib.lists.map (fun p => partHolds here p) (defParts_parts b)))
+       (hydra.core.lib.lists.foldl (fun a b2 => hydra.core.lib.logic.or a b2) false (hydra.core.lib.lists.map (fun p => partHolds here p) (defParts_parts b))))].
+Lemma nameTable_is_fold : forall cx ls, nameTable cx ls = List.fold_left (name_step_i cx) (definedLines ls) [].
+Proof. intros cx ls. reflexivity. Qed.
+Lemma name_step_eq : forall cx acc n c, name_step_i cx acc (Build_NameDef n (definedBody c)) =
+  List.app acc [name_entry_m cx acc n c].
+Proof.
+  intros cx acc n c. unfold name_step_i. cbn [nameDef_body nameDef_name]. rewrite definedBody_eq. cbn [defParts_andJoin defParts_parts].
+  unfold name_entry_m, hydra.core.lib.lists.concat2, hydra.core.lib.logic.ifElse. rewrite and_fold, or_fold.
+  assert (Hw : withNames cx acc = with_names_m cx acc) by reflexivity. rewrite Hw.
+  replace (forallb (fun p => partHolds (with_names_m cx acc) p) (snd (dcn_m c))) with (forallb (part_holds_m (with_names_m cx acc)) (snd (dcn_m c)))
+    by (apply forallb_congr; intros p; symmetry; apply partHolds_eq).
+  replace (existsb (fun p => partHolds (with_names_m cx acc) p) (snd (dcn_m c))) with (existsb (part_holds_m (with_names_m cx acc)) (snd (dcn_m c)))
+    by (apply existsb_congr; intros p; symmetry; apply partHolds_eq).
+  reflexivity.
+Qed.
+Lemma nameTable_fold : forall cx ls acc, List.fold_left (name_step_i cx) (definedLines ls) acc = names_m cx acc ls.
+Proof.
+  intros cx ls. induction ls as [|l rest IH]; intros acc; [reflexivity|].
+  rewrite definedLines_cons. cbn [names_m]. destruct (line_def_m l) as [[n c]|]; [|apply IH]. cbn [fold_left]. rewrite name_step_eq. apply IH.
+Qed.
+Lemma nameTable_eq : forall cx ls, nameTable cx ls = names_m cx [] ls.
+Proof. intros cx ls. rewrite nameTable_is_fold. apply nameTable_fold. Qed.
+Print Assumptions nameTable_eq.
+Print Assumptions partHolds_eq.
 
 Lemma cond_holds_eq : forall cx c, condHolds cx c = cond_holds_m cx c.
 Proof.
@@ -264,7 +364,7 @@ Proof.
   - apply cmpBad_eq.
   - simpl. rewrite refBad_read. simpl. rewrite orb_false_r. reflexivity.
   - simpl. rewrite refBad_read. simpl. rewrite orb_false_r. reflexivity.
-  - reflexivity.
+  - destruct u; try reflexivity; simpl; rewrite keyBad_read; simpl; rewrite orb_false_r; reflexivity.
 Qed.
 
 Lemma condBad_eq : forall cx c, condBad cx c = existsb (read_is_bad cx (inputBad cx)) (cond_reads c).

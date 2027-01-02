@@ -56,9 +56,10 @@ step 4; assets/design/spec-first/step-1.md, item 8).
   refusal-no-condition  a rule that refuses has no condition: it would hold of every call and give no call another outcome (unit `spec-first: a rule is one
                         condition and one effect`)
   replace-new-record    a rule replaces a field of a record the action gives: replace sets a field that holds a value (GRACE-lang, Term effect verbs), and a new record holds none
-  definition-ring       a name a Term line defines by a condition is defined through itself, straight or by another name's line (the problem's action is the name's constant)
-  definition-undefined  a rule's condition leans on a name (`the task is removed`, `an effective-active credential EXISTS`) that no line defines: the places are the rules that lean on it.
-                        The library has nine such names in 34 rules, so the check is run on a spec that is to be proved, and on no other (unit `spec-first: a name a Term line defines by a condition is read as that condition`)
+  definition-order      a name a Term line defines by a condition leans on a name no line above its own defines, or on one that does not itself stand so: a name that leans on itself, straight
+                        or by another name, on a name a line below its own defines, or on a name no line defines (the problem's action is the name's constant). The names are read in
+                        one pass down the page, each from its own parts and the names above it. A rule whose condition leans on a name so refused has no meaning either (form-without-a-meaning)
+                        (units `spec-first: a name a Term line defines by a condition is read as that condition` and `spec-first: [Revoke] of Credential has its meaning, and both theorems are said of it`, step 5)
   form-without-a-meaning an arm of an answers line is a form the grammar reads and no run gives a meaning yet (`every credential`, a record whole, a member and a
                         value set, a cited name, a term): the call has no outcome (unit `spec-first: what an action answers has one form for each thing`)
                         Also a rule of the fifth kind (PLat: a rule of one call no run gives a meaning yet), a give of a value, and a replace with what the host allocates (unit
@@ -149,7 +150,7 @@ def lit_defs() -> list[dict]:
                       ("VStored", "x", TT("VStoredArgs"), lst(lit("st"), tget("VStoredArgs", "r", V("x")), tget("VStoredArgs", "fld", V("x")))),
                       ("VBlank", "u", UNIT, lst(lit("blank"))),
                       ("VBound", "b", S, lst(lit("bnd"), V("b"))),
-                      I.lat_val_case(lst(lit("now")), lst(lit("mem")))]), "a value as the words of an atom: its kind and what names it, one word each"))
+                      I.lat_val_case(lst(lit("now")), lambda m: lst(lit("mem"), m), lst(lit("lat")))]), "a value as the words of an atom: its kind and what names it, one word each"))
     out.append(CF("litOfCmp", [("c", TT("Cmp"))], TYC("Lit"),
                   tcases("Cmp", c, [("CmpOf", "x", TT("CmpOfArgs"), let(
                       [("op", tget("CmpOfArgs", "op", V("x")))],
@@ -166,8 +167,11 @@ def lit_defs() -> list[dict]:
                       ("PCmp", "m", TT("Cmp"), ccall("litOfCmp", V("m"))),
                       ("PEx", "x", TT("PExArgs"), crec("Lit", atom=lst(lit("E"), tget("PExArgs", "r", V("x")), icall("refName", tget("PExArgs", "ref", V("x")))), positive=TRUE)),
                       ("PNoEx", "x", TT("PNoExArgs"), crec("Lit", atom=lst(lit("E"), tget("PNoExArgs", "r", V("x")), icall("refName", tget("PNoExArgs", "ref", V("x")))), positive=FALSE)),
-                      ("PU", "u", TT("UPrt"), crec("Lit", atom=lst(lit("?")), positive=TRUE))]),
-                  "a part of a condition as a literal: a comparison's, an EXISTS (its sign the part's), a part no run gives a meaning yet an atom of its own"))
+                      ("PU", "u", TT("UPrt"), tcases("UPrt", V("u"), [
+                          ("UIs", "x", TT("UIsArgs"), crec("Lit", atom=lst(lit("is"), tget("UIsArgs", "nmv", V("x"))), positive=TRUE)),
+                          ("UIsNot", "x", TT("UIsNotArgs"), crec("Lit", atom=lst(lit("is"), tget("UIsNotArgs", "nmv", V("x"))), positive=FALSE))],
+                          default=crec("Lit", atom=lst(lit("?")), positive=TRUE)))]),
+                  "a part of a condition as a literal: a comparison's, an EXISTS (its sign the part's), a name the record is (its sign the part's), a part no run gives a meaning yet an atom of its own"))
     part_lit = lambda: lam("p", TT("Prt"), ccall("partLit", V("p")))
     out.append(CF("condLits", [("c", TT("Cond"))], L(TYC("Lit")),
                   tcases("Cond", c, [
@@ -188,8 +192,10 @@ def lit_defs() -> list[dict]:
                                               concat2(valreads(tget("CmpOfArgs", "val", V("x"))), valreads(tget("CmpOfArgs", "val2", V("x")))))] + I.new_cmp_cases(lst()))
     out.append(CF("cmpReads", [("m", TT("Cmp"))], L(S), cmpreads(V("m")), "the records whose field a comparison reads"))
     out.append(CF("valReads", [("v", TT("Val"))], L(S), valreads(V("v")), "the records whose field a value reads"))
-    out.append(CF("partReads", [("p", TT("Prt"))], L(S), tcases("Prt", V("p"), [("PCmp", "m", TT("Cmp"), ccall("cmpReads", V("m")))], default=lst()),
-                  "the records whose field a part reads"))
+    out.append(CF("partReads", [("p", TT("Prt"))], L(S), tcases("Prt", V("p"), [("PCmp", "m", TT("Cmp"), ccall("cmpReads", V("m"))),
+                                                                              ("PU", "u", TT("UPrt"), tcases("UPrt", V("u"), [("UIs", "x", TT("UIsArgs"), lst(tget("UIsArgs", "r", V("x")))),
+                                                                                                                          ("UIsNot", "x", TT("UIsNotArgs"), lst(tget("UIsNotArgs", "r", V("x"))))], default=lst()))], default=lst()),
+                  "the records whose field a part reads: a comparison's, and the record a name is said of"))
     out.append(CF("condReads", [("c", TT("Cond"))], L(S),
                   prim("lists.bind", icall("condParts", c), lam("p", TT("Prt"), ccall("partReads", V("p")))), "the records whose field a condition reads"))
     out.append(CF("partAddr", [("p", TT("Prt"))], L(S),
@@ -680,11 +686,14 @@ def chk_defs() -> list[dict]:
                   "point 30: every arm of an answers line is a form some run gives a meaning"))
     # a rule of one call that has an operator, a comparison or a value no run gives a meaning yet (interpreter.py NEW_OPS, NEW_CMPS, NEW_VALS): the grammar reads it, the
     # call has no meaning, and the check refuses it where the rule would be trusted (unit `spec-first: every rule of Credential and Task has one tree, or is named`)
-    val_new = lambda v_: tcases("Val", v_, [I.lat_val_case(FALSE, TRUE)], default=FALSE)
+    val_new = lambda v_: tcases("Val", v_, [I.lat_val_case(FALSE, lambda m: FALSE, TRUE)], default=FALSE)
     cmp_new = lambda m_: tcases("Cmp", m_, [("CmpOf", "x", TT("CmpOfArgs"), or_(or_(val_new(tget("CmpOfArgs", "val", V("x"))), val_new(tget("CmpOfArgs", "val2", V("x")))),
                                                                               tcases("Op", tget("CmpOfArgs", "op", V("x")), I.new_op_cases(TRUE), default=FALSE)))]
                                 + I.new_cmp_cases(TRUE))
-    part_new = lambda q_: tcases("Prt", q_, [("PCmp", "m", TT("Cmp"), cmp_new(V("m"))), ("PU", "u", TT("UPrt"), TRUE)], default=FALSE)
+    unread_name = lambda n_: not_(any_of(prim("lists.map", lam("k", S, eqs(V("k"), n_)), I.get("Decls", "oks", V("ds")))))
+    part_new = lambda q_: tcases("Prt", q_, [("PCmp", "m", TT("Cmp"), cmp_new(V("m"))),
+                                             ("PU", "u", TT("UPrt"), tcases("UPrt", V("u"), [("UIs", "x", TT("UIsArgs"), unread_name(tget("UIsArgs", "nmv", V("x")))),
+                                                                                           ("UIsNot", "x", TT("UIsNotArgs"), unread_name(tget("UIsNotArgs", "nmv", V("x"))))], default=TRUE))], default=FALSE)
     cond_new = lambda c_: any_of(prim("lists.map", lam("q", TT("Prt"), part_new(V("q"))), icall("condParts", c_)))
     # a verb sets a field in the one sense GRACE-lang's Term effect verbs gives it: replace sets a field that holds a value to another value, so it is of a record that stands and
     # not of one the action makes; give sets a field from an input or the host, so it is not of a field every record of its kind carries, unless the action makes the record
@@ -748,55 +757,22 @@ def chk_defs() -> list[dict]:
 
 
 def definition_defs() -> list[dict]:
-    """Points 33 and 34 (unit `spec-first: a name a Term line defines by a condition is read as that condition`, step 7): a name a line defines through itself, straight or by
-    another name, and a name a rule's condition leans on that no line defines. The second would refuse pages that are right today, so the check is run on a spec that is to
-    be proved (the library has nine such names in 34 rules), and nowhere else."""
+    """Point 33 (unit `spec-first: [Revoke] of Credential has its meaning, and both theorems are said of it`, step 5): a name a line defines leans on a line above its own. The
+    names are worked out in one pass down the page's lines, each from its own parts and the names above it, so a name that leans on itself, straight or by another name, on a
+    name a line below its own defines, or on a name no line defines, is read by no one (Decls.oks holds the names that are read). The one point says it of the name, and a rule
+    whose condition leans on a name that is not read is refused for the action (form-without-a-meaning, newFormPoints)."""
     out = []
-    uprt_names = lambda u: tcases("UPrt", u, [
-        ("UIs", "x", TT("UIsArgs"), lst(tget("UIsArgs", "nmv", V("x")))), ("UIsNot", "x", TT("UIsNotArgs"), lst(tget("UIsNotArgs", "nmv", V("x")))),
-        ("UFound", "x", TT("UFoundArgs"), lst(tget("UFoundArgs", "nmv", V("x")))), ("UFoundFor", "x", TT("UFoundForArgs"), lst(tget("UFoundForArgs", "nmv", V("x"))))], default=lst())
-    out.append(CF("prtNames", [("p", TT("Prt"))], L(S), tcases("Prt", V("p"), [("PU", "u", TT("UPrt"), uprt_names(V("u")))], default=lst()),
-                  "the names a part of a condition leans on as a condition of one record (`the task is removed`, `an effective-active credential EXISTS`)"))
-    out.append(CF("condNames", [("c", TT("Cond"))], L(S), prim("lists.bind", icall("condParts", V("c")), lam("p", TT("Prt"), ccall("prtNames", V("p")))),
-                  "the names the parts of a condition lean on"))
-    cnd_names = lambda k_: tcases("Cnd", k_, [("CIf", "c", TT("Cond"), ccall("condNames", V("c")))], default=lst())
-    out.append(CF("ruleNames", [("r", TT("Rule"))], L(S),
-                  tcases("Rule", V("r"), [
-                      ("PRun", "u", TT("Run"), tcases("Run", V("u"), [("RDo", "x", TT("RDoArgs"), cnd_names(tget("RDoArgs", "cnd", V("x"))))], default=lst())),
-                      ("PLat", "x", TT("PLatArgs"), tcases("Lat", tget("PLatArgs", "lat", V("x")), [
-                          ("LEff", "y", TT("LEffArgs"), cnd_names(tget("LEffArgs", "cnd", V("y")))),
-                          ("LOnly", "y", TT("LOnlyArgs"), tcases("Cnn", tget("LOnlyArgs", "cnn", V("y")), [("CnnC", "c", TT("Cond"), ccall("condNames", V("c")))], default=lst()))],
-                          default=lst()))], default=lst()),
-                  "the names a rule's condition leans on, of a rule that runs and of one of the fifth kind"))
     add = lam("acc", L(S), lam("n", S, ite(any_of(prim("lists.map", lam("x", S, eqs(V("x"), V("n"))), V("acc"))), V("acc"), concat2(V("acc"), lst(V("n"))))))
     out.append(CF("distinctNames", [("ns", L(S))], L(S), prim("lists.foldl", add, lst(), V("ns")), "a list of names without its repeats, in the order of first saying"))
-    out.append(CF("leansOn", [("ls", L(TT("Line"))), ("n", S)], L(S),
-                  match(icall("definitionOf", V("ls"), V("n")), lst(), "d", TYI("DefParts"),
-                        prim("lists.bind", I.get("DefParts", "parts", V("d")), lam("p", TT("Prt"), ccall("prtNames", V("p"))))),
-                  "the names the definition of a name leans on, none for a name no line defines"))
-    defined = lambda: prim("lists.bind", V("ls"), lam("l", TT("Line"), tcases("Line", V("l"), [("LDef", "d", TT("Def"), tcases("Def", V("d"), [
-        ("DefOne", "x", TT("DefOneArgs"), lst(tget("DefOneArgs", "nmv", V("x")))), ("DefAll", "x", TT("DefAllArgs"), lst(tget("DefAllArgs", "nmv", V("x")))),
-        ("DefAllOf", "x", TT("DefAllOfArgs"), lst(tget("DefAllOfArgs", "nmv", V("x"))))]))], default=lst())))
-    out.append(CF("definedNames", [("ls", L(TT("Line")))], L(S), defined(), "the names the lines of a spec define, each as its line says it"))
-    # the names a name reaches by its definition: one step more for each definition there is, and no path of a graph of that many names is longer
-    step = lam("acc", L(S), lam("i", I32, ccall("distinctNames", concat2(V("acc"), prim("lists.bind", V("acc"), lam("m", S, ccall("leansOn", V("ls"), V("m"))))))))
-    out.append(CF("reaches", [("ls", L(TT("Line"))), ("n", S)], L(S),
-                  prim("lists.foldl", step, ccall("distinctNames", ccall("leansOn", V("ls"), V("n"))), I.indices(prim("lists.length", ccall("definedNames", V("ls"))))),
-                  "every name a name's definition leans on, straight or by another name's definition"))
+    out.append(CF("definedNames", [("ls", L(TT("Line")))], L(S),
+                  prim("lists.map", lam("nd", TYI("NameDef"), I.get("NameDef", "name", V("nd"))), icall("definedLines", V("ls"))),
+                  "the names the lines of a spec define, each as its line says it"))
     out.append(CF("definitionPoints", [("sp", TYI("Spec"))], L(TYC("Problem")),
-                  let([("ls", I.get("Spec", "lines", V("sp"))), ("rs", I.get("Spec", "rules", V("sp")))],
-                      let([("leaned", ccall("distinctNames", prim("lists.bind", V("rs"), lam("r", TT("Rule"), ccall("ruleNames", V("r"))))))],
-                          concat2(
-                              prim("lists.bind", ccall("distinctNames", ccall("definedNames", V("ls"))), lam("n", S, ite(
-                                  any_of(prim("lists.map", lam("m", S, eqs(V("m"), V("n"))), ccall("reaches", V("ls"), V("n")))),
-                                  lst(crec("Problem", point=lit("definition-ring"), action=V("n"), at=lst())), lst()))),
-                              prim("lists.bind", V("leaned"), lam("n", S, match(
-                                  icall("definitionOf", V("ls"), V("n")),
-                                  lst(crec("Problem", point=lit("definition-undefined"), action=V("n"), at=prim("lists.bind", I.indices(prim("lists.length", V("rs"))), lam("i", I32, match(
-                                      I.nth(V("rs"), V("i")), lst(), "r", TT("Rule"),
-                                      ite(any_of(prim("lists.map", lam("m", S, eqs(V("m"), V("n"))), ccall("ruleNames", V("r")))), lst(V("i")), lst())))))),
-                                  "d", TYI("DefParts"), lst())))))),
-                  "points 33 and 34: no name is defined through itself, and every name a rule's condition leans on has a line that defines it"))
+                  let([("ds", icall("declsOf", V("sp")))],
+                      prim("lists.bind", ccall("distinctNames", ccall("definedNames", I.get("Spec", "lines", V("sp")))), lam("n", S,
+                          ite(any_of(prim("lists.map", lam("m", S, eqs(V("m"), V("n"))), I.get("Decls", "oks", V("ds")))), lst(),
+                              lst(crec("Problem", point=lit("definition-order"), action=V("n"), at=lst())))))),
+                  "point 33: a name a line defines leans on names a line above its own defines, and those are read"))
     return out
 
 

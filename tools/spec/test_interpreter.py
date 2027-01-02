@@ -94,11 +94,11 @@ class Modules(unittest.TestCase):
     def test_the_modules_name_no_page_word_and_no_table_of_names(self):
         """The strings in the terms are the places a declaration is counted by, the contract's own words and the check's own: no word of List."""
         allowed_prefix = ("act_", "inp_", "rfs_", "pay_", "rec_", "fld_", "mem_", "bnd_", "_", "E ", "in:", "st:", "bnd:", "eq ", "exc ", ".", " ")
-        words = {"", "ok", "mem_ok", "now", "blank", "in", "st", "bnd", "mem", "?", "E", "eq", "exc", "invalid-request", "storage-failure", "answer", "refuse", "give", "replace", "takeout", "nowrite", "giveval", "act_", "term-records-untied", "kind-parameter", "member-projection-several", "field-no-projection"}
+        words = {"", "ok", "mem_ok", "now", "pre", "is", "lat", "blank", "in", "st", "bnd", "mem", "?", "E", "eq", "exc", "invalid-request", "storage-failure", "answer", "refuse", "give", "replace", "takeout", "nowrite", "giveval", "act_", "term-records-untied", "kind-parameter", "member-projection-several", "field-no-projection"}
         points = {"answer-missing", "answer-not-total", "answer-twice", "answer-uncovered", "answer-atoms-over-cap", "two-writes-one-field", "nowrite-over-effect", "read-unguarded",
                   "refusal-no-rule", "no-key-input", "not-canonical", "takeout-and-replace", "replace-not-text", "no-invalid-request", "carry-broken",
                   "take-from-caller", "identify-twice", "carry-both-ways", "bound-unnamed", "replace-key", "give-and-name", "host-gives-nonkey", "read-uncarried",
-                  "input-unrecorded", "answer-of-taken-out", "refusal-off-line", "record-undeclared", "arm-missing", "member-undeclared", "bound-undeclared", "unread-form", "refusal-no-condition", "replace-new-record", "give-held-field", "form-without-a-meaning", "definition-ring", "definition-undefined"}
+                  "input-unrecorded", "answer-of-taken-out", "refusal-off-line", "record-undeclared", "arm-missing", "member-undeclared", "bound-undeclared", "unread-form", "refusal-no-condition", "replace-new-record", "give-held-field", "form-without-a-meaning", "definition-order"}
         for n, m in self.mods.items():
             for s in literals(m):
                 if s in words or s in points or s.startswith(allowed_prefix) or s == "":
@@ -147,7 +147,7 @@ class Plants(unittest.TestCase):
                                "takeout-and-replace", "replace-not-text", "no-invalid-request", "carry-broken", "take-from-caller", "identify-twice", "carry-both-ways", "bound-unnamed",
                                "replace-key", "give-and-name", "host-gives-nonkey", "read-uncarried", "input-unrecorded", "answer-of-taken-out", "refusal-off-line", "record-undeclared",
                                "arm-missing", "member-undeclared", "bound-undeclared", "unread-form", "refusal-no-condition", "replace-new-record", "give-held-field", "form-without-a-meaning",
-                               "answer-uncovered", "answer-atoms-over-cap", "definition-ring", "definition-undefined"})
+                               "answer-uncovered", "answer-atoms-over-cap", "definition-order"})
 
     def test_the_answers_are_calls_on_specs_that_differ_from_list_in_one_part(self):
         cases = planted.answers(self.term)
@@ -162,15 +162,20 @@ class Plants(unittest.TestCase):
                                                       "a rename that answers the list's author", "a rename that answers the author of a list that has none", "a page's bounds are counted by the page",
                                                       "a value given to a field of the new record", "a value given where its condition holds, and the field left out where it fails",
                                                       "a value that is nothing gives no field", "two rules of one field, exclusive, each with its value",
-                                                      "a name defined by another name's line, and no ring", "three answers that cover", "four answers of two atoms that cover", "a conjunction and its denial said as three rules",
+                                                      "a name defined by the line of a name above it", "three answers that cover", "four answers of two atoms that cover", "a conjunction and its denial said as three rules",
                                                       "eight atoms that cover, each rule one more literal",
                                                       "a list read behind no list EXISTS for the id or the id EXCEEDS the cap",
                                                       "a list EXISTS for the id or the id EXCEEDS the cap: the side on the list put aside for a bad id, the other side answering",
                                                       "a list EXISTS for the id and the id EXCEEDS the cap",
                                                       "a record MAY carry a field no rule says every record carries",
                                                       "a refusal says now PRECEDES an instant the call carries", "a refusal says now DOES NOT PRECEDE an instant the call carries",
+                                                      "a refusal says the record is a name a line defines by a name above it, and the record has a blank name",
+                                                      "a refusal says the record is a name a line defines by a name above it, and the record has a name",
+                                                      "a refusal says the record is not a name a line defines by a name above it, and the record has a blank name",
+                                                      "a refusal says the record is not a name a line defines by a name above it, and the record has a name",
+                                                      "a refusal says a name EQUALS a member of a value set",
                                                       "an entry of Kind: Parameter whose Projection is a word of a signature, and one whose Projection is now"])
-        self.assertEqual(sum(len(c["calls"]) for c in cases), 120)
+        self.assertEqual(sum(len(c["calls"]) for c in cases), 126)
 
     def test_lists_term_has_the_rules_the_grammar_read(self):
         n = len(planted.rules_of(self.term))

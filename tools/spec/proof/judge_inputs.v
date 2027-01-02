@@ -432,5 +432,8 @@ Print Assumptions keyBad_eq.
 Lemma vlat_not_blank : forall cx m, isBlankOp cx (operandOf cx (Val_VLat m)) = false.
 Proof.
   intros cx m. unfold operandOf. cbn. destruct m; try reflexivity.
-  unfold hydra.core.lib.optionals.match_. destruct (ctx_now cx) as [t|]; [destruct (host_instantKey (ctx_host cx) t)|]; reflexivity.
+  - unfold hydra.core.lib.optionals.match_. destruct (memWord cx s) as [w|]; [|reflexivity]. unfold hydra.core.lib.logic.ifElse.
+    destruct (host_isBlank (ctx_host cx) w) eqn:Ew; [reflexivity|]. unfold isBlankOp. cbn. exact Ew.
+  - unfold hydra.core.lib.optionals.match_. destruct (ctx_now cx) as [t|]; [destruct (host_instantKey (ctx_host cx) t)|]; reflexivity.
 Qed.
+Print Assumptions vlat_not_blank.

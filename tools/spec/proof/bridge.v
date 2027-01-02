@@ -45,7 +45,7 @@ Qed.
 Lemma read_call_is : forall sp h st c, meaning.read_call sp h st c = meaning_i.read_call sp h st c.
 Proof.
   intros sp h st c. unfold meaning.read_call, meaning_i.read_call. destruct (List.find _ _) as [a|]; [|reflexivity].
-  rewrite callInputs_eq. reflexivity.
+  rewrite callInputs_eq. rewrite <- nameTable_eq. reflexivity.
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ the forms, one by one *)

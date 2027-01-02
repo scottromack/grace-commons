@@ -13,6 +13,24 @@ import * as $mod_core_lib_optionals from "./core/overlay/typescript/lib/optional
 import * as $mod_core_lib_strings from "./core/overlay/typescript/lib/strings.js";
 
 /**
+ * what a name a Term line defines comes to on one call: the name (the constant the rules say it by) and whether the record the call names is what the name says
+ */
+export interface NameVal {
+  readonly name: string;
+  readonly holds: boolean;
+}
+
+
+/**
+ * a Term line that defines a name by a condition: the name and the condition's parts and joiner
+ */
+export interface NameDef {
+  readonly name: string;
+  readonly body: DefParts;
+}
+
+
+/**
  * what a Term line that defines a name by a condition says, as a rule's condition says it: its parts, each a comparison of a stored field (PCmp, CmpOf) or a named condition of the record (PU, UIs), and whether they hold together (AND) or one is enough (OR)
  */
 export interface DefParts {
@@ -201,7 +219,7 @@ export interface MemDecl {
 
 
 /**
- * the declarations of a spec, found by counting
+ * the declarations of a spec, found by counting, and the names its Term lines define that are read: each leans only on names a line above its own defines, and those are read
  */
 export interface Decls {
   readonly acts: ReadonlyArray<ActDecl>;
@@ -209,6 +227,7 @@ export interface Decls {
   readonly mems: ReadonlyArray<MemDecl>;
   readonly keys: ReadonlyArray<Keyed>;
   readonly bounds: ReadonlyArray<string>;
+  readonly oks: ReadonlyArray<string>;
 }
 
 
@@ -228,7 +247,7 @@ export type Operand = { readonly tag: "text"; readonly value: string } | { reado
 
 
 /**
- * what one call is read in
+ * what one call is read in (the names a Term line defines are worked out for it once, down the page's lines)
  */
 export interface Ctx {
   readonly host: Host;
@@ -239,6 +258,7 @@ export interface Ctx {
   readonly store: ReadonlyArray<Stored>;
   readonly allocated: string;
   readonly now: { readonly tag: "given"; readonly value: string } | { readonly tag: "none" };
+  readonly names: ReadonlyArray<NameVal>;
 }
 
 
@@ -763,7 +783,8 @@ export function declsOf (sp: Spec) : Decls {
     recs : recsOf (sp.lines, sp.entries),
     mems : memsOf (sp.entries),
     keys : keysOf (sp.rules),
-    bounds : boundsOf (sp.lines)};
+    bounds : boundsOf (sp.lines),
+    oks : okNames (sp.lines)};
 }
 
 /**
@@ -788,6 +809,43 @@ export function definedBody (c: $type_spec_tree.Dcn) : DefParts {
       return (() => { throw new Error('unmatched case'); }) ();
     }
   }) (c);
+}
+
+/**
+ * the names the Term lines define, each with its condition, in the order of the page
+ */
+export function definedLines (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
+  function _hoist_grace_spec_interp_definedLines_1 (v1: $type_spec_tree.Def) : ReadonlyArray<NameDef> {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "DefOne" :
+        return ((x: any) => [{
+          name : x.nmv,
+          body : definedBody (x.dcn)}]) ((u as any).value);
+        case "DefAll" :
+        return ((x: any) => [{
+          name : x.nmv,
+          body : definedBody (x.dcn)}]) ((u as any).value);
+        case "DefAllOf" :
+        return ((x: any) => [{
+          name : x.nmv,
+          body : definedBody (x.dcn)}]) ((u as any).value);
+        default:
+        return (() => { throw new Error('unmatched case'); }) ();
+      }
+    }) (v1);
+  }
+  function _hoist_grace_spec_interp_definedLines_2 (v1: $type_spec_tree.Line) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "LDef" :
+        return ((d: any) => _hoist_grace_spec_interp_definedLines_1 (d)) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return $mod_core_lib_lists.bind (ls, (l: any) => _hoist_grace_spec_interp_definedLines_2 (l));
 }
 
 /**
@@ -1269,7 +1327,7 @@ export function interpret (sp: Spec, host: Host, call: Call, store: ReadonlyArra
     () => ({
       tag : "unreadable"} as any),
     (a: any) => (() => {
-      const cx = {
+      const cx0 = {
         host : host,
         decls : ds,
         rules : sp.rules,
@@ -1277,7 +1335,9 @@ export function interpret (sp: Spec, host: Host, call: Call, store: ReadonlyArra
         inputs : callInputs (a, call.inputs),
         store : store,
         allocated : call.allocated,
-        now : call.now};
+        now : call.now,
+        names : ([] as any)};
+      const cx = withNames (cx0, nameTable (cx0, sp.lines));
       return $mod_core_lib_optionals.match (
         refusalOf (cx),
         () => (() => {
@@ -1596,6 +1656,40 @@ export function nameCmps (c: $type_spec_tree.Cond) : any {
 }
 
 /**
+ * a name holds on the call: the first entry of the call's table of names that says it; a name the table has not (no line above defines it) holds nowhere
+ */
+export function nameHolds (cx: Ctx, n: string) : any {
+  return $mod_core_lib_optionals.match ($mod_core_lib_lists.find ((v: any) => eqStr (v.name, n), cx.names), () => false, (v: any) => v.holds);
+}
+
+/**
+ * the names the page defines, worked out in one pass down its lines: each name from its own parts, read of the record the call names and of now, and the names above it
+ */
+export function nameTable (cx: Ctx, ls: ReadonlyArray<$type_spec_tree.Line>) : any {
+  return $mod_core_lib_lists.foldl (
+    (acc: any, nd: any) => (() => {
+      const b = nd.body;
+      const here = withNames (cx, acc);
+      return $mod_core_lib_lists.concat2 (
+        acc,
+        [{
+          name : nd.name,
+          holds : $mod_core_lib_logic.ifElse (
+            b.andJoin,
+            () => $mod_core_lib_lists.foldl (
+              (a: any, b2: any) => $mod_core_lib_logic.and (a, b2),
+              true,
+              $mod_core_lib_lists.map ((p: any) => partHolds (here, p), b.parts)),
+            () => $mod_core_lib_lists.foldl (
+              (a: any, b2: any) => $mod_core_lib_logic.or (a, b2),
+              false,
+              $mod_core_lib_lists.map ((p: any) => partHolds (here, p), b.parts)))}]);
+    }) (),
+    ([] as any),
+    definedLines (ls));
+}
+
+/**
  * a refusal rule of the action names an answer for the input `n` blank (blank), or over its bound (Input 8, Input 10)
  */
 export function named (cx: Ctx, n: string, blank: boolean) : any {
@@ -1617,6 +1711,24 @@ export function nmWords (n: $type_spec_tree.Nm) : ReadonlyArray<string> {
       return (() => { throw new Error('unmatched case'); }) ();
     }
   }) (n);
+}
+
+/**
+ * the names that are read: a name each of whose parts leans only on names an earlier line of the page defines and that are read themselves (a name that leans on itself, on a line below its own or on a name no line defines is not)
+ */
+export function okNames (ls: ReadonlyArray<$type_spec_tree.Line>) : any {
+  return $mod_core_lib_lists.foldl (
+    (acc: any, nd: any) => $mod_core_lib_logic.ifElse (
+      $mod_core_lib_lists.foldl (
+        (a: any, b: any) => $mod_core_lib_logic.and (a, b),
+        true,
+        $mod_core_lib_lists.map (
+          (m: any) => $mod_core_lib_lists.foldl ((a: any, b: any) => $mod_core_lib_logic.or (a, b), false, $mod_core_lib_lists.map ((k: any) => eqStr (k, m), acc)),
+          $mod_core_lib_lists.bind (nd.body.parts, (p: any) => partLeans (p)))),
+      () => $mod_core_lib_lists.concat2 (acc, [nd.name]),
+      () => acc),
+    ([] as any),
+    definedLines (ls));
 }
 
 /**
@@ -1662,6 +1774,18 @@ export function operandOf (cx: Ctx, v: $type_spec_tree.Val) : any {
             (k: any) => ({
               tag : "instant",
               value : k} as any)))) ((u as any).value);
+        case "UMember" :
+        return ((m: any) => $mod_core_lib_optionals.match (
+          memWord (cx, m),
+          () => ({
+            tag : "absent"} as any),
+          (w: any) => $mod_core_lib_logic.ifElse (
+            cx.host.isBlank (w),
+            () => ({
+              tag : "absent"} as any),
+            () => ({
+              tag : "text",
+              value : w} as any)))) ((u as any).value);
         default:
         return ({
           tag : "absent"} as any);
@@ -1831,7 +1955,19 @@ export function parameterRead (es: ReadonlyArray<$type_spec_tree.Entry>, ls: Rea
 /**
  * a part is decided on the record the call names (EXISTS for an input, a field of the record read) by an input that is bad (Refusal 2)
  */
-export function partBad (cx: Ctx, p: $type_spec_tree.Prt) : boolean {
+export function partBad (cx: Ctx, p: $type_spec_tree.Prt) : any {
+  function _hoist_grace_spec_interp_partBad_1 (cx: Ctx, v1: $type_spec_tree.UPrt) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "UIs" :
+        return ((x: any) => keyBad (cx, x.r)) ((u as any).value);
+        case "UIsNot" :
+        return ((x: any) => keyBad (cx, x.r)) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
   return ((u) => {
     switch ((u as any).tag) {
       case "PCmp" :
@@ -1841,7 +1977,7 @@ export function partBad (cx: Ctx, p: $type_spec_tree.Prt) : boolean {
       case "PNoEx" :
       return ((x: any) => refBad (cx, x.ref)) ((u as any).value);
       case "PU" :
-      return ((u: any) => false) ((u as any).value);
+      return ((u: any) => _hoist_grace_spec_interp_partBad_1 (cx, u)) ((u as any).value);
       default:
       return (() => { throw new Error('unmatched case'); }) ();
     }
@@ -1849,9 +1985,21 @@ export function partBad (cx: Ctx, p: $type_spec_tree.Prt) : boolean {
 }
 
 /**
- * a part of a rule's condition holds; a part no run gives a meaning yet holds nowhere
+ * a part of a rule's condition holds; a name a Term line defines holds where the record is what the name says (the call's own table of names), a part no run gives a meaning yet holds nowhere
  */
-export function partHolds (cx: Ctx, p: $type_spec_tree.Prt) : boolean {
+export function partHolds (cx: Ctx, p: $type_spec_tree.Prt) : any {
+  function _hoist_grace_spec_interp_partHolds_1 (cx: Ctx, v1: $type_spec_tree.UPrt) : boolean {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "UIs" :
+        return ((x: any) => nameHolds (cx, x.nmv)) ((u as any).value);
+        case "UIsNot" :
+        return ((x: any) => $mod_core_lib_logic.not (nameHolds (cx, x.nmv))) ((u as any).value);
+        default:
+        return false;
+      }
+    }) (v1);
+  }
   return ((u) => {
     switch ((u as any).tag) {
       case "PCmp" :
@@ -1861,9 +2009,35 @@ export function partHolds (cx: Ctx, p: $type_spec_tree.Prt) : boolean {
       case "PNoEx" :
       return ((x: any) => $mod_core_lib_logic.not (existsFor (cx, x.r, x.ref))) ((u as any).value);
       case "PU" :
-      return ((u: any) => false) ((u as any).value);
+      return ((u: any) => _hoist_grace_spec_interp_partHolds_1 (cx, u)) ((u as any).value);
       default:
       return (() => { throw new Error('unmatched case'); }) ();
+    }
+  }) (p);
+}
+
+/**
+ * the name a part of a condition says the record is (or is not)
+ */
+export function partLeans (p: $type_spec_tree.Prt) : any {
+  function _hoist_grace_spec_interp_partLeans_1 (v1: $type_spec_tree.UPrt) : any {
+    return ((u) => {
+      switch ((u as any).tag) {
+        case "UIs" :
+        return ((x: any) => [x.nmv]) ((u as any).value);
+        case "UIsNot" :
+        return ((x: any) => [x.nmv]) ((u as any).value);
+        default:
+        return ([] as any);
+      }
+    }) (v1);
+  }
+  return ((u) => {
+    switch ((u as any).tag) {
+      case "PU" :
+      return ((u: any) => _hoist_grace_spec_interp_partLeans_1 (u)) ((u as any).value);
+      default:
+      return ([] as any);
     }
   }) (p);
 }
@@ -2631,6 +2805,22 @@ export function unreadForms (sp: Spec) : any {
           $mod_core_lib_logic.not ($mod_core_lib_optionals.match ($mod_core_lib_lists.head (typeHeads (es, r.name)), () => false, (h: any) => true))),
         recSrcs (sp.lines))),
     $mod_core_lib_lists.bind (es, (e: any) => _hoist_es_body_1 (e)));
+}
+
+/**
+ * the call's reading with the table of names put in
+ */
+export function withNames (cx: Ctx, ns: ReadonlyArray<NameVal>) : Ctx {
+  return {
+    host : cx.host,
+    decls : cx.decls,
+    rules : cx.rules,
+    act : cx.act,
+    inputs : cx.inputs,
+    store : cx.store,
+    allocated : cx.allocated,
+    now : cx.now,
+    names : ns};
 }
 
 /**

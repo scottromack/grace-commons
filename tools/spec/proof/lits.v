@@ -31,17 +31,19 @@ Qed.
 
 (* ------------------------------------------------------------------------------------------------ the literals' sources *)
 (* A literal of the check is one of two things: a comparison with its sign, or EXISTS/no EXISTS of a record for an input. *)
-Inductive Src : Type := SCmp (m : Cmp) | SEx (r : string) (ref : Ref) (pos : bool).
+Inductive Src : Type := SCmp (m : Cmp) | SEx (r : string) (ref : Ref) (pos : bool) | SIs (nmv : string) (pos : bool).
 
 Definition src_lit (s : Src) : Lit :=
   match s with
   | SCmp m => litOfCmp m
   | SEx r ref pos => Build_Lit ["E"; r; refName ref] pos
+  | SIs nmv pos => Build_Lit ["is"; nmv] pos
   end.
 Definition src_true (cx : Ctx) (s : Src) : bool :=
   match s with
   | SCmp m => cmpHolds cx m
   | SEx r ref pos => Bool.eqb (existsFor cx r ref) pos
+  | SIs nmv pos => Bool.eqb (nameHolds cx nmv) pos
   end.
 
 (* a part of a condition is a literal's source: a comparison, EXISTS or no EXISTS, or a part no run gives a meaning yet, which is the source a comparison no run gives a meaning
@@ -52,6 +54,8 @@ Definition partSrc (p : Prt) : Src :=
   | Prt_PCmp m => SCmp m
   | Prt_PEx x => SEx (pExArgs_r x) (pExArgs_ref x) true
   | Prt_PNoEx x => SEx (pNoExArgs_r x) (pNoExArgs_ref x) false
+  | Prt_PU (UPrt_UIs x) => SIs (uIsArgs_nmv x) true
+  | Prt_PU (UPrt_UIsNot x) => SIs (uIsNotArgs_nmv x) false
   | Prt_PU _ => unk_src
   end.
 Definition condSrcs (c : Cond) : list Src :=
@@ -61,11 +65,12 @@ Lemma condParts_one : forall p, condParts (Cond_COne p) = [p]. Proof. reflexivit
 Lemma condParts_and : forall x, condParts (Cond_CAnd x) = cAndArgs_prt x :: List.map (fun y => match y with PrtA_PrtAOf v => v end) (cAndArgs_prta x).
 Proof. reflexivity. Qed.
 Lemma partLit_src : forall p, partLit p = src_lit (partSrc p).
-Proof. intros [m|x|x|u]; reflexivity. Qed.
+Proof. intros [m|x|x|u]; try reflexivity. destruct u; reflexivity. Qed.
 Lemma partHolds_src : forall cx p, partHolds cx p = src_true cx (partSrc p).
 Proof.
   intros cx [m|x|x|u]; try reflexivity.
   all: try (simpl; destruct (existsFor cx (pExArgs_r x) (pExArgs_ref x)); reflexivity).
+  destruct u; try reflexivity; simpl; repeat match goal with |- context [nameHolds cx ?n] => destruct (nameHolds cx n) end; reflexivity.
 Qed.
 
 Lemma condLits_srcs : forall c, condLits c = List.map src_lit (condSrcs c).
@@ -135,7 +140,7 @@ Lemma src_excl : forall cx s1 s2,
   src_true cx s1 = true -> src_true cx s2 = true -> False.
 Proof.
   intros cx s1 s2 A P T1 T2.
-  destruct s1 as [m|r ref p]; destruct s2 as [m'|r' ref' p'].
+  destruct s1 as [m|r ref p|n p]; destruct s2 as [m'|r' ref' p'|n' p''].
   - destruct m as [[v op v2]|y]; destruct m' as [[w op' w2]|y'].
     + cbn [src_lit] in A, P. destruct (cmp_atom_inj cx _ _ _ _ _ _ A) as [Hn [E3 E4]].
       rewrite !litOfCmp_cmp in P. cbn [lit_positive] in P. cbn [src_true cmpHolds cmpOfArgs_val cmpOfArgs_op cmpOfArgs_val2] in T1, T2.
@@ -147,12 +152,20 @@ Proof.
     + simpl in T1. discriminate T1.
   - destruct m as [[v op v2]|y]; [| simpl in T1; discriminate T1].
     cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
+  - destruct m as [[v op v2]|y]; [| simpl in T1; discriminate T1].
+    cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
   - destruct m' as [[v op v2]|y]; [| simpl in T2; discriminate T2].
     cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
   - cbn [src_lit lit_atom lit_positive] in A, P. injection A as E1 E2. subst r'.
     assert (Ee : existsFor cx r ref = existsFor cx r ref').
     { unfold existsFor, refOperand. rewrite E2. reflexivity. }
     simpl in T1, T2. rewrite <- Ee in T2. apply P. apply Bool.eqb_prop in T1. apply Bool.eqb_prop in T2. congruence.
+  - cbn [src_lit lit_atom] in A. discriminate A.
+  - destruct m' as [[v op v2]|y]; [| simpl in T2; discriminate T2].
+    cbn [src_lit lit_atom] in A. rewrite litOfCmp_cmp in A. cbn [lit_atom] in A. destruct op; simpl in A; discriminate A.
+  - cbn [src_lit lit_atom] in A. discriminate A.
+  - cbn [src_lit lit_atom lit_positive] in A, P. injection A as E1. subst n'.
+    simpl in T1, T2. apply P. apply Bool.eqb_prop in T1. apply Bool.eqb_prop in T2. congruence.
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ the call as it is read *)
