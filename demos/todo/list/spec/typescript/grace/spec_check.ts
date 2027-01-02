@@ -1361,7 +1361,7 @@ export function identityPoints (ds: $type_spec_interp.Decls, act: string, infos:
               $mod_spec_interp.eqStr (r.action, act),
               $mod_core_lib_logic.or (
                 $mod_core_lib_logic.or ($mod_spec_interp.eqStr (r.kind, "refuse"), $mod_spec_interp.eqStr (r.kind, "replace")),
-                $mod_spec_interp.eqStr (r.kind, "takeout"))),
+                $mod_core_lib_logic.or ($mod_spec_interp.eqStr (r.kind, "takeout"), $mod_spec_interp.eqStr (r.kind, "giveval")))),
             infos),
           (r: any) => $mod_core_lib_logic.ifElse (
             $mod_core_lib_lists.foldl (
@@ -2314,8 +2314,8 @@ export function runInfo (ds: $type_spec_interp.Decls, n: number, u: $type_spec_t
           rfs : "",
           canon : cndCanon (x.cnd),
           lits : $mod_core_lib_lists.concat2 (cndLits (x.cnd), ([] as any)),
-          reads : cndReads (x.cnd),
-          addr : cndAddr (x.cnd),
+          reads : $mod_core_lib_lists.concat2 (cndReads (x.cnd), srcReads (y.src)),
+          addr : $mod_core_lib_lists.concat2 (cndAddr (x.cnd), srcReads (y.src)),
           cmps : $mod_spec_interp.cndNameCmps (x.cnd),
           textual : true,
           nothing : false,

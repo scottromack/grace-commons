@@ -6363,18 +6363,49 @@
                                                 "term": {
                                                  "application": {
                                                   "function": {
-                                                   "variable": "grace.spec_check.cndReads"
+                                                   "application": {
+                                                    "function": {
+                                                     "variable": "hydra.core.lib.lists.concat2"
+                                                    },
+                                                    "argument": {
+                                                     "application": {
+                                                      "function": {
+                                                       "variable": "grace.spec_check.cndReads"
+                                                      },
+                                                      "argument": {
+                                                       "application": {
+                                                        "function": {
+                                                         "project": {
+                                                          "typeName": "grace.spec_tree.RDoArgs",
+                                                          "fieldName": "cnd"
+                                                         }
+                                                        },
+                                                        "argument": {
+                                                         "variable": "x"
+                                                        }
+                                                       }
+                                                      }
+                                                     }
+                                                    }
+                                                   }
                                                   },
                                                   "argument": {
                                                    "application": {
                                                     "function": {
-                                                     "project": {
-                                                      "typeName": "grace.spec_tree.RDoArgs",
-                                                      "fieldName": "cnd"
-                                                     }
+                                                     "variable": "grace.spec_check.srcReads"
                                                     },
                                                     "argument": {
-                                                     "variable": "x"
+                                                     "application": {
+                                                      "function": {
+                                                       "project": {
+                                                        "typeName": "grace.spec_tree.ESetArgs",
+                                                        "fieldName": "src"
+                                                       }
+                                                      },
+                                                      "argument": {
+                                                       "variable": "y"
+                                                      }
+                                                     }
                                                     }
                                                    }
                                                   }
@@ -6386,18 +6417,49 @@
                                                 "term": {
                                                  "application": {
                                                   "function": {
-                                                   "variable": "grace.spec_check.cndAddr"
+                                                   "application": {
+                                                    "function": {
+                                                     "variable": "hydra.core.lib.lists.concat2"
+                                                    },
+                                                    "argument": {
+                                                     "application": {
+                                                      "function": {
+                                                       "variable": "grace.spec_check.cndAddr"
+                                                      },
+                                                      "argument": {
+                                                       "application": {
+                                                        "function": {
+                                                         "project": {
+                                                          "typeName": "grace.spec_tree.RDoArgs",
+                                                          "fieldName": "cnd"
+                                                         }
+                                                        },
+                                                        "argument": {
+                                                         "variable": "x"
+                                                        }
+                                                       }
+                                                      }
+                                                     }
+                                                    }
+                                                   }
                                                   },
                                                   "argument": {
                                                    "application": {
                                                     "function": {
-                                                     "project": {
-                                                      "typeName": "grace.spec_tree.RDoArgs",
-                                                      "fieldName": "cnd"
-                                                     }
+                                                     "variable": "grace.spec_check.srcReads"
                                                     },
                                                     "argument": {
-                                                     "variable": "x"
+                                                     "application": {
+                                                      "function": {
+                                                       "project": {
+                                                        "typeName": "grace.spec_tree.ESetArgs",
+                                                        "fieldName": "src"
+                                                       }
+                                                      },
+                                                      "argument": {
+                                                       "variable": "y"
+                                                      }
+                                                     }
                                                     }
                                                    }
                                                   }
@@ -21676,26 +21738,66 @@
                                     "function": {
                                      "application": {
                                       "function": {
-                                       "variable": "grace.spec_interp.eqStr"
+                                       "variable": "hydra.core.lib.logic.or"
                                       },
                                       "argument": {
                                        "application": {
                                         "function": {
-                                         "project": {
-                                          "typeName": "grace.spec_check.RInfo",
-                                          "fieldName": "kind"
+                                         "application": {
+                                          "function": {
+                                           "variable": "grace.spec_interp.eqStr"
+                                          },
+                                          "argument": {
+                                           "application": {
+                                            "function": {
+                                             "project": {
+                                              "typeName": "grace.spec_check.RInfo",
+                                              "fieldName": "kind"
+                                             }
+                                            },
+                                            "argument": {
+                                             "variable": "r"
+                                            }
+                                           }
+                                          }
                                          }
                                         },
                                         "argument": {
-                                         "variable": "r"
+                                         "literal": {
+                                          "string": "takeout"
+                                         }
                                         }
                                        }
                                       }
                                      }
                                     },
                                     "argument": {
-                                     "literal": {
-                                      "string": "takeout"
+                                     "application": {
+                                      "function": {
+                                       "application": {
+                                        "function": {
+                                         "variable": "grace.spec_interp.eqStr"
+                                        },
+                                        "argument": {
+                                         "application": {
+                                          "function": {
+                                           "project": {
+                                            "typeName": "grace.spec_check.RInfo",
+                                            "fieldName": "kind"
+                                           }
+                                          },
+                                          "argument": {
+                                           "variable": "r"
+                                          }
+                                         }
+                                        }
+                                       }
+                                      },
+                                      "argument": {
+                                       "literal": {
+                                        "string": "giveval"
+                                       }
+                                      }
                                      }
                                     }
                                    }

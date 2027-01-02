@@ -290,7 +290,8 @@ def info_defs() -> list[dict]:
                    addr=concat2(lst(ry("r")), concat2(ccall("cndAddr", k_), ccall("srcReads", ry("src")))))
     # a give from the host is a record made (the key the host allocates); a give of a value is a field set no run gives a meaning, and newFormPoints refuses it (verbPoints reads a give of a value beside it: a held field)
     give = tcases("Src", ry("src"), [("SHost", "h", UNIT, info("give", a_, rec=ry("r"), fld_=ry("fld"), cond=k_)),
-                                      ("SVal", "v", TT("Val"), info("giveval", a_, rec=ry("r"), fld_=ry("fld"), cond=k_))])
+                                      ("SVal", "v", TT("Val"), info("giveval", a_, rec=ry("r"), fld_=ry("fld"), cond=k_, more_reads=ccall("srcReads", ry("src")),
+                                                                    addr=concat2(ccall("cndAddr", k_), ccall("srcReads", ry("src")))))])
     body = tcases("Run", u, [("RDo", "x", TT("RDoArgs"), tcases("Eff", ra("RDoArgs", "eff"), [
         ("ERefuse", "w", S, info("refuse", a_, rfs=V("w"), cond=k_)),
         ("EAnswer", "p", S, info("answer", a_, cond=k_, more_reads=ccall("armReads", ds, a_, V("p")),
@@ -533,7 +534,7 @@ def chk_defs() -> list[dict]:
     pr = lambda point, r: crec("Problem", point=lit(point), action=act, at=lst(cget("RInfo", "at", r)))
     names_given = lambda g: prim("lists.bind", prim("lists.filter", lam("r", TYC("RInfo"), and_(eqs(cget("RInfo", "action", V("r")), act),
                                                     or_(or_(eqs(cget("RInfo", "kind", V("r")), lit("refuse")), eqs(cget("RInfo", "kind", V("r")), lit("replace"))),
-                                                        eqs(cget("RInfo", "kind", V("r")), lit("takeout"))))), V("infos")),
+                                                        or_(eqs(cget("RInfo", "kind", V("r")), lit("takeout")), eqs(cget("RInfo", "kind", V("r")), lit("giveval")))))), V("infos")),
                                  lam("r", TYC("RInfo"), ite(any_of(prim("lists.map", lam("x", S, eqs(V("x"), cget("RInfo", "rec", g))), cget("RInfo", "addr", V("r")))),
                                                             lst(pr("give-and-name", V("r"))), lst())))
     out.append(CF("identityPoints", [("ds", TYI("Decls")), ("act", S), ("infos", L(TYC("RInfo")))], L(TYC("Problem")),

@@ -509,6 +509,11 @@ def plants(term: dict) -> list[tuple[str, dict, set[tuple[str, str]]]]:
         rs(v).append(do("act_1", e_set("VGive", "rec_1", "fld_1_3", V("Src", "SVal", ref("inp_1_2")))))
     make_("two rules give one field of the new record, and both can hold", two_gives, [("two-writes-one-field", "act_1")])
 
+    def give_stored(v):   # S3 (planning, 2027-01-02 05:36Z): the new list is given a stored name of a list the call does not name
+        drop_carry(v, "fld_1_3")
+        rs(v).append(do("act_1", e_set("VGive", "rec_1", "fld_1_3", V("Src", "SVal", stored("fld_1_2")))))
+    make_("a value given to a field of the new record reads a field of a record the call does not name", give_stored, [("give-and-name", "act_1")])
+
     def give_nothing_made(v):   # Rename gives the author of a list that stands: no record is made, and the field is no field every record carries
         drop_carry(v, "fld_1_3")
         rs(v).append(do("act_2", e_set("VGive", "rec_1", "fld_1_3", V("Src", "SVal", ref("inp_2_2")))))
