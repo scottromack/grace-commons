@@ -89,8 +89,8 @@ Definition of_one_record (ds : Decls) (steps : list Step) (r : string) (P : Stor
 (* the action a makes a record of the kind r: a rule of the spec gives the record the field the atom identifies it by (`keyFld`), and not any other field. A rule that gives
    a record another field (a `[Complete]` that gives the task the completer) makes no record. As `host_law` reads the HAllocate rules; no rule needs a place for it *)
 Definition gives_kind (sp : Spec) (a r : string) : Prop :=
-  exists x y, In (Rule_PRun (Run_RDo x)) (spec_rules sp) /\ rDoArgs_a x = a /\ rDoArgs_eff x = Eff_ESet y /\ eSetArgs_verb y = Verb_VGive tt /\ eSetArgs_r y = r /\
-    keyFld (declsOf sp) r = Some (eSetArgs_fld y).
+  exists x f, In (Rule_PRun (Run_RDo x)) (spec_rules sp) /\ rDoArgs_a x = a /\ In (Build_FieldSet r f (Becomes_Allocated tt)) (setsOf (rDoArgs_eff x)) /\
+    keyFld (declsOf sp) r = Some f.
 (* where f is the field the atom identifies the kind r by (its id): no step of an action that makes a record of the kind puts one whose id a record of the store the step
    found carries. The id named two records then, and the second took the first's place *)
 Definition make_fresh (sp : Spec) (steps : list Step) (r f : string) : Prop :=
@@ -353,10 +353,10 @@ Qed.
 (* the one action of List that makes a list is Make: read from the spec's rules that give a record a field *)
 Definition gives_of (ru : Rule) : list (string * string * string) :=
   match ru with
-  | Rule_PRun (Run_RDo x) => match rDoArgs_eff x with
-                             | Eff_ESet y => match eSetArgs_verb y with Verb_VGive _ => [(rDoArgs_a x, eSetArgs_r y, eSetArgs_fld y)] | _ => [] end
-                             | _ => []
-                             end
+  | Rule_PRun (Run_RDo x) => List.flat_map (fun f => match fieldSet_becomes f with
+                                                    | Becomes_Allocated _ => [(rDoArgs_a x, fieldSet_rec f, fieldSet_fld f)]
+                                                    | Becomes_Value _ => []
+                                                    end) (setsOf (rDoArgs_eff x))
   | _ => []
   end.
 Lemma gives_lst_rules : List.flat_map gives_of rules = [("act_1", "rec_1", "fld_1_1")].
@@ -364,13 +364,13 @@ Proof. vm_compute. reflexivity. Qed.
 Lemma gives_lst : forall a, gives_kind lst a "rec_1" <-> a = "act_1".
 Proof.
   intros a. unfold gives_kind. split.
-  - intros [x [y [Hin [Ha [He [Hv [Hr _]]]]]]].
-    assert (Hm : In (a, "rec_1", eSetArgs_fld y) (List.flat_map gives_of rules)).
-    { apply in_flat_map. exists (Rule_PRun (Run_RDo x)). split; [exact Hin|]. unfold gives_of. rewrite He, Hv. left. rewrite Ha, Hr. reflexivity. }
+  - intros [x [f [Hin [Ha [He _]]]]].
+    assert (Hm : In (a, "rec_1", f) (List.flat_map gives_of rules)).
+    { apply in_flat_map. exists (Rule_PRun (Run_RDo x)). split; [exact Hin|]. unfold gives_of. apply in_flat_map. exists (Build_FieldSet "rec_1" f (Becomes_Allocated tt)). split; [exact He|]. simpl. left. rewrite Ha. reflexivity. }
     rewrite gives_lst_rules in Hm. destruct Hm as [E|[]]. injection E as E1 E2. symmetry. exact E1.
-  - intros ->. exists x_give, (Build_ESetArgs (Verb_VGive tt) "rec_1" "fld_1_1" (Src_SHost tt)).
+  - intros ->. exists x_give, "fld_1_1".
     assert (Hin : In (Rule_PRun (Run_RDo x_give)) (List.filter keep_eff rules)) by (rewrite eff_rules; left; reflexivity).
-    apply filter_In in Hin. destruct Hin as [Hin _]. split; [exact Hin|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. split; [reflexivity|]. exact keyFld_lst.
+    apply filter_In in Hin. destruct Hin as [Hin _]. split; [exact Hin|]. split; [reflexivity|]. split; [left; reflexivity|]. exact keyFld_lst.
 Qed.
 
 (* Invariant 1.1's second clause: Make takes the host's id, which no commit held, and every record of the store was committed *)
@@ -585,10 +585,10 @@ Proof. vm_compute. reflexivity. Qed.
 Lemma gives_lst2 : forall a, gives_kind lst2 a "rec_1" <-> a = "act_1".
 Proof.
   intros a. rewrite <- gives_lst. unfold gives_kind. rewrite dl2. change (declsOf lst) with dl. change (spec_rules lst2) with (give_extra :: spec_rules lst). split.
-  - intros [x [y [Hin [Ha [He [Hv [Hr Hk]]]]]]]. destruct Hin as [E|Hin].
-    + exfalso. unfold give_extra in E. injection E as E. subst x. simpl in He. injection He as He. subst y. simpl in Hk. rewrite keyFld_lst in Hk. discriminate Hk.
-    + exists x, y. repeat split; assumption.
-  - intros [x [y [Hin [Ha [He [Hv [Hr Hk]]]]]]]. exists x, y. split; [right; exact Hin|]. repeat split; assumption.
+  - intros [x [f [Hin [Ha [He Hk]]]]]. destruct Hin as [E|Hin].
+    + exfalso. unfold give_extra in E. injection E as E. subst x. simpl in He. destruct He.
+    + exists x, f. repeat split; assumption.
+  - intros [x [f [Hin [Ha [He Hk]]]]]. exists x, f. split; [right; exact Hin|]. repeat split; assumption.
 Qed.
 Theorem plant_give_of_a_field : mean_hist lst2 (Hist_HRule (Stm_SNoTwo (Build_SNoTwoArgs "rec_1" "fld_1_1"))) [pv2] steps2.
 Proof.

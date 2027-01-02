@@ -212,17 +212,16 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ the interpreter's writes, taken apart *)
-(* what one rule of one call, whose condition holds, writes, apart from the replacements: the put of a record the host gives, the removal of a record taken out *)
+(* what one rule of one call, whose condition holds, writes, apart from the replacements: the put of the record a field set the host allocates is of, the removal of a record taken out *)
+Definition give_put (cx : Ctx) (f : FieldSet) : list Write :=
+  match fieldSet_becomes f with Becomes_Allocated _ => [put_of_give cx (fieldSet_rec f) (fieldSet_fld f)] | Becomes_Value _ => [] end.
 Definition eff_do (cx : Ctx) (x : RDoArgs) : list Write :=
   if cndHolds cx (rDoArgs_cnd x) then
-    match rDoArgs_eff x with
-    | Eff_ESet y => match eSetArgs_verb y, eSetArgs_src y with
-                    | Verb_VGive _, Src_SHost _ => [put_of_give cx (eSetArgs_r y) (eSetArgs_fld y)]
-                    | _, _ => []
-                    end
-    | Eff_ETakeOut r => match remove_of cx r with Some w => [w] | None => [] end
-    | _ => []
-    end
+    (List.flat_map (give_put cx) (setsOf (rDoArgs_eff x)) ++
+     match rDoArgs_eff x with
+     | Eff_ETakeOut r => match remove_of cx r with Some w => [w] | None => [] end
+     | _ => []
+     end)%list
   else [].
 Definition eff_rule (cx : Ctx) (ru : Rule) : list Write :=
   match ru with
@@ -236,9 +235,10 @@ Proof.
   - rewrite bind_actionRules. apply flat_map_ext. intros ru. destruct ru as [u|u|u|u|u]; try reflexivity. destruct u as [x]. unfold eff_rule.
     unfold on_action. destruct (String.eqb (rDoArgs_a x) (actDecl_name (ctx_act cx))); [|reflexivity]. unfold eff_do.
     unfold hydra.core.lib.logic.ifElse. destruct (cndHolds cx (rDoArgs_cnd x)); [|reflexivity].
-    destruct (rDoArgs_eff x) as [w|p|y|r|u0]; try reflexivity.
-    all: first [ (destruct y as [v r f sr]; destruct v as [v|v], sr as [sr|sr]; reflexivity)
-               | (unfold remove_of, hydra.core.lib.optionals.match_; destruct (keyText cx r) as [k|]; [|reflexivity]; destruct (storedFor cx r k); reflexivity) ].
+    f_equal.
+    all: first [ (apply flat_map_ext; intros f; unfold give_put; destruct (fieldSet_becomes f); reflexivity)
+               | (destruct (rDoArgs_eff x) as [w|p|y|r|u0]; try reflexivity;
+                  unfold remove_of, hydra.core.lib.optionals.match_; destruct (keyText cx r) as [k|]; [|reflexivity]; destruct (storedFor cx r k); reflexivity) ].
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ the replacements *)
@@ -315,40 +315,34 @@ Proof.
       rewrite Hhn. reflexivity.
 Qed.
 
+Definition step_set (cx : Ctx) (f : FieldSet) : list Repl :=
+  match fieldSet_becomes f with
+  | Becomes_Value v =>
+      match operandText (operandOf cx v) with
+      | Some t => match addressed cx (fieldSet_rec f) with Some _ => [Build_Repl (fieldSet_rec f) (fieldSet_fld f) t] | None => [] end
+      | None => [] end
+  | Becomes_Allocated _ => []
+  end.
 Definition step_rule (cx : Ctx) (ru : Rule) : list Repl :=
   match ru with
   | Rule_PRun (Run_RDo x) =>
       if on_action cx (rDoArgs_a x)
-      then if cndHolds cx (rDoArgs_cnd x)
-           then match rDoArgs_eff x with
-                | Eff_ESet y =>
-                    match eSetArgs_verb y, eSetArgs_src y with
-                    | Verb_VReplace _, Src_SVal v =>
-                        match operandText (operandOf cx v) with
-                        | Some t => match addressed cx (eSetArgs_r y) with Some _ => [Build_Repl (eSetArgs_r y) (eSetArgs_fld y) t] | None => [] end
-                        | None => [] end
-                    | _, _ => []
-                    end
-                | _ => []
-                end
-           else []
+      then if cndHolds cx (rDoArgs_cnd x) then List.flat_map (step_set cx) (setsOf (rDoArgs_eff x)) else []
       else []
   | _ => []
   end.
 
+Definition pair_set (cx : Ctx) (r : string) (f : FieldSet) : list (string * string) :=
+  match fieldSet_becomes f with
+  | Becomes_Value v =>
+      if String.eqb (fieldSet_rec f) r
+      then match operandText (operandOf cx v) with Some t => [(fieldSet_fld f, t)] | None => [] end else []
+  | Becomes_Allocated _ => []
+  end.
 Definition pair_rule (cx : Ctx) (r : string) (ru : Rule) : list (string * string) :=
   match ru with
   | Rule_PRun (Run_RDo x) =>
-      match rDoArgs_eff x with
-      | Eff_ESet y =>
-          match eSetArgs_verb y, eSetArgs_src y with
-          | Verb_VReplace _, Src_SVal v =>
-              if on_action cx (rDoArgs_a x) && String.eqb (eSetArgs_r y) r && cndHolds cx (rDoArgs_cnd x)
-              then match operandText (operandOf cx v) with Some t => [(eSetArgs_fld y, t)] | None => [] end else []
-          | _, _ => []
-          end
-      | _ => []
-      end
+      if on_action cx (rDoArgs_a x) && cndHolds cx (rDoArgs_cnd x) then List.flat_map (pair_set cx r) (setsOf (rDoArgs_eff x)) else []
   | _ => []
   end.
 
@@ -363,18 +357,24 @@ Qed.
 
 Definition step_pair (r : string) (p : Repl) : list (string * string) := if String.eqb (repl_rec p) r then [(repl_fld p, repl_value p)] else [].
 
+Lemma step_pair_set : forall cx r f, List.flat_map (step_pair r) (step_set cx f) = match addressed cx r with Some _ => pair_set cx r f | None => [] end.
+Proof.
+  intros cx r f. unfold step_set, pair_set. destruct (fieldSet_becomes f) as [u|v]; [destruct (addressed cx r); reflexivity|].
+  destruct (String.eqb (fieldSet_rec f) r) eqn:E.
+  - apply String.eqb_eq in E. rewrite E. destruct (operandText (operandOf cx v)) as [t|]; destruct (addressed cx r) as [s|]; simpl; try reflexivity.
+    all: unfold step_pair; cbn; rewrite ?eqb_reflx_str; try reflexivity.
+  - destruct (operandText (operandOf cx v)) as [t|]; destruct (addressed cx (fieldSet_rec f)) as [s|]; destruct (addressed cx r) as [s'|]; simpl; try reflexivity.
+    all: unfold step_pair; cbn; rewrite ?E; try reflexivity.
+Qed.
+
 Lemma step_pair_rule : forall cx r ru, List.flat_map (step_pair r) (step_rule cx ru) = match addressed cx r with Some _ => pair_rule cx r ru | None => [] end.
 Proof.
   intros cx r ru. destruct ru as [x|x|x|x|x]; try (destruct (addressed cx r); reflexivity). destruct x as [x].
-  unfold step_rule, pair_rule. destruct (rDoArgs_eff x) as [w|p|y|rr|u0].
-  1, 2, 4, 5: simpl; destruct (on_action cx (rDoArgs_a x)); destruct (cndHolds cx (rDoArgs_cnd x)); destruct (addressed cx r); reflexivity.
-  destruct y as [v rr f sr]. destruct v as [v|v], sr as [sr|sr]; simpl.
-  1, 2, 3: destruct (on_action cx (rDoArgs_a x)); destruct (cndHolds cx (rDoArgs_cnd x)); destruct (addressed cx r); reflexivity.
-  destruct (String.eqb rr r) eqn:E; [apply String.eqb_eq in E; subst rr|].
-  all: destruct (on_action cx (rDoArgs_a x)) eqn:Ho; destruct (cndHolds cx (rDoArgs_cnd x)) eqn:Hc; destruct (addressed cx r) as [s|] eqn:Ea;
-    simpl; rewrite ?E, ?Ea; simpl; try reflexivity.
-  all: destruct (operandText (operandOf cx sr)) as [t|]; simpl; try reflexivity; try (destruct (addressed cx rr) as [s'|]; simpl; try reflexivity).
-  all: unfold step_pair; simpl; rewrite ?E, ?eqb_reflx_str; reflexivity.
+  unfold step_rule, pair_rule. destruct (on_action cx (rDoArgs_a x)); [|destruct (addressed cx r); reflexivity]. simpl.
+  destruct (cndHolds cx (rDoArgs_cnd x)); [|destruct (addressed cx r); reflexivity]. simpl.
+  rewrite flat_map_flat. destruct (addressed cx r) as [s|] eqn:Ea.
+  - apply flat_map_ext. intros f. rewrite step_pair_set, Ea. reflexivity.
+  - induction (setsOf (rDoArgs_eff x)) as [|f l IH]; simpl; [reflexivity|]. rewrite step_pair_set, Ea. exact IH.
 Qed.
 
 Lemma steps_for_spec : forall cx r, List.flat_map (step_pair r) (replSteps cx) = match addressed cx r with Some _ => repl_pairs cx r | None => [] end.
@@ -439,27 +439,44 @@ Proof.
   - intros [Ha Hp]. right. apply step_pair_nonempty. rewrite steps_for_spec. destruct (addressed cx r); [exact Hp|exfalso; apply Ha; reflexivity].
 Qed.
 
+(* a rule's effect sets at most one field, today: a give of what the host allocates, or a replace with a value, or nothing (unit `spec-first: every rule that sets a field is read
+   as a list of fields set`, step 3) *)
+Lemma sets_le1 : forall e, match setsOf e with [] | [_] => True | _ => False end.
+Proof. intros e. unfold setsOf. destruct e as [w|p|y|r|w]; try exact I. destruct y as [v r f sr]. destruct v as [v|v], sr as [sr|sr]; exact I. Qed.
+
+(* the two forms the check's own reading (runInfo) opens, given back from a field set on the list *)
+Lemma sets_value_eff : forall e r f v, In (Build_FieldSet r f (Becomes_Value v)) (setsOf e) -> e = Eff_ESet (Build_ESetArgs (Verb_VReplace tt) r f (Src_SVal v)).
+Proof.
+  intros e r f v H. destruct e as [w|p|y|r0|w]; try (destruct H). destruct y as [vb r0 f0 sr]. destruct vb as [vb|vb], sr as [sr|sr]; simpl in H; try contradiction.
+  - destruct H as [H|[]]. discriminate H.
+  - destruct H as [H|[]]. inversion H. subst. destruct vb. reflexivity.
+Qed.
+Lemma sets_allocated_eff : forall e r f, In (Build_FieldSet r f (Becomes_Allocated tt)) (setsOf e) -> e = Eff_ESet (Build_ESetArgs (Verb_VGive tt) r f (Src_SHost tt)).
+Proof.
+  intros e r f H. destruct e as [w|p|y|r0|w]; try (destruct H). destruct y as [vb r0 f0 sr]. destruct vb as [vb|vb], sr as [sr|sr]; simpl in H; try contradiction.
+  - destruct H as [H|[]]. inversion H. subst. destruct vb, sr. reflexivity.
+  - destruct H as [H|[]]. discriminate H.
+Qed.
+
+Definition repl_set (cx : Ctx) (a : string) (f : FieldSet) : list Write :=
+  match fieldSet_becomes f with
+  | Becomes_Value _ => match put_of_replace cx (fieldSet_rec f) with Some w => if on_action cx a then [w] else [] | None => [] end
+  | Becomes_Allocated _ => []
+  end.
 Definition repl_rule (cx : Ctx) (ru : Rule) : list Write :=
   match ru with
-  | Rule_PRun (Run_RDo x) =>
-      match rDoArgs_eff x with
-      | Eff_ESet y => match eSetArgs_verb y, eSetArgs_src y with
-                      | Verb_VReplace _, Src_SVal _ => match put_of_replace cx (eSetArgs_r y) with Some w => if on_action cx (rDoArgs_a x) then [w] else [] | None => [] end
-                      | _, _ => []
-                      end
-      | _ => []
-      end
+  | Rule_PRun (Run_RDo x) => List.flat_map (repl_set cx (rDoArgs_a x)) (setsOf (rDoArgs_eff x))
   | _ => []
   end.
 
 Lemma named_split : forall cx, named_writes cx = List.flat_map (fun ru => (eff_rule cx ru ++ repl_rule cx ru)%list) (ctx_rules cx).
 Proof.
   intros cx. unfold named_writes. apply flat_map_ext. intros ru. destruct ru as [x|x|x|x|x]; try reflexivity. destruct x as [x]. unfold eff_rule, repl_rule, eff_do.
-  destruct (rDoArgs_eff x) as [w|p|y|r|u0].
-  1, 2, 5: simpl; destruct (on_action cx (rDoArgs_a x)); try destruct (cndHolds cx (rDoArgs_cnd x)); reflexivity.
-  - destruct y as [v r f sr]. destruct v as [v|v], sr as [sr|sr]; simpl; destruct (on_action cx (rDoArgs_a x)); try destruct (cndHolds cx (rDoArgs_cnd x));
-      simpl; rewrite ?app_nil_r; try reflexivity.
-  - simpl. destruct (on_action cx (rDoArgs_a x)); try destruct (cndHolds cx (rDoArgs_cnd x)); simpl; rewrite ?app_nil_r; reflexivity.
+  pose proof (sets_le1 (rDoArgs_eff x)) as H1.
+  destruct (setsOf (rDoArgs_eff x)) as [|f [|g l]] eqn:Es; [| |destruct H1].
+  - simpl. destruct (rDoArgs_eff x) as [w|p|y|r|u0]; simpl; destruct (on_action cx (rDoArgs_a x)); try destruct (cndHolds cx (rDoArgs_cnd x)); simpl; rewrite ?app_nil_r; reflexivity.
+  - destruct (rDoArgs_eff x) as [w|p|y|r|u0]; simpl in Es; try discriminate.
+    destruct f as [rr ff b]. simpl. destruct b as [u|v]; unfold repl_set; simpl; destruct (on_action cx (rDoArgs_a x)); try destruct (cndHolds cx (rDoArgs_cnd x)); simpl; rewrite ?app_nil_r; reflexivity.
 Qed.
 
 Lemma replaced_record_fold : forall cx r s, NoDup (List.map fst (repl_pairs cx r)) ->
@@ -531,18 +548,16 @@ Qed.
 
 (* ------------------------------------------------------------------------------------------------ the premises: what the check owes *)
 (* the rules of one call by their effect: the host gives a field of a record, a record is taken out *)
-Definition is_give (x : RDoArgs) (r fld : string) : Prop := rDoArgs_eff x = Eff_ESet (Build_ESetArgs (Verb_VGive tt) r fld (Src_SHost tt)).
+Definition is_give (x : RDoArgs) (r fld : string) : Prop := In (Build_FieldSet r fld (Becomes_Allocated tt)) (setsOf (rDoArgs_eff x)).
 Definition is_takeout (x : RDoArgs) (r : string) : Prop := rDoArgs_eff x = Eff_ETakeOut r.
-Definition is_repl (x : RDoArgs) (r : string) : Prop := exists f v, rDoArgs_eff x = Eff_ESet (Build_ESetArgs (Verb_VReplace tt) r f (Src_SVal v)).
+Definition is_repl (x : RDoArgs) (r : string) : Prop := exists f v, In (Build_FieldSet r f (Becomes_Value v)) (setsOf (rDoArgs_eff x)).
 Definition names_record (cx : Ctx) (r : string) : bool :=
   existsb (fun ru => match ru with
                      | Rule_PRun (Run_RDo x) =>
                          on_action cx (rDoArgs_a x) &&
                          match rDoArgs_eff x with
                          | Eff_ETakeOut r' => String.eqb r' r
-                         | Eff_ESet y => match eSetArgs_verb y, eSetArgs_src y with
-                                         | Verb_VReplace _, Src_SVal _ => String.eqb (eSetArgs_r y) r
-                                         | _, _ => false end
+                         | Eff_ESet _ => existsb (fun f => match fieldSet_becomes f with Becomes_Value _ => String.eqb (fieldSet_rec f) r | Becomes_Allocated _ => false end) (setsOf (rDoArgs_eff x))
                          | _ => false end
                      | _ => false end) (ctx_rules cx).
 Definition nowrite_holds (cx : Ctx) (ru : Rule) : bool :=
@@ -669,10 +684,11 @@ Lemma in_eff_rule : forall cx ru w, In w (eff_rule cx ru) ->
 Proof.
   intros cx ru w H. destruct ru as [u|u|u|u|u]; try (destruct H). destruct u as [x]. unfold eff_rule in H.
   destruct (on_action cx (rDoArgs_a x)) eqn:Ha; [|destruct H]. unfold eff_do in H. destruct (cndHolds cx (rDoArgs_cnd x)) eqn:Hc; [|destruct H].
-  destruct (rDoArgs_eff x) as [e|e|y|r|e] eqn:Ee; try (destruct H).
-  - destruct y as [v r f sr]. destruct v as [v|v], sr as [sr|sr]; simpl in H; try (exfalso; exact H). destruct v, sr. destruct H as [<-|[]].
-    left. exists x, r, f. repeat split; auto.
-  - destruct (remove_of cx r) as [v|] eqn:Er; [|destruct H]. destruct H as [<-|[]]. right. exists x, r. repeat split; auto.
+  apply in_app_or in H. destruct H as [H|H].
+  - apply in_flat_map in H. destruct H as [f [Hf Hw]]. destruct f as [r fld b]. destruct b as [u|v]; simpl in Hw; [|destruct Hw]. destruct u. destruct Hw as [<-|[]].
+    left. exists x, r, fld. repeat split; auto.
+  - destruct (rDoArgs_eff x) as [e|e|y|r|e] eqn:Ee; try (destruct H).
+    destruct (remove_of cx r) as [v|] eqn:Er; [|destruct H]. destruct H as [<-|[]]. right. exists x, r. repeat split; auto.
 Qed.
 
 Definition rep_names (cx : Ctx) (ru : Rule) (r : string) : Prop :=
@@ -681,9 +697,9 @@ Definition rep_names (cx : Ctx) (ru : Rule) (r : string) : Prop :=
 Lemma in_repl_rule : forall cx ru w, In w (repl_rule cx ru) -> exists r, rep_names cx ru r /\ put_of_replace cx r = Some w.
 Proof.
   intros cx ru w H. destruct ru as [u|u|u|u|u]; try (destruct H). destruct u as [x]. unfold repl_rule in H.
-  destruct (rDoArgs_eff x) as [e|e|y|r|e] eqn:Ee; try (destruct H). destruct y as [v r f sr]. destruct v as [v|v], sr as [sr|sr]; simpl in H; try (exfalso; exact H).
-  destruct v. destruct (put_of_replace cx r) as [q|] eqn:Ep; [|destruct H]. destruct (on_action cx (rDoArgs_a x)) eqn:Ha; [|destruct H]. destruct H as [<-|[]].
-  exists r. split; [|exact Ep]. exists x. split; [reflexivity|]. split; [exact Ha|]. exists f, sr. exact Ee.
+  apply in_flat_map in H. destruct H as [f [Hf Hw]]. destruct f as [r fld b]. destruct b as [u|v]; unfold repl_set in Hw; simpl in Hw; [destruct Hw|].
+  destruct (put_of_replace cx r) as [q|] eqn:Ep; [|destruct Hw]. destruct (on_action cx (rDoArgs_a x)) eqn:Ha; [|destruct Hw]. destruct Hw as [<-|[]].
+  exists r. split; [|exact Ep]. exists x. split; [reflexivity|]. split; [exact Ha|]. exists fld, v. exact Hf.
 Qed.
 
 Lemma keyed_eff_rule : forall cx, WfWrites cx -> forall ru w, In ru (ctx_rules cx) -> In w (eff_rule cx ru) -> exists k, wkey cx w = Some k.
@@ -723,10 +739,13 @@ Proof.
 Qed.
 
 (* ------------------------------------------------------------------------------------------------ the writes the rules name, and the writes made, are the same writes *)
+Lemma sets_eff_set : forall e f, In f (setsOf e) -> exists y, e = Eff_ESet y.
+Proof. intros e f H. destruct e as [w|p|y|r|w]; try (destruct H). exists y. reflexivity. Qed.
+
 Lemma rep_names_names : forall cx ru r, In ru (ctx_rules cx) -> rep_names cx ru r -> names_record cx r = true.
 Proof.
   intros cx ru r Hin [x [-> [Ha [f [v He]]]]]. unfold names_record. apply existsb_exists. exists (Rule_PRun (Run_RDo x)). split; [exact Hin|].
-  rewrite Ha. rewrite He. simpl. apply eqb_reflx_str.
+  rewrite Ha. destruct (sets_eff_set _ _ He) as [y Hy]. rewrite Hy in He |- *. simpl. apply existsb_exists. exists (Build_FieldSet r f (Becomes_Value v)). split; [exact He|]. simpl. apply eqb_reflx_str.
 Qed.
 
 Lemma names_record_in : forall cx r, names_record cx r = true -> exists ru, In ru (ctx_rules cx) /\
@@ -735,8 +754,8 @@ Proof.
   intros cx r H. unfold names_record in H. apply existsb_exists in H. destruct H as [ru [Hin H]]. exists ru. split; [exact Hin|].
   destruct ru as [u|u|u|u|u]; try discriminate. destruct u as [x]. apply andb_prop in H. destruct H as [Ha H].
   destruct (rDoArgs_eff x) as [e|e|y|r0|e] eqn:Ee; try discriminate.
-  - destruct y as [v r0 f sr]. destruct v as [v|v], sr as [sr|sr]; simpl in H; try discriminate. destruct v. apply String.eqb_eq in H. subst r0.
-    right. exists x. split; [reflexivity|]. split; [exact Ha|]. exists f, sr. exact Ee.
+  - apply existsb_exists in H. destruct H as [f [Hf Hb]]. destruct f as [rr ff b]. destruct b as [u|v]; simpl in Hb; try discriminate.
+    apply String.eqb_eq in Hb. subst rr. right. exists x. split; [reflexivity|]. split; [exact Ha|]. exists ff, v. first [exact Hf | (rewrite Ee; exact Hf)].
   - apply String.eqb_eq in H. subst r0. left. exists x. split; [reflexivity|]. split; [exact Ha|]. exact Ee.
 Qed.
 
@@ -746,10 +765,10 @@ Proof.
   assert (Hin : In p (List.flat_map (pair_rule cx r) (ctx_rules cx))) by (rewrite E; left; reflexivity).
   apply in_flat_map in Hin. destruct Hin as [ru [Hru Hp]]. exists ru. split; [exact Hru|].
   destruct ru as [u|u|u|u|u]; try (destruct Hp). destruct u as [x]. unfold pair_rule in Hp.
-  destruct (rDoArgs_eff x) as [e|e|y|r0|e] eqn:Ee; try (destruct Hp). destruct y as [v r0 f sr]. destruct v as [v|v], sr as [sr|sr]; simpl in Hp; try (exfalso; exact Hp).
-  destruct v. destruct (on_action cx (rDoArgs_a x) && String.eqb r0 r && cndHolds cx (rDoArgs_cnd x)) eqn:E1; [|destruct Hp].
-  apply andb_prop in E1. destruct E1 as [E1 _]. apply andb_prop in E1. destruct E1 as [E1 E2]. apply String.eqb_eq in E2. subst r0.
-  exists x. split; [reflexivity|]. split; [exact E1|]. exists f, sr. exact Ee.
+  destruct (on_action cx (rDoArgs_a x) && cndHolds cx (rDoArgs_cnd x)) eqn:E1; [|destruct Hp].
+  apply andb_prop in E1. destruct E1 as [E1 _]. apply in_flat_map in Hp. destruct Hp as [f [Hf Hp]]. destruct f as [rr ff b]. unfold pair_set in Hp. simpl in Hp.
+  destruct b as [u|v]; [destruct Hp|]. destruct (String.eqb rr r) eqn:E2; [|destruct Hp]. apply String.eqb_eq in E2. subst rr.
+  exists x. split; [reflexivity|]. split; [exact E1|]. exists ff, v. exact Hf.
 Qed.
 
 Lemma put_of_replace_of_names : forall cx r s0, addressed cx r = Some s0 -> repl_pairs cx r <> [] -> put_of_replace cx r = Some (Write_Put (replaced_record cx r s0)).
@@ -761,7 +780,8 @@ Proof.
   - apply in_flat_map in Hw. destruct Hw as [ru [Hru Hw]]. apply in_flat_map. exists ru. split; [exact Hru|]. apply in_or_app. left. exact Hw.
   - apply in_flat_map in Hw. destruct Hw as [r [Hr Hw]]. destruct (replacedPut_in cx Wf r w Hw) as [s0 [Ha ->]].
     apply replRecs_in in Hr. destruct Hr as [_ Hp]. destruct (pairs_nonempty_rule cx r Hp) as [ru [Hru Hn]]. apply in_flat_map. exists ru. split; [exact Hru|].
-    apply in_or_app. right. destruct Hn as [x [-> [Ha' [f [v He]]]]]. unfold repl_rule. rewrite He. simpl. rewrite (put_of_replace_of_names cx _ s0 Ha Hp), Ha'. left. reflexivity.
+    apply in_or_app. right. destruct Hn as [x [-> [Ha' [f [v He]]]]]. unfold repl_rule. apply in_flat_map. exists (Build_FieldSet r f (Becomes_Value v)). split; [exact He|].
+    unfold repl_set. simpl. rewrite (put_of_replace_of_names cx _ s0 Ha Hp), Ha'. left. reflexivity.
 Qed.
 
 Lemma named_in_writes : forall cx, WfWrites cx -> forall w, In w (named_writes cx) -> In w (writesOf cx).
@@ -867,7 +887,7 @@ Proof.
   apply has_write_of_in.
   - apply keyed_iff. intros w [<-|[]]. exists (r, ctx_allocated cx). apply (wkey_give cx Wf x r fld Hin Hg Ha).
   - unfold interp_out. simpl. rewrite writesOf_split. apply in_or_app. left. apply in_flat_map. exists (Rule_PRun (Run_RDo x)). split; [exact Hin|].
-    unfold eff_rule, eff_do. rewrite Ha, Hc. unfold is_give in Hg. rewrite Hg. simpl. left. reflexivity.
+    unfold eff_rule, eff_do. rewrite Ha, Hc. apply in_or_app. left. apply in_flat_map. exists (Build_FieldSet r fld (Becomes_Allocated tt)). split; [exact Hg|]. simpl. left. reflexivity.
 Qed.
 
 Theorem takeout_kept : forall cx ans x r, In (Rule_PRun (Run_RDo x)) (ctx_rules cx) -> is_takeout x r ->
@@ -890,10 +910,11 @@ Proof.
   assert (E1 : List.flat_map (eff_rule cx) (ctx_rules cx) = []).
   { apply flat_map_nil_all. intros ru' Hr'. destruct ru' as [u|u|u|u|u]; try reflexivity. destruct u as [x]. unfold eff_rule.
     destruct (on_action cx (rDoArgs_a x)) eqn:Ha; [|reflexivity]. unfold eff_do. destruct (cndHolds cx (rDoArgs_cnd x)) eqn:Hc; [|reflexivity].
-    destruct (rDoArgs_eff x) as [e|e|y|r|e] eqn:Ee; try reflexivity.
-    - destruct y as [v r f sr]. destruct v as [v|v], sr as [sr|sr]; try reflexivity. destruct v, sr. exfalso.
-      pose proof (Hg x r f Hr' Ee Ha) as H. congruence.
-    - pose proof (Ht x r Hr' Ee Ha Hc) as H. rewrite H. reflexivity. }
+    assert (G : List.flat_map (give_put cx) (setsOf (rDoArgs_eff x)) = []).
+    { apply flat_map_nil_all. intros f Hf. destruct f as [r fld b]. destruct b as [u|v]; [|reflexivity]. destruct u. exfalso.
+      pose proof (Hg x r fld Hr' Hf Ha) as H. congruence. }
+    rewrite G. simpl. destruct (rDoArgs_eff x) as [e|e|y|r|e] eqn:Ee; try reflexivity.
+    pose proof (Ht x r Hr' Ee Ha Hc) as H. rewrite H. reflexivity. }
   assert (E2 : replRecs cx = []).
   { destruct (replRecs cx) as [|r rs] eqn:Er; [reflexivity|]. exfalso. assert (Hin : In r (replRecs cx)) by (rewrite Er; left; reflexivity).
     apply replRecs_in in Hin. destruct Hin as [Ha Hq]. destruct (addressed cx r) as [s0|] eqn:Ea; [|apply Ha; reflexivity].
@@ -937,14 +958,14 @@ Proof.
     rewrite (cellOf_kept (repl_pairs cx r) cs _ r r kf k Hn Hcl). rewrite Hcl. simpl. apply eqb_reflx_str.
 Qed.
 
-Lemma replace_pair_in : forall cx x r f v t, In (Rule_PRun (Run_RDo x)) (ctx_rules cx) -> rDoArgs_eff x = Eff_ESet (Build_ESetArgs (Verb_VReplace tt) r f (Src_SVal v)) ->
+Lemma replace_pair_in : forall cx x r f v t, In (Rule_PRun (Run_RDo x)) (ctx_rules cx) -> In (Build_FieldSet r f (Becomes_Value v)) (setsOf (rDoArgs_eff x)) ->
   on_action cx (rDoArgs_a x) = true -> cndHolds cx (rDoArgs_cnd x) = true -> operandText (operandOf cx v) = Some t -> In (f, t) (repl_pairs cx r).
 Proof.
   intros cx x r f v t Hin He Ha Hc Ho. rewrite repl_pairs_flat. apply in_flat_map. exists (Rule_PRun (Run_RDo x)). split; [exact Hin|].
-  unfold pair_rule. rewrite He. simpl. rewrite Ha, eqb_reflx_str, Hc, Ho. simpl. left. reflexivity.
+  unfold pair_rule. rewrite Ha, Hc. simpl. apply in_flat_map. exists (Build_FieldSet r f (Becomes_Value v)). split; [exact He|]. unfold pair_set. simpl. rewrite eqb_reflx_str, Ho. left. reflexivity.
 Qed.
 
-Theorem replace_kept : forall cx ans x r f v, WfWrites cx -> In (Rule_PRun (Run_RDo x)) (ctx_rules cx) -> rDoArgs_eff x = Eff_ESet (Build_ESetArgs (Verb_VReplace tt) r f (Src_SVal v)) ->
+Theorem replace_kept : forall cx ans x r f v, WfWrites cx -> In (Rule_PRun (Run_RDo x)) (ctx_rules cx) -> In (Build_FieldSet r f (Becomes_Value v)) (setsOf (rDoArgs_eff x)) ->
   keeps_replace cx (rDoArgs_a x) r f v (cndHolds cx (rDoArgs_cnd x)) (interp_out cx ans) = true.
 Proof.
   intros cx ans x r f v Wf Hin He. apply keeps_replace_of; [exact Wf|]. intros Ha Hc t Ho. apply (replace_pair_in cx x r f v t Hin He Ha Hc Ho).
