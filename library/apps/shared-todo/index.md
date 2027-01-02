@@ -1339,11 +1339,11 @@ The story of Job 3, told as the runs of the actions are, one run after another o
 
 ### Job 4, Keep it the author's list
 
-The story of Job 4, told as the runs of the actions are, one run after another on one store: Before stands in the first row alone, and each row after it leaves Before empty, its Before being what the row above left. It is Job 4's acceptance check as people (bo, a member of ana's list, is refused every action of the list's author, may add a task, may not drop the claim of another, and clears an emoji only if bo set it; the list, its invitation and its agent stand as they were) in the words of the runs above. The agent's keeper is ana, who alone issues and revokes its key and adds it to a list.
+The story of Job 4, told as the runs of the actions are, one run after another on one store: Before stands in the first row alone, and each row after it leaves Before empty, its Before being what the row above left. It is Job 4's acceptance check as people (bo, a member of ana's list, is refused every action of the list's author, may add a task, may not drop the claim of another, and clears an emoji only if bo set it; the list, its invitation and its agent stand as they were; and a person the author takes off the list, dee, is refused the read and the take that come next) in the words of the runs above. The agent's keeper is ana, who alone issues and revokes its key and adds it to a list.
 
 | Before | Run | Answer | After |
 |---|---|---|---|
-| ana has the list home; ana has the list work; home holds milk; bo is on home; cy is invited to home; ana made the agent bot; bot has a key; milk is held by ana; milk carries fire from ana | bo: rename list(home, "mine") | denied | unchanged |
+| ana has the list home; ana has the list work; home holds milk; bo is on home; dee is on home; cy is invited to home; ana made the agent bot; bot has a key; milk is held by ana; milk carries fire from ana | bo: rename list(home, "mine") | denied | unchanged |
 | | bo: delete list(home) | denied | unchanged |
 | | bo: edit task(home, milk, "oat milk") | denied | unchanged |
 | | bo: move task(home, milk, 1) | denied | unchanged |
@@ -1365,6 +1365,9 @@ The story of Job 4, told as the runs of the actions are, one run after another o
 | | bo: issue agent key(bot) | denied | unchanged |
 | | bo: revoke agent key(bot) | denied | unchanged |
 | | bo: add task(home, "eggs") | the new task's id | home reads: 1 milk (held by ana) (fire by ana), 2 eggs |
+| | ana: remove person(home, dee) | ok | dee's lists read: none; home's people read: ana, bo |
+| | dee: read list(home) | denied | unchanged |
+| | dee: take(home, milk) | denied | unchanged |
 | | ana: read invitations(home) | the invitations: cy@example.org | unchanged |
 
 ### Job 5, See my lists
