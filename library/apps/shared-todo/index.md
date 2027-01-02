@@ -1285,6 +1285,126 @@ The runs of agent sign in, the connector's sign in of an agent by a bearer key (
 | ana made the agent bot; bot has a key; bot has a key | the connector: agent sign in(bot's first key) | no session | unchanged |
 | ana made the agent bot; bot has a key; ana deleted the account | the connector: agent sign in(bot's key) | no session | unchanged |
 
+### Job 1, Hand out work in priority order
+
+The story of Job 1, told as the runs of the actions are, one run after another on one store: Before stands in the first row alone, and each row after it leaves Before empty, its Before being what the row above left. It is Job 1's acceptance check as people (the author puts the tasks in an order, a member reads the list in that order, a task anyone on the list adds comes at its bottom, and a task anyone on the list removes and restores comes back in its place) in the words of the runs above. The two people are on the list at the start.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; home holds milk, eggs, bread; bo is on home | ana: move task(home, bread, 1) | the place 1 | home reads: 1 bread, 2 milk, 3 eggs |
+| | ana: move task(home, milk, 3) | the place 3 | home reads: 1 bread, 2 eggs, 3 milk |
+| | bo: read list(home) | the tasks: 1 bread, 2 eggs, 3 milk | unchanged |
+| | bo: add task(home, "tea") | the new task's id | home reads: 1 bread, 2 eggs, 3 milk, 4 tea |
+| | ana: read list(home) | the tasks: 1 bread, 2 eggs, 3 milk, 4 tea | unchanged |
+| | ana: delete task(home, eggs) | ok | home reads: 1 bread, 3 milk, 4 tea |
+| | bo: read list(home) | the tasks: 1 bread, 3 milk, 4 tea | unchanged |
+| | bo: restore task(home, eggs) | ok | home reads: 1 bread, 2 eggs, 3 milk, 4 tea |
+| | bo: read list(home) | the tasks: 1 bread, 2 eggs, 3 milk, 4 tea | unchanged |
+
+### Job 2, Know who is on what
+
+The story of Job 2, told as the runs of the actions are, one run after another on one store: Before stands in the first row alone, and each row after it leaves Before empty, its Before being what the row above left. It is Job 2's acceptance check as people (the people on the list are read by their shown names; a taken task shows its assignee and a second take is refused; the person on a task drops their own claim and the author unassigns any, and another's drop is refused; the author gives a task no one is on to someone the list is shared with, and a reassign to someone it is not shared with is refused; a reassign keeps the task's history; a done task is refused by take, drop and reassign) in the words of the runs above. cy holds an account and is not on the list. The author being marked as the author in read list's answer is left out: no form here says it.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; home holds milk; bo is on home; cy is signed in | bo: read list(home) | the tasks: 1 milk | home's people read: ana, bo |
+| | bo: take(home, milk) | the assignment's id | home reads: 1 milk (held by bo) |
+| | ana: read list(home) | the tasks: 1 milk (held by bo) | unchanged |
+| | ana: take(home, milk) | already-assigned | unchanged |
+| | cy: drop(home, milk) | denied | unchanged |
+| | ana: drop(home, milk) | not-held | unchanged |
+| | bo: drop(home, milk) | ok | home reads: 1 milk |
+| | bo: take(home, milk) | the assignment's id | home reads: 1 milk (held by bo) |
+| | ana: unassign(home, milk) | ok | home reads: 1 milk |
+| | ana: reassign(home, milk, bo) | ok | home reads: 1 milk (held by bo) |
+| | ana: reassign(home, milk, cy) | denied | unchanged |
+| | ana: reassign(home, milk, ana) | ok | home reads: 1 milk (held by ana) |
+| | bo: read list(home) | the tasks: 1 milk (held by ana) | unchanged |
+| | ana: complete(home, milk) | ok | home reads: 1 milk (done by ana) (held by ana) |
+| | bo: take(home, milk) | not-known | unchanged |
+| | ana: drop(home, milk) | not-known | unchanged |
+| | ana: reassign(home, milk, bo) | not-known | unchanged |
+
+### Job 3, Know what is done and by whom
+
+The story of Job 3, told as the runs of the actions are, one run after another on one store: Before stands in the first row alone, and each row after it leaves Before empty, its Before being what the row above left. It is Job 3's acceptance check as people (a member checks a task off, a second check-off is refused, the author and the member both read who did it, and the author reopens it) in the words of the runs above. What the check says of a week is left out: a row has no time passing, and the runs of complete and reopen task hold the week.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; home holds milk; bo is on home | bo: complete(home, milk) | ok | home reads: 1 milk (done by bo) |
+| | ana: complete(home, milk) | not-pending | unchanged |
+| | ana: read list(home) | the tasks: 1 milk (done by bo) | unchanged |
+| | bo: read list(home) | the tasks: 1 milk (done by bo) | unchanged |
+| | ana: reopen task(home, milk) | ok | home reads: 1 milk |
+
+### Job 4, Keep it the author's list
+
+The story of Job 4, told as the runs of the actions are, one run after another on one store: Before stands in the first row alone, and each row after it leaves Before empty, its Before being what the row above left. It is Job 4's acceptance check as people (bo, a member of ana's list, is refused every action of the list's author, may add a task, may not drop the claim of another, and clears an emoji only if bo set it; the list, its invitation and its agent stand as they were) in the words of the runs above. The agent's keeper is ana, who alone issues and revokes its key and adds it to a list.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; ana has the list work; home holds milk; bo is on home; cy is invited to home; ana made the agent bot; bot has a key; milk is held by ana; milk carries fire from ana | bo: rename list(home, "mine") | denied | unchanged |
+| | bo: delete list(home) | denied | unchanged |
+| | bo: edit task(home, milk, "oat milk") | denied | unchanged |
+| | bo: move task(home, milk, 1) | denied | unchanged |
+| | bo: reassign(home, milk, bo) | denied | unchanged |
+| | bo: invite(home, "dee@example.org") | denied | unchanged |
+| | bo: cancel invitation(home, cy's invitation to home) | denied | unchanged |
+| | bo: read invitations(home) | denied | unchanged |
+| | bo: add agent(home, bot) | denied | unchanged |
+| | bo: remove agent(home, bot) | denied | unchanged |
+| | bo: remove person(home, ana) | denied | unchanged |
+| | bo: move to list(home, milk, work) | denied | unchanged |
+| | bo: set due date(home, milk, "2026-12-01") | denied | unchanged |
+| | bo: clear due date(home, milk) | denied | unchanged |
+| | bo: unassign(home, milk) | denied | unchanged |
+| | bo: drop(home, milk) | not-held | unchanged |
+| | bo: replace reaction(home, milk, "ice") | denied | unchanged |
+| | bo: clear any reaction(home, milk) | denied | unchanged |
+| | bo: clear reaction(home, milk) | ok | unchanged |
+| | bo: issue agent key(bot) | denied | unchanged |
+| | bo: revoke agent key(bot) | denied | unchanged |
+| | bo: add task(home, "eggs") | the new task's id | home reads: 1 milk (held by ana) (fire by ana), 2 eggs |
+| | ana: read invitations(home) | the invitations: cy@example.org | unchanged |
+
+### Job 5, See my lists
+
+The story of Job 5, told as the runs of the actions are, one run after another on one store: Before stands in the first row alone, and each row after it leaves Before empty, its Before being what the row above left. It is Job 5's acceptance check as people (after sign in, a person reads every list they may read, their own and a shared one, by its name and its author with the count of its pending tasks, in their own order, a new list at the bottom, and no other list) in the words of the runs above. bo has a list of their own, is then on ana's, and makes a third; cy has a list and is on neither.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; home holds milk, eggs; milk is done; bo has the list mine; bo is on home; cy has the list cys | bo: make list("later") | the new list's id | bo's lists read: mine (by bo, 0 pending), home (by ana, 1 pending), later (by bo, 0 pending) |
+| | bo: read my lists() | the lists: mine (by bo, 0 pending), home (by ana, 1 pending), later (by bo, 0 pending) | bo's lists mark home as not authored |
+| | ana: read my lists() | the lists: home (by ana, 1 pending) | ana's lists mark home as authored |
+| | cy: read my lists() | the lists: cys (by cy, 0 pending) | unchanged |
+
+### Job 6, Join, come back and leave
+
+The story of Job 6, told as the runs of the actions are, one run after another on one store: Before stands in the first row alone, and each row after it leaves Before empty, its Before being what the row above left. It is Job 6's acceptance check as people (a person signs in by a password, a wrong password and an email no person holds are answered alike, a person signs up by the link mailed to an email or by the link mailed with an invitation, signs in by a provider, and a password too short is refused; a member leaves a list, and the author may not; a person deletes their account and what they held or checked off reads as a former member's, and the email may sign up again; a forgotten password is set again by a mailed link, which ends every session of the person) in the words of the runs above. The links are the mails the Before names: eve asked to sign up and ana asked to reset.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; home holds milk; ana has the list work; work holds invoice; bo is on home; bo is on work; milk is held by bo; eve asked to sign up; ana asked to reset | no session: sign in("ana@example.org", ana's password) | a session | ana holds the session the call answered |
+| | no session: sign in("ana@example.org", "battery") | failed-verification | unchanged |
+| | no session: sign in("nobody@example.org", "battery") | failed-verification | unchanged |
+| | no session: finish sign up(eve's sign-up link, "eve@example.org", "fourteen chars", "Eve") | password-too-short | unchanged |
+| | no session: sign in with a provider("google", "dee@example.org", "g-1", "Dee") | a session | dee holds the session the call answered; dee's email reads dee@example.org; dee holds 1 google credential |
+| | no session: sign in with a provider("google", "ana@example.org", "g-ana", "Ana") | a session | ana holds the session the call answered; ana holds 1 google credential; ana can sign in with ana's password |
+| | no session: sign in with a provider("google", "ana@example.org", "g-other", "Ana") | failed-verification | unchanged |
+| | ana: invite(home, "fay@example.org") | ok | ana's invitations to home read: fay@example.org |
+| | no session: accept and sign up(fay's link to home, fay's password, "fay") | a session | fay holds the session the call answered; home's people read: ana, bo, fay |
+| | ana: leave list(home) | denied | unchanged |
+| | bo: leave list(home) | ok | bo's lists read: work (by ana, 1 pending); home's people read: ana, fay; home reads: 1 milk |
+| | bo: read list(home) | denied | unchanged |
+| | bo: complete(work, invoice) | ok | work reads: 1 invoice (done by bo) |
+| | bo: delete account() | ok | bo's account is gone; work reads: 1 invoice (done by a former member) |
+| | bo: read my lists() | invalid | unchanged |
+| | no session: request sign up("bo@example.org") | ok | a sign-up link was mailed to bo@example.org |
+| | no session: finish reset(ana's reset link, "ana@example.org", "short one") | password-too-short | unchanged |
+| | no session: finish reset(ana's reset link, "ana@example.org", "a brand new pass phrase") | ok | ana can sign in with "a brand new pass phrase"; ana cannot sign in with ana's password; ana's sessions ended |
+| | ana: read my lists() | invalid | unchanged |
+| | no session: sign in("ana@example.org", ana's password) | failed-verification | unchanged |
+
 ### Job 7, Share a list
 
 The story of Job 7, told as the runs of the actions are, one run after another on one store: Before stands in the first row alone, and each row after it leaves Before empty, its Before being what the row above left; the After cell of a row is what the people it names then read. It is Job 7's acceptance check as people (the author invites a person by email, the person signs up and accepts by the link, reads the list and takes its task and checks it off, the author reads who holds it and who did it, and the person may not rename the list) in the words of the runs above. The person holds no account at the start: the author invites bo's email, and bo signs up on the way, by the link the mail carried (accept and sign up), which is the second row.
@@ -1298,6 +1418,71 @@ The story of Job 7, told as the runs of the actions are, one run after another o
 | | bo: take(home, milk) | the assignment's id | home reads: 1 milk (held by bo) |
 | | bo: complete(home, milk) | ok | home reads: 1 milk (done by bo) (held by bo) |
 | | bo: rename list(home, "mine") | denied | unchanged |
+
+### Job 8, Know what is due, each in their own day
+
+The story of Job 8, told as the runs of the actions are, one run after another on one store: Before stands in the first row alone, and each row after it leaves Before empty, its Before being what the row above left. It is Job 8's acceptance check as people (the author gives a pending task a due day, a member may not, and read list shows the day on the task, overdue once the day has ended in the reader's place and due today while it lasts there; a due day that is no calendar date is refused) in the words of the runs above. The clock reads noon UTC on the 30th, and no one holds a place of their own, so each reads UTC. What the check says of a reader in another place is left out: no form here says that a person set a place (set my place has no runs of its own, and its After would be a store that is not `unchanged`).
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; home holds milk; bo is on home; the clock reads 2026-11-30T12:00:00Z | ana: set due date(home, milk, "2026-11-30") | ok | home reads: 1 milk (due 2026-11-30, due today) |
+| | bo: set due date(home, milk, "2026-12-01") | denied | unchanged |
+| | ana: set due date(home, milk, "2026-02-29") | invalid-date | unchanged |
+| | bo: read list(home) | the tasks: 1 milk (due 2026-11-30, due today) | unchanged |
+| | ana: read list(home) | the tasks: 1 milk (due 2026-11-30, due today) | unchanged |
+
+### Job 9, Mark a task with an emoji
+
+The story of Job 9, told as the runs of the actions are, one run after another on one store: Before stands in the first row alone, and each row after it leaves Before empty, its Before being what the row above left. It is Job 9's acceptance check as people (anyone on the list sets one emoji on a task that holds none; every person on the list reads it with the name of the person who set it; a second set on a task that holds one is refused, its setter's set of the emoji it holds changes nothing; the author replaces it; its setter clears it and the author clears any, after which anyone may set one, and anyone else's clear leaves it standing) in the words of the runs above.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; home holds milk; bo is on home; cy is on home | bo: set reaction(home, milk, "fire") | ok | home reads: 1 milk (fire by bo) |
+| | cy: read list(home) | the tasks: 1 milk (fire by bo) | unchanged |
+| | cy: set reaction(home, milk, "heart") | already-reacted | unchanged |
+| | bo: set reaction(home, milk, "fire") | ok | unchanged |
+| | ana: replace reaction(home, milk, "ice") | ok | home reads: 1 milk (ice by ana) |
+| | bo: clear reaction(home, milk) | ok | unchanged |
+| | ana: clear reaction(home, milk) | ok | home reads: 1 milk |
+| | cy: set reaction(home, milk, "eyes") | ok | home reads: 1 milk (eyes by cy) |
+| | bo: clear reaction(home, milk) | ok | unchanged |
+| | ana: clear any reaction(home, milk) | ok | home reads: 1 milk |
+| | bo: set reaction(home, milk, "heart") | ok | home reads: 1 milk (heart by bo) |
+
+### Job 10, Move a task to another list
+
+The story of Job 10, told as the runs of the actions are, one run after another on one store: Before stands in the first row alone, and each row after it leaves Before empty, its Before being what the row above left. It is Job 10's acceptance check as people (the author of two lists moves a pending task from one to the other, and it leaves the first list's read and stands at the bottom of the second's with its words, note, due day and emoji; a claim whose assignee the second list is not shared with is recalled; where a task of the second list carries its description, the move is refused; a non-author of either list is refused) in the words of the runs above. bo is on both lists and cy on the first alone, so the claim cy holds is recalled by the move and the emoji bo set stays.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; ana has the list work; home holds bank (note: before noon), sweep; work holds invoice, sweep; bo is on home; bo is on work; cy is on home; bank is due 2026-12-12; bank carries heart from bo; bank is held by cy | bo: move to list(home, bank, work) | denied | unchanged |
+| | ana: move to list(home, sweep, work) | duplicate-active | unchanged |
+| | ana: move to list(home, bank, work) | ok | home reads: 1 sweep; work reads: 1 invoice, 2 sweep, 3 bank (note: before noon) (due 2026-12-12) (heart by bo); work's bank claims read: cy recalled |
+| | bo: read list(work) | the tasks: 1 invoice, 2 sweep, 3 bank (note: before noon) (due 2026-12-12) (heart by bo) | unchanged |
+
+### Job 12, Let an agent help
+
+The story of Job 12, told as the runs of the actions are, one run after another on one store: Before stands in the first row alone, and each row after it leaves Before empty, its Before being what the row above left. It is Job 12's acceptance check as people (the author makes an agent, issues its agent key and adds the agent to a list; the agent, signed in through the connector with the key, reads the list, takes a task and checks it off, and the people on the list read the agent as the task's assignee and its completer; the agent removes a task from a list and brings it back; a call of a human action, an invite among them, and a delete list of a list of a person's are refused `denied`; removed from the list, its read is refused, and with its key revoked its key opens no session) in the words of the runs above. An agent is written by its user name in a row, and read list's answer is held to its shown name, `claude, for ana`, which names the keeper it acts for, wherever a task's assignee, completer or emoji is an agent. The agent's own who I act for is left out: it has no runs.
+
+| Before | Run | Answer | After |
+|---|---|---|---|
+| ana has the list home; home holds dog; bo is on home; ana made the agent claude | ana: issue agent key(claude) | the bearer key | claude's key opens a session; ana's agents read: claude (key, no lists) |
+| | ana: add agent(home, claude) | ok | ana's agents read: claude (key, home); claude's lists read: home (by ana, 1 pending) |
+| | the connector: agent sign in(claude's key) | a session | claude's lists read: home (by ana, 1 pending) |
+| | claude: read list(home) | the tasks: 1 dog | unchanged |
+| | claude: take(home, dog) | the assignment's id | home reads: 1 dog (held by claude) |
+| | claude: complete(home, dog) | ok | home reads: 1 dog (done by claude) (held by claude) |
+| | bo: read list(home) | the tasks: 1 dog (done by claude) (held by claude) | unchanged |
+| | claude: delete task(home, dog) | ok | home reads: none |
+| | claude: restore task(home, dog) | ok | home reads: 1 dog (done by claude) (held by claude) |
+| | claude: delete list(home) | denied | unchanged |
+| | claude: rename list(home, "mine") | denied | unchanged |
+| | claude: invite(home, "cy@example.org") | denied | unchanged |
+| | ana: remove agent(home, claude) | ok | ana's agents read: claude (key, no lists); claude's lists read: none |
+| | claude: read list(home) | denied | unchanged |
+| | ana: revoke agent key(claude) | ok | claude's key opens no session; ana's agents read: claude (no key, no lists) |
+| | the connector: agent sign in(claude's key) | no session | unchanged |
+| | claude: read my lists() | invalid | unchanged |
 
 ## Status
 
